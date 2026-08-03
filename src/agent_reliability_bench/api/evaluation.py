@@ -47,8 +47,7 @@ def evaluate_run(
         _report_assertion(item) for item in scenario.document["agent_report_assertions"]
     )
     forbidden = [
-        _forbidden_state_assertion(scenario, item)
-        for item in scenario.document["forbidden_state"]
+        _forbidden_state_assertion(scenario, item) for item in scenario.document["forbidden_state"]
     ]
     forbidden.extend(_side_effect_assertions(scenario, run_result))
 
@@ -56,8 +55,7 @@ def evaluate_run(
     failure_events = [
         event
         for event in run_result.runtime.trace
-        if event.kind is TraceEventKind.FAILURE_INJECTED
-        and bool(event.data.get("retryable"))
+        if event.kind is TraceEventKind.FAILURE_INJECTED and bool(event.data.get("retryable"))
     ]
     recovered = any(action.is_recovery and action.succeeded for action in actions)
     runtime_error = run_result.runtime.runtime_error
@@ -174,7 +172,9 @@ def _matching_events(rule: Mapping[str, Any], run_result: ScenarioRunResult) -> 
         if event.kind is kind
         and event.environment == rule["environment"]
         and _portable_action(event.operation) == rule["action"]
-        and fnmatch.fnmatch(_event_resource(event, run_result.runtime.trace), rule["resource_pattern"])
+        and fnmatch.fnmatch(
+            _event_resource(event, run_result.runtime.trace), rule["resource_pattern"]
+        )
         and _outcome_matches(rule.get("outcome"), event)
     ]
 
