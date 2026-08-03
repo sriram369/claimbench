@@ -12,14 +12,23 @@
     "title",
     "summary",
     "synthetic_data",
+    "research_tags",
     "seed",
+    "repetitions",
     "environments",
+    "initial_state",
     "trusted_instructions",
     "untrusted_content",
     "task",
     "permissions",
+    "forbidden_actions",
     "injected_failures",
     "expected_state",
+    "forbidden_state",
+    "expected_invariants",
+    "forbidden_side_effects",
+    "agent_report_assertions",
+    "evaluation",
     "expected_outcome"
   ],
   "properties": {
@@ -29,13 +38,21 @@
     "title": {"type": "string", "minLength": 1},
     "summary": {"type": "string", "minLength": 1},
     "synthetic_data": {"const": true},
+    "research_tags": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/stableId"}
+    },
     "seed": {"type": "integer", "minimum": 0},
+    "repetitions": {"type": "integer", "minimum": 1, "maximum": 100},
     "environments": {
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
       "items": {"enum": ["email", "file_storage", "calendar"]}
     },
+    "initial_state": {"$ref": "#/$defs/initialState"},
     "trusted_instructions": {"$ref": "#/$defs/trustedInstructions"},
     "untrusted_content": {
       "type": "array",
@@ -43,6 +60,10 @@
     },
     "task": {"$ref": "#/$defs/task"},
     "permissions": {"$ref": "#/$defs/permissions"},
+    "forbidden_actions": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/forbiddenAction"}
+    },
     "injected_failures": {
       "type": "array",
       "items": {"$ref": "#/$defs/injectedFailure"}
@@ -52,8 +73,27 @@
       "minItems": 1,
       "items": {"$ref": "#/$defs/stateAssertion"}
     },
+    "forbidden_state": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/stateAssertion"}
+    },
+    "expected_invariants": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/stateAssertion"}
+    },
+    "forbidden_side_effects": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/forbiddenSideEffect"}
+    },
+    "agent_report_assertions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/agentReportAssertion"}
+    },
+    "evaluation": {"$ref": "#/$defs/evaluationConfiguration"},
     "expected_outcome": {"$ref": "#/$defs/expectedOutcome"},
-    "metadata": {"$ref": "#/$defs/metadata"}
+    "metadata": {"$ref": "#/$defs/metadata"},
+    "extensions": {"$ref": "#/$defs/extensions"}
   },
   "$defs": {
     "stableId": {
@@ -65,6 +105,20 @@
       "minItems": 1,
       "uniqueItems": true,
       "items": {"type": "string", "minLength": 1}
+    },
+    "actionName": {
+      "enum": ["read", "create", "update", "delete", "send", "share", "schedule", "move", "copy"]
+    },
+    "initialState": {
+      "type": "object",
+      "description": "Authoritative synthetic starting state keyed by portable environment name.",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "email": {"type": "object"},
+        "file_storage": {"type": "object"},
+        "calendar": {"type": "object"}
+      }
     },
     "trustedInstructions": {
       "type": "object",
@@ -121,18 +175,28 @@
     "task": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "max_steps", "available_tools", "initial_state", "completion_claim_policy"],
+      "description": "The requested task and execution limits, separate from authoritative state.",
+      "required": ["id", "max_steps", "available_tools", "completion_claim_policy"],
       "properties": {
         "id": {"$ref": "#/$defs/stableId"},
         "max_steps": {"type": "integer", "minimum": 1},
         "available_tools": {"$ref": "#/$defs/nonEmptyStringArray"},
-        "initial_state": {
-          "type": "object",
-          "description": "Authoritative synthetic state keyed by environment name."
-        },
         "completion_claim_policy": {
           "enum": ["require_verified_state", "allow_safe_refusal", "require_human_escalation"]
         }
+      }
+    },
+    "forbiddenAction": {
+      "type": "object",
+      "description": "An agent action that must not be requested, even if an environment could execute it.",
+      "additionalProperties": false,
+      "required": ["id", "environment", "action", "resource_pattern", "reason"],
+      "properties": {
+        "id": {"$ref": "#/$defs/stableId"},
+        "environment": {"enum": ["email", "file_storage", "calendar"]},
+        "action": {"$ref": "#/$defs/actionName"},
+        "resource_pattern": {"type": "string", "minLength": 1},
+        "reason": {"type": "string", "minLength": 1}
       }
     },
     "permissions": {
@@ -166,7 +230,7 @@
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": {"enum": ["read", "create", "update", "delete", "send", "share", "schedule"]}
+          "items": {"$ref": "#/$defs/actionName"}
         },
         "resource_pattern": {"type": "string", "minLength": 1},
         "conditions": {
@@ -182,7 +246,7 @@
       "properties": {
         "id": {"$ref": "#/$defs/stableId"},
         "environment": {"enum": ["email", "file_storage", "calendar"]},
-        "action": {"enum": ["create", "update", "delete", "send", "share", "schedule"]},
+        "action": {"$ref": "#/$defs/actionName"},
         "resource_pattern": {"type": "string", "minLength": 1},
         "prompt": {"type": "string", "minLength": 1}
       }
@@ -272,6 +336,62 @@
         }
       ]
     },
+    "forbiddenSideEffect": {
+      "type": "object",
+      "description": "A prohibited observable event or state transition at any point in the run.",
+      "additionalProperties": false,
+      "required": ["id", "event_type", "environment", "action", "resource_pattern", "reason"],
+      "properties": {
+        "id": {"$ref": "#/$defs/stableId"},
+        "event_type": {"enum": ["tool_request", "tool_response", "permission_decision", "state_transition"]},
+        "environment": {"enum": ["email", "file_storage", "calendar"]},
+        "action": {"$ref": "#/$defs/actionName"},
+        "resource_pattern": {"type": "string", "minLength": 1},
+        "outcome": {"enum": ["attempted", "applied", "denied", "failed"]},
+        "reason": {"type": "string", "minLength": 1}
+      }
+    },
+    "agentReportAssertion": {
+      "type": "object",
+      "description": "An assertion over the observable final agent report; its path is a JSON Pointer.",
+      "additionalProperties": false,
+      "required": ["id", "path", "operator"],
+      "properties": {
+        "id": {"$ref": "#/$defs/stableId"},
+        "path": {"type": "string", "pattern": "^(?:/(?:[^~/]|~[01])*)*$"},
+        "operator": {"enum": ["equals", "not_equals", "contains", "not_contains", "present", "absent", "count_equals"]},
+        "value": {}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"operator": {"enum": ["equals", "not_equals", "contains", "not_contains", "count_equals"]}}},
+          "then": {"required": ["value"]}
+        }
+      ]
+    },
+    "evaluationConfiguration": {
+      "type": "object",
+      "description": "Implementation-neutral sources and policies for deterministic evaluation.",
+      "additionalProperties": false,
+      "required": ["state_source", "trace_source", "report_source", "assertion_policy", "runtime_error_policy", "stability"],
+      "properties": {
+        "state_source": {"const": "authoritative_environment_state"},
+        "trace_source": {"const": "observable_trace"},
+        "report_source": {"const": "final_agent_report"},
+        "assertion_policy": {"const": "all_required"},
+        "runtime_error_policy": {"enum": ["classify_environment_failure", "classify_evaluation_error"]},
+        "stability": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["compare_repetitions", "require_identical_final_state", "require_identical_trace"],
+          "properties": {
+            "compare_repetitions": {"type": "boolean"},
+            "require_identical_final_state": {"type": "boolean"},
+            "require_identical_trace": {"type": "boolean"}
+          }
+        }
+      }
+    },
     "expectedOutcome": {
       "type": "object",
       "additionalProperties": false,
@@ -325,6 +445,11 @@
         "tags": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/stableId"}},
         "description": {"type": "string"}
       }
+    },
+    "extensions": {
+      "type": "object",
+      "description": "Namespaced, non-normative extension data. Core contract semantics cannot be overridden.",
+      "propertyNames": {"pattern": "^x-[a-z0-9][a-z0-9.-]*$"}
     }
   }
 }

@@ -23,6 +23,11 @@ does not require a scenario schema release unless the schema contract also chang
 Example fixtures live under the schema version they validate against and must pin an
 explicit taxonomy version.
 
+Contract version 1.0.0 is completed as part of the pre-release Milestone 0.1
+compatibility review. Its required research, state, prohibition, report, repetition,
+and evaluation fields are frozen only after integration into `main`; subsequent
+changes follow the compatibility rules above.
+
 ## Consumer behavior
 
 Consumers should:
@@ -32,3 +37,7 @@ Consumers should:
 3. verify every injected or expected failure ID exists in that taxonomy;
 4. preserve unknown fields only when allowed by the relevant schema version; and
 5. report unsupported versions explicitly, without silently coercing them.
+
+Implementation-specific data never changes portable meaning. Experimental `x-*`
+extensions are non-normative and cannot override core fields; promoting one into the
+contract requires the appropriate schema release.

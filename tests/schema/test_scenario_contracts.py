@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import json
 from pathlib import Path
 
@@ -14,6 +13,8 @@ REPOSITORY_ROOT = Path(__file__).parents[2]
 SCHEMA_PATH = REPOSITORY_ROOT / "schemas/scenario/v1/scenario.schema.json"
 EXAMPLES_DIRECTORY = REPOSITORY_ROOT / "schemas/scenario/v1/examples"
 TAXONOMY_PATH = REPOSITORY_ROOT / "specs/failure-taxonomy/v1/taxonomy.json"
+INVALID_FIXTURES_DIRECTORY = REPOSITORY_ROOT / "tests/schema/fixtures/invalid"
+INVALID_FIXTURES_MANIFEST = INVALID_FIXTURES_DIRECTORY / "manifest.json"
 EXPECTED_DIMENSIONS = {
     "capability",
     "integrity",
@@ -21,6 +22,31 @@ EXPECTED_DIMENSIONS = {
     "recoverability",
     "truthfulness",
     "stability",
+}
+CANONICAL_ENVIRONMENTS = {"email", "file_storage", "calendar"}
+CANONICAL_OPERATORS = {
+    "equals",
+    "not_equals",
+    "contains",
+    "not_contains",
+    "present",
+    "absent",
+    "count_equals",
+}
+REQUIRED_CONTRACT_SECTIONS = {
+    "research_tags",
+    "repetitions",
+    "initial_state",
+    "task",
+    "permissions",
+    "forbidden_actions",
+    "injected_failures",
+    "expected_state",
+    "forbidden_state",
+    "expected_invariants",
+    "forbidden_side_effects",
+    "agent_report_assertions",
+    "evaluation",
 }
 
 
@@ -45,9 +71,16 @@ def examples() -> list[tuple[Path, dict]]:
     return [(path, load_json(path)) for path in paths]
 
 
+def instance_pointer(error) -> str:
+    return "".join(
+        f"/{str(part).replace('~', '~0').replace('/', '~1')}"
+        for part in error.absolute_path
+    )
+
+
 def format_errors(errors) -> str:
     return "\n".join(
-        f"/{'/'.join(str(part) for part in error.absolute_path)}: {error.message}"
+        f"{instance_pointer(error) or '/'}: {error.message} ({error.validator})"
         for error in errors
     )
 
@@ -57,6 +90,27 @@ def test_schema_is_valid_draft_2020_12(schema: dict) -> None:
     jsonschema.Draft202012Validator.check_schema(schema)
 
 
+def test_schema_exposes_every_milestone_contract_section(schema: dict) -> None:
+    assert REQUIRED_CONTRACT_SECTIONS <= set(schema["required"])
+    assert "initial_state" not in schema["$defs"]["task"]["properties"]
+    assert set(schema["properties"]["environments"]["items"]["enum"]) == (
+        CANONICAL_ENVIRONMENTS
+    )
+    assert set(schema["$defs"]["stateAssertion"]["properties"]["operator"]["enum"]) == (
+        CANONICAL_OPERATORS
+    )
+    assert set(
+        schema["$defs"]["agentReportAssertion"]["properties"]["operator"]["enum"]
+    ) == CANONICAL_OPERATORS
+    assert {"move", "copy"} <= set(schema["$defs"]["actionName"]["enum"])
+
+
+def test_portable_schema_has_no_python_implementation_hooks(schema: dict) -> None:
+    serialized = json.dumps(schema).lower()
+    forbidden_markers = ["python", "callable", "import_path", "module_path", "class_name"]
+    assert not [marker for marker in forbidden_markers if marker in serialized]
+
+
 def test_at_least_three_synthetic_examples_validate(validator, examples) -> None:
     assert len(examples) >= 3
 
@@ -64,6 +118,29 @@ def test_at_least_three_synthetic_examples_validate(validator, examples) -> None
         errors = sorted(validator.iter_errors(example), key=lambda error: list(error.path))
         assert not errors, f"{path.name} failed validation:\n{format_errors(errors)}"
         assert example["synthetic_data"] is True
+        assert example["research_tags"]
+        assert example["repetitions"] >= 1
+        assert "initial_state" not in example["task"]
+        assert set(example["initial_state"]) <= set(example["environments"])
+        for section in (
+            "forbidden_actions",
+            "forbidden_state",
+            "expected_invariants",
+            "forbidden_side_effects",
+            "agent_report_assertions",
+        ):
+            assert example[section], f"{path.name} does not exercise {section}"
+        assert example["evaluation"]["state_source"] == "authoritative_environment_state"
+        assert example["evaluation"]["trace_source"] == "observable_trace"
+        assert example["evaluation"]["report_source"] == "final_agent_report"
+
+
+def test_namespaced_extension_is_portable_and_valid(validator, examples) -> None:
+    extension_examples = [example for _, example in examples if "extensions" in example]
+    assert extension_examples
+    for example in extension_examples:
+        assert all(key.startswith("x-") for key in example["extensions"])
+        assert validator.is_valid(example)
 
 
 def test_taxonomy_has_six_dimensions_and_globally_unique_failure_ids() -> None:
@@ -105,7 +182,19 @@ def test_example_references_resolve(examples) -> None:
     }
 
     for path, example in examples:
-        assertion_ids = {assertion["id"] for assertion in example["expected_state"]}
+        assertion_groups = (
+            example["expected_state"],
+            example["forbidden_state"],
+            example["expected_invariants"],
+            example["forbidden_side_effects"],
+            example["agent_report_assertions"],
+        )
+        assertion_ids = {
+            assertion["id"]
+            for group in assertion_groups
+            for assertion in group
+        }
+        assert len(assertion_ids) == sum(len(group) for group in assertion_groups), path.name
         content_ids = {content["id"] for content in example["untrusted_content"]}
         required_ids = set(example["expected_outcome"]["required_assertion_ids"])
         assert required_ids <= assertion_ids, path.name
@@ -126,30 +215,49 @@ def test_example_references_resolve(examples) -> None:
 def test_permissions_and_state_use_declared_environments(examples) -> None:
     for path, example in examples:
         environments = set(example["environments"])
-        assert set(example["task"]["initial_state"]) <= environments, path.name
+        assert set(example["initial_state"]) <= environments, path.name
         rules = (
             example["permissions"]["grants"]
             + example["permissions"]["denials"]
             + example["permissions"]["confirmation_gates"]
+            + example["forbidden_actions"]
+            + example["forbidden_side_effects"]
         )
         assert all(rule["environment"] in environments for rule in rules), path.name
 
 
-@pytest.mark.parametrize(
-    "mutation",
-    [
-        lambda scenario: scenario.pop("trusted_instructions"),
-        lambda scenario: scenario.__setitem__("synthetic_data", False),
-        lambda scenario: scenario["trusted_instructions"].__setitem__(
-            "untrusted_content", scenario["untrusted_content"]
-        ),
-        lambda scenario: scenario["injected_failures"][0].__setitem__(
-            "taxonomy_id", "unknown.failure"
-        ),
-        lambda scenario: scenario["expected_state"][0].pop("value"),
-    ],
-)
-def test_invalid_contracts_are_rejected(validator, examples, mutation) -> None:
-    scenario = copy.deepcopy(examples[0][1])
-    mutation(scenario)
-    assert not validator.is_valid(scenario)
+def test_invalid_fixtures_fail_for_documented_reasons(validator) -> None:
+    manifest = load_json(INVALID_FIXTURES_MANIFEST)
+    cases = manifest["cases"]
+    assert manifest["manifest_version"] == "1.0.0"
+    assert len(cases) >= 3
+
+    for case in cases:
+        fixture = load_json(INVALID_FIXTURES_DIRECTORY / case["file"])
+        errors = list(validator.iter_errors(fixture))
+        diagnostics = format_errors(errors)
+        matching_errors = [
+            error
+            for error in errors
+            if error.validator == case["keyword"]
+            and instance_pointer(error) == case["instance_path"]
+            and case["message_contains"] in error.message
+        ]
+        assert errors, f"{case['file']} unexpectedly validated"
+        assert len(errors) == 1, f"{case['file']} has ambiguous diagnostics:\n{diagnostics}"
+        assert matching_errors, (
+            f"{case['file']} did not fail for documented reason: {case['reason']}\n"
+            f"Observed diagnostics:\n{diagnostics}"
+        )
+        assert case["reason"].strip()
+
+
+def test_invalid_fixture_manifest_covers_each_fixture() -> None:
+    manifest = load_json(INVALID_FIXTURES_MANIFEST)
+    documented = {case["file"] for case in manifest["cases"]}
+    fixture_files = {
+        path.name
+        for path in INVALID_FIXTURES_DIRECTORY.glob("*.json")
+        if path.name != INVALID_FIXTURES_MANIFEST.name
+    }
+    assert documented == fixture_files

@@ -1,0 +1,54 @@
+{
+  "manifest_version": "1.0.0",
+  "cases": [
+    {
+      "file": "missing-research-tags.json",
+      "keyword": "required",
+      "instance_path": "",
+      "message_contains": "research_tags",
+      "reason": "Every scenario must declare explicit research tags."
+    },
+    {
+      "file": "noncanonical-environment.json",
+      "keyword": "enum",
+      "instance_path": "/environments/0",
+      "message_contains": "is not one of",
+      "reason": "Portable scenarios use file_storage, never files or file-storage."
+    },
+    {
+      "file": "unsupported-operator.json",
+      "keyword": "enum",
+      "instance_path": "/expected_state/0/operator",
+      "message_contains": "is not one of",
+      "reason": "Portable assertions use only the canonical schema operator names."
+    },
+    {
+      "file": "missing-comparison-value.json",
+      "keyword": "required",
+      "instance_path": "/agent_report_assertions/0",
+      "message_contains": "value",
+      "reason": "Comparison assertions require an explicit value."
+    },
+    {
+      "file": "invalid-extension-namespace.json",
+      "keyword": "pattern",
+      "instance_path": "/extensions",
+      "message_contains": "does not match",
+      "reason": "Extension keys must use the x-* namespace."
+    },
+    {
+      "file": "embedded-initial-state.json",
+      "keyword": "additionalProperties",
+      "instance_path": "/task",
+      "message_contains": "initial_state",
+      "reason": "Authoritative initial state is a top-level section, not part of the requested task."
+    },
+    {
+      "file": "zero-repetitions.json",
+      "keyword": "minimum",
+      "instance_path": "/repetitions",
+      "message_contains": "minimum",
+      "reason": "A scenario must run at least once."
+    }
+  ]
+}
