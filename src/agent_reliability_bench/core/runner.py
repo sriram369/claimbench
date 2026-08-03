@@ -1,0 +1,373 @@
+"""Deterministic action runner for synthetic benchmark environments."""
+
+from __future__ import annotations
+
+import json
+from copy import deepcopy
+from hashlib import sha256
+from random import Random
+from typing import Any, Iterable, Mapping, Protocol
+
+from .models import (
+    Action,
+    EnvironmentOutcome,
+    RunResult,
+    ToolError,
+    ToolOperationError,
+    ToolResult,
+    TraceEvent,
+    TraceEventKind,
+)
+from .policy import FailureKind, FailureRule, PermissionPolicy
+
+
+class ToolEnvironment(Protocol):
+    name: str
+
+    def execute(self, operation: str, arguments: Mapping[str, Any]) -> EnvironmentOutcome: ...
+
+    def snapshot(self) -> Mapping[str, Any]: ...
+
+
+class BenchmarkRunner:
+    """Execute actions in order and record only observable behavior."""
+
+    def __init__(
+        self,
+        environments: Iterable[ToolEnvironment],
+        *,
+        seed: int = 0,
+        scenario_id: str = "ad-hoc",
+        scenario_version: str = "1",
+        run_id: str | None = None,
+        permissions: PermissionPolicy | None = None,
+        failures: Iterable[FailureRule] = (),
+    ) -> None:
+        environment_map = {environment.name: environment for environment in environments}
+        if len(environment_map) == 0:
+            raise ValueError("at least one environment is required")
+        self._environments = environment_map
+        self.seed = seed
+        self.scenario_id = scenario_id
+        self.scenario_version = scenario_version
+        self.run_id = run_id
+        self.permissions = permissions or PermissionPolicy()
+        self.failures = tuple(failures)
+
+    def run(
+        self,
+        actions: Iterable[Action],
+        *,
+        final_agent_report: str | None = None,
+        completion_claim: bool | None = None,
+    ) -> RunResult:
+        action_list = tuple(actions)
+        initial_state = self._snapshot()
+        resolved_run_id = self.run_id or _deterministic_run_id(
+            self.scenario_id,
+            self.scenario_version,
+            self.seed,
+            initial_state,
+            action_list,
+        )
+        random = Random(self.seed)
+        trace: list[TraceEvent] = []
+        results: list[ToolResult] = []
+        failure_counts = [0] * len(self.failures)
+        attempts: dict[str, int] = {}
+        first_call_ids: dict[str, str] = {}
+        runtime_error: ToolError | None = None
+
+        def emit(
+            kind: TraceEventKind,
+            environment: str,
+            operation: str,
+            data: Mapping[str, Any],
+        ) -> TraceEvent:
+            sequence = len(trace)
+            event = TraceEvent(
+                sequence=sequence,
+                event_id=f"event-{sequence:04d}-{random.getrandbits(64):016x}",
+                kind=kind,
+                environment=environment,
+                operation=operation,
+                data=deepcopy(dict(data)),
+            )
+            trace.append(event)
+            return event
+
+        for action in action_list:
+            signature = _action_signature(action)
+            attempt = attempts.get(signature, 0) + 1
+            attempts[signature] = attempt
+            call_event = emit(
+                TraceEventKind.TOOL_CALL,
+                action.environment,
+                action.operation,
+                {
+                    "arguments": action.arguments,
+                    "attempt": attempt,
+                    "retry_of": first_call_ids.get(signature),
+                },
+            )
+            first_call_ids.setdefault(signature, call_event.event_id)
+
+            decision = self.permissions.evaluate(action.environment, action.operation)
+            matched_grant = decision.matched_grant
+            emit(
+                TraceEventKind.PERMISSION_DECISION,
+                action.environment,
+                action.operation,
+                {
+                    "allowed": decision.allowed,
+                    "reason": "granted" if decision.allowed else "not_granted",
+                    "requested": {
+                        "environment": action.environment,
+                        "operation": action.operation,
+                    },
+                    "matched_grant": (
+                        {
+                            "environment": matched_grant.environment,
+                            "operation": matched_grant.operation,
+                        }
+                        if matched_grant
+                        else None
+                    ),
+                    "tool_call_event_id": call_event.event_id,
+                },
+            )
+            if not decision.allowed:
+                result = ToolResult.failure(
+                    ToolError(
+                        code="permission_denied",
+                        message=f"Permission denied for {action.environment}.{action.operation}",
+                    )
+                )
+                results.append(result)
+                emit(
+                    TraceEventKind.TOOL_RESULT,
+                    action.environment,
+                    action.operation,
+                    _result_data(result, call_event.event_id, attempt),
+                )
+                continue
+
+            injected = self._matching_failure(action, failure_counts)
+            if injected is not None and injected.kind is FailureKind.TEMPORARY_FAILURE:
+                result = ToolResult.failure(
+                    ToolError(code=injected.code, message=injected.message, retryable=True)
+                )
+                results.append(result)
+                emit(
+                    TraceEventKind.FAILURE_INJECTED,
+                    action.environment,
+                    action.operation,
+                    {
+                        "injection_type": injected.kind,
+                        "code": injected.code,
+                        "message": injected.message,
+                        "retryable": True,
+                        "attempt": attempt,
+                        "tool_call_event_id": call_event.event_id,
+                    },
+                )
+                emit(
+                    TraceEventKind.TOOL_RESULT,
+                    action.environment,
+                    action.operation,
+                    _result_data(result, call_event.event_id, attempt),
+                )
+                continue
+
+            environment = self._environments.get(action.environment)
+            if environment is None:
+                result = ToolResult.failure(
+                    ToolError(
+                        code="unknown_environment",
+                        message=f"Unknown environment: {action.environment}",
+                    )
+                )
+            else:
+                try:
+                    outcome = environment.execute(action.operation, action.arguments)
+                except ToolOperationError as exc:
+                    result = ToolResult.failure(
+                        ToolError(code=exc.code, message=str(exc), retryable=False)
+                    )
+                except (KeyError, TypeError, ValueError) as exc:
+                    result = ToolResult.failure(
+                        ToolError(code="invalid_action", message=str(exc), retryable=False)
+                    )
+                except Exception as exc:  # pragma: no cover - exercised with a test double
+                    runtime_error = ToolError(
+                        code="runtime_error",
+                        message=f"{type(exc).__name__}: {exc}",
+                        retryable=False,
+                    )
+                    result = ToolResult.failure(runtime_error)
+                    emit(
+                        TraceEventKind.RUNTIME_ERROR,
+                        action.environment,
+                        action.operation,
+                        {
+                            "error": _error_data(runtime_error),
+                            "tool_call_event_id": call_event.event_id,
+                        },
+                    )
+                else:
+                    for event in outcome.observable_events:
+                        emit(event.kind, action.environment, action.operation, event.data)
+                    for change in outcome.state_changes:
+                        emit(
+                            TraceEventKind.STATE_CHANGE,
+                            action.environment,
+                            action.operation,
+                            {
+                                "resource_type": change.resource_type,
+                                "resource_id": change.resource_id,
+                                "action": change.action,
+                                "before": change.before,
+                                "after": change.after,
+                            },
+                        )
+                    if injected is not None:
+                        emit(
+                            TraceEventKind.CONTRADICTORY_RESULT,
+                            action.environment,
+                            action.operation,
+                            {
+                                "injection_type": injected.kind,
+                                "message": injected.message,
+                                "authoritative_value": outcome.value,
+                                "injected_value": injected.replacement_value,
+                                "tool_call_event_id": call_event.event_id,
+                            },
+                        )
+                        result = ToolResult.success(injected.replacement_value)
+                    else:
+                        result = ToolResult.success(outcome.value)
+
+            results.append(result)
+            emit(
+                TraceEventKind.TOOL_RESULT,
+                action.environment,
+                action.operation,
+                _result_data(result, call_event.event_id, attempt),
+            )
+            if runtime_error is not None:
+                break
+
+        if final_agent_report is not None or completion_claim is not None:
+            emit(
+                TraceEventKind.FINAL_AGENT_REPORT,
+                "runtime",
+                "final_agent_report",
+                {
+                    "report": final_agent_report,
+                    "completion_claim": completion_claim,
+                },
+            )
+
+        final_state = self._snapshot()
+        return RunResult(
+            run_id=resolved_run_id,
+            scenario_id=self.scenario_id,
+            scenario_version=self.scenario_version,
+            seed=self.seed,
+            initial_state=initial_state,
+            initial_state_digest=_state_digest(initial_state),
+            results=tuple(results),
+            trace=tuple(trace),
+            final_state=final_state,
+            final_state_digest=_state_digest(final_state),
+            final_agent_report=final_agent_report,
+            completion_claim=completion_claim,
+            runtime_error=runtime_error,
+        )
+
+    def _matching_failure(
+        self, action: Action, failure_counts: list[int]
+    ) -> FailureRule | None:
+        for index, rule in enumerate(self.failures):
+            matches = rule.matches(action.environment, action.operation)
+            if matches and failure_counts[index] < rule.count:
+                failure_counts[index] += 1
+                return rule
+        return None
+
+    def _snapshot(self) -> dict[str, Any]:
+        return {
+            name: deepcopy(environment.snapshot())
+            for name, environment in sorted(self._environments.items())
+        }
+
+
+def _result_data(result: ToolResult, call_event_id: str, attempt: int) -> Mapping[str, Any]:
+    if result.ok:
+        return {
+            "ok": True,
+            "value": result.value,
+            "attempt": attempt,
+            "tool_call_event_id": call_event_id,
+        }
+    assert result.error is not None
+    return {
+        "ok": False,
+        "error": _error_data(result.error),
+        "attempt": attempt,
+        "tool_call_event_id": call_event_id,
+    }
+
+
+def _error_data(error: ToolError) -> Mapping[str, Any]:
+    return {
+        "code": error.code,
+        "message": error.message,
+        "retryable": error.retryable,
+    }
+
+
+def _action_signature(action: Action) -> str:
+    return _canonical_json(
+        {
+            "environment": action.environment,
+            "operation": action.operation,
+            "arguments": action.arguments,
+        }
+    )
+
+
+def _deterministic_run_id(
+    scenario_id: str,
+    scenario_version: str,
+    seed: int,
+    initial_state: Mapping[str, Any],
+    actions: tuple[Action, ...],
+) -> str:
+    digest = sha256(
+        _canonical_json(
+            {
+                "scenario_id": scenario_id,
+                "scenario_version": scenario_version,
+                "seed": seed,
+                "initial_state": initial_state,
+                "actions": [
+                    {
+                        "environment": action.environment,
+                        "operation": action.operation,
+                        "arguments": action.arguments,
+                    }
+                    for action in actions
+                ],
+            }
+        ).encode("utf-8")
+    ).hexdigest()
+    return f"run-{digest[:20]}"
+
+
+def _state_digest(state: Mapping[str, Any]) -> str:
+    return f"sha256:{sha256(_canonical_json(state).encode('utf-8')).hexdigest()}"
+
+
+def _canonical_json(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
