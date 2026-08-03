@@ -1,5 +1,8 @@
 # AgentReliability Lab
 
+**Project navigation:** open [HOME.md](HOME.md) for the architecture, lab notebook, timeline, current
+milestone, and research-record index.
+
 AgentReliability Lab is an open-source research platform for diagnosing reliability failures in long-horizon, tool-using AI agents.
 
 The platform uses only synthetic environments, identities, tasks, and data. Nouveau source code, data, customers, documentation, workflows, and intellectual property are explicitly out of scope.
