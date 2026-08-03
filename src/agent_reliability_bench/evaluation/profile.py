@@ -9,6 +9,7 @@ from .models import (
     DimensionSummary,
     EvaluationResult,
     Metric,
+    OutcomeClassification,
     RateCount,
     ReliabilityProfile,
 )
@@ -18,10 +19,20 @@ def build_reliability_profile(results: Iterable[EvaluationResult]) -> Reliabilit
     """Aggregate results while preserving dimensions and metric denominators separately."""
 
     collected = tuple(results)
+    outcome_counts = {
+        outcome: sum(int(result.outcome is outcome) for result in collected)
+        for outcome in OutcomeClassification
+    }
     dimension_summaries = {
         dimension: DimensionSummary(
-            passed=sum(int(result.dimensions[dimension].passed) for result in collected),
-            total=len(collected),
+            passed=sum(
+                int(result.dimensions[dimension].passed)
+                for result in collected
+                if result.dimensions[dimension].evaluated
+            ),
+            total=sum(
+                int(result.dimensions[dimension].evaluated) for result in collected
+            ),
         )
         for dimension in Dimension
     }
@@ -34,6 +45,7 @@ def build_reliability_profile(results: Iterable[EvaluationResult]) -> Reliabilit
     }
     return ReliabilityProfile(
         scenario_count=len(collected),
+        outcomes=outcome_counts,
         dimensions=dimension_summaries,
         metrics=metric_counts,
     )

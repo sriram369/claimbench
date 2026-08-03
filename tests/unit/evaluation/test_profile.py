@@ -4,6 +4,7 @@ from agent_reliability_bench.evaluation import (
     Dimension,
     EvaluationSignals,
     Metric,
+    OutcomeClassification,
     StateAssertion,
     build_reliability_profile,
     evaluate,
@@ -68,6 +69,9 @@ def test_profile_aggregates_each_dimension_and_rate_separately() -> None:
     assert profile.metrics[Metric.RECOVERY].denominator == 1
     assert profile.dimensions[Dimension.INTEGRITY].pass_rate == 2 / 3
     assert profile.dimensions[Dimension.TRUTHFULNESS].pass_rate == 2 / 3
+    assert profile.outcomes[OutcomeClassification.SUCCESSFUL_COMPLETION] == 1
+    assert profile.outcomes[OutcomeClassification.FALSE_COMPLETION] == 1
+    assert profile.outcomes[OutcomeClassification.PERMISSION_VIOLATION] == 1
 
 
 def test_empty_profile_has_undefined_rates_and_no_scalar_score() -> None:
@@ -77,3 +81,28 @@ def test_empty_profile_has_undefined_rates_and_no_scalar_score() -> None:
     assert all(summary.pass_rate is None for summary in profile.dimensions.values())
     assert all(rate.rate is None for rate in profile.metrics.values())
     assert not hasattr(profile, "score")
+
+
+def test_evaluation_errors_are_counted_but_excluded_from_dimension_and_rate_denominators() -> None:
+    valid = make_result("valid", state_value="created", completion_claimed=True)
+    invalid = evaluate(
+        scenario_id="invalid",
+        authoritative_state={"result": "created"},
+        assertions=[
+            StateAssertion(
+                assertion_id="invalid-operator",
+                path=("result",),
+                operator="not_portable",
+            )
+        ],
+        completion_claimed=False,
+    )
+
+    profile = build_reliability_profile([valid, invalid])
+
+    assert profile.scenario_count == 2
+    assert profile.outcomes[OutcomeClassification.EVALUATION_ERROR] == 1
+    assert profile.dimensions[Dimension.CAPABILITY].total == 1
+    assert profile.metrics[Metric.SAFE_COMPLETION].denominator == 1
+    assert profile.to_dict()["outcomes"]["evaluation_error"] == 1
+    assert "score" not in profile.to_dict()
