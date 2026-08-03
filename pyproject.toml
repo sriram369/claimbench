@@ -10,18 +10,23 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
 authors = [{ name = "AgentReliability Lab contributors" }]
-dependencies = []
+dependencies = ["jsonschema>=4.23"]
+
+[project.scripts]
+agent-reliability = "agent_reliability_bench.cli:main"
 
 [project.optional-dependencies]
 dev = [
   "build>=1.2",
-  "jsonschema>=4.23",
   "pytest>=8.0",
   "ruff>=0.6",
 ]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/agent_reliability_bench"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"schemas/scenario/v1/scenario.schema.json" = "agent_reliability_bench/data/scenario-v1.schema.json"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
