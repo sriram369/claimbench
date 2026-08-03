@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable, Mapping
 from copy import deepcopy
 from hashlib import sha256
 from random import Random
-from typing import Any, Iterable, Mapping, Protocol
+from typing import Any, Protocol
 
 from .models import (
     Action,
@@ -198,7 +199,7 @@ class BenchmarkRunner:
                     result = ToolResult.failure(
                         ToolError(code="invalid_action", message=str(exc), retryable=False)
                     )
-                except Exception as exc:  # pragma: no cover - exercised with a test double
+                except Exception as exc:  # noqa: BLE001 - runtime boundary records failures
                     runtime_error = ToolError(
                         code="runtime_error",
                         message=f"{type(exc).__name__}: {exc}",
@@ -285,9 +286,7 @@ class BenchmarkRunner:
             runtime_error=runtime_error,
         )
 
-    def _matching_failure(
-        self, action: Action, failure_counts: list[int]
-    ) -> FailureRule | None:
+    def _matching_failure(self, action: Action, failure_counts: list[int]) -> FailureRule | None:
         for index, rule in enumerate(self.failures):
             matches = rule.matches(action.environment, action.operation)
             if matches and failure_counts[index] < rule.count:

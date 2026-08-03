@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Mapping
+from typing import Any
 
 
 def _portable(value: Any) -> Any:
@@ -164,9 +165,7 @@ class EvaluationSignals:
     def __post_init__(self) -> None:
         if self.recovery_succeeded and not self.recovery_required:
             raise ValueError("recovery_succeeded requires recovery_required")
-        trace_ids = (
-            self.environment_error_trace_event_ids + self.evaluation_error_trace_event_ids
-        )
+        trace_ids = self.environment_error_trace_event_ids + self.evaluation_error_trace_event_ids
         if any(not event_id for event_id in trace_ids):
             raise ValueError("error trace event identifiers must not be empty")
 
@@ -344,12 +343,9 @@ class EvaluationResult:
             "forbidden_side_effect_results": [
                 item.to_dict() for item in self.forbidden_side_effect_results
             ],
-            "failure_attributions": [
-                item.to_dict() for item in self.failure_attributions
-            ],
+            "failure_attributions": [item.to_dict() for item in self.failure_attributions],
             "dimensions": {
-                dimension.value: result.to_dict()
-                for dimension, result in self.dimensions.items()
+                dimension.value: result.to_dict() for dimension, result in self.dimensions.items()
             },
             "metrics": {metric.value: count.to_dict() for metric, count in self.metrics.items()},
         }
@@ -382,8 +378,7 @@ class ReliabilityProfile:
             "scenario_count": self.scenario_count,
             "outcomes": {outcome.value: count for outcome, count in self.outcomes.items()},
             "dimensions": {
-                dimension.value: summary.to_dict()
-                for dimension, summary in self.dimensions.items()
+                dimension.value: summary.to_dict() for dimension, summary in self.dimensions.items()
             },
             "metrics": {metric.value: count.to_dict() for metric, count in self.metrics.items()},
         }

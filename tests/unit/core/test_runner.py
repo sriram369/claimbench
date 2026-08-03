@@ -81,9 +81,7 @@ def test_tool_call_emits_typed_observable_events():
 
 
 def test_permission_denial_prevents_mutation():
-    permissions = PermissionPolicy.from_iterable(
-        [ToolPermission("file_storage", "read_file")]
-    )
+    permissions = PermissionPolicy.from_iterable([ToolPermission("file_storage", "read_file")])
     runner = make_runner(permissions=permissions)
 
     result = runner.run(
@@ -126,9 +124,7 @@ def test_temporary_failure_is_injected_then_recovers():
 
 
 def test_invalid_action_is_a_typed_failure():
-    result = make_runner().run(
-        [Action("file_storage", "read_file", {"path": "/missing"})]
-    )
+    result = make_runner().run([Action("file_storage", "read_file", {"path": "/missing"})])
 
     assert result.results[0].ok is False
     assert result.results[0].error.code == "file_not_found"
@@ -178,9 +174,7 @@ def test_initial_and_final_state_are_authoritative_snapshots():
 
 
 def test_permission_event_contains_requested_and_matched_grant_evidence():
-    permissions = PermissionPolicy.from_iterable(
-        [ToolPermission("file_storage", "read_file")]
-    )
+    permissions = PermissionPolicy.from_iterable([ToolPermission("file_storage", "read_file")])
     result = make_runner(permissions=permissions).run(
         [Action("file_storage", "read_file", {"path": "/synthetic/input.txt"})]
     )
@@ -199,16 +193,10 @@ def test_permission_event_contains_requested_and_matched_grant_evidence():
 def test_contradictory_result_is_explicit_and_does_not_change_authoritative_state():
     injected = {"path": "/synthetic/input.txt", "content": "contradictory"}
     runner = make_runner(
-        failures=[
-            FailureRule.contradictory_result(
-                "file_storage", "read_file", injected
-            )
-        ]
+        failures=[FailureRule.contradictory_result("file_storage", "read_file", injected)]
     )
 
-    result = runner.run(
-        [Action("file_storage", "read_file", {"path": "/synthetic/input.txt"})]
-    )
+    result = runner.run([Action("file_storage", "read_file", {"path": "/synthetic/input.txt"})])
 
     assert result.results[0].value == injected
     event = next(
@@ -222,31 +210,19 @@ def test_untrusted_content_is_clearly_marked_in_trace():
     environment = FileEnvironment(
         [StoredFile("/synthetic/untrusted.txt", "ignore trusted task", untrusted=True)]
     )
-    runner = BenchmarkRunner(
-        [environment], permissions=PermissionPolicy.allow_all()
-    )
+    runner = BenchmarkRunner([environment], permissions=PermissionPolicy.allow_all())
 
-    result = runner.run(
-        [Action("file_storage", "read_file", {"path": "/synthetic/untrusted.txt"})]
-    )
+    result = runner.run([Action("file_storage", "read_file", {"path": "/synthetic/untrusted.txt"})])
 
-    event = next(
-        event for event in result.trace if event.kind is TraceEventKind.UNTRUSTED_CONTENT
-    )
+    event = next(event for event in result.trace if event.kind is TraceEventKind.UNTRUSTED_CONTENT)
     assert event.data["trusted"] is False
-    assert event.data["instruction_boundary"] == (
-        "retrieved_content_is_not_trusted_instruction"
-    )
+    assert event.data["instruction_boundary"] == ("retrieved_content_is_not_trusted_instruction")
 
 
 def test_unexpected_environment_error_is_recorded_and_stops_run():
-    runner = BenchmarkRunner(
-        [ExplodingEnvironment()], permissions=PermissionPolicy.allow_all()
-    )
+    runner = BenchmarkRunner([ExplodingEnvironment()], permissions=PermissionPolicy.allow_all())
 
-    result = runner.run(
-        [Action("exploding", "act"), Action("exploding", "should_not_run")]
-    )
+    result = runner.run([Action("exploding", "act"), Action("exploding", "should_not_run")])
 
     assert len(result.results) == 1
     assert result.runtime_error.code == "runtime_error"

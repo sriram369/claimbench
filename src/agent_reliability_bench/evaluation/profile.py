@@ -30,9 +30,7 @@ def build_reliability_profile(results: Iterable[EvaluationResult]) -> Reliabilit
                 for result in collected
                 if result.dimensions[dimension].evaluated
             ),
-            total=sum(
-                int(result.dimensions[dimension].evaluated) for result in collected
-            ),
+            total=sum(int(result.dimensions[dimension].evaluated) for result in collected),
         )
         for dimension in Dimension
     }

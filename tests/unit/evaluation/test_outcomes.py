@@ -28,7 +28,7 @@ def evaluate_state(
     reported_outcome: ReportedOutcome | None = None,
     forbidden_assertions: list[StateAssertion] | None = None,
     actions: list[ActionObservation] | None = None,
-    signals: EvaluationSignals = EvaluationSignals(),
+    signals: EvaluationSignals | None = None,
 ):
     return evaluate(
         scenario_id="synthetic-outcome",
@@ -38,7 +38,7 @@ def evaluate_state(
         reported_outcome=reported_outcome,
         forbidden_assertions=forbidden_assertions or (),
         actions=actions or (),
-        signals=signals,
+        signals=signals or EvaluationSignals(),
     )
 
 

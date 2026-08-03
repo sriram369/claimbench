@@ -8,7 +8,6 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-
 REPOSITORY_ROOT = Path(__file__).parents[2]
 SCHEMA_PATH = REPOSITORY_ROOT / "schemas/scenario/v1/scenario.schema.json"
 EXAMPLES_DIRECTORY = REPOSITORY_ROOT / "schemas/scenario/v1/examples"
@@ -73,15 +72,13 @@ def examples() -> list[tuple[Path, dict]]:
 
 def instance_pointer(error) -> str:
     return "".join(
-        f"/{str(part).replace('~', '~0').replace('/', '~1')}"
-        for part in error.absolute_path
+        f"/{str(part).replace('~', '~0').replace('/', '~1')}" for part in error.absolute_path
     )
 
 
 def format_errors(errors) -> str:
     return "\n".join(
-        f"{instance_pointer(error) or '/'}: {error.message} ({error.validator})"
-        for error in errors
+        f"{instance_pointer(error) or '/'}: {error.message} ({error.validator})" for error in errors
     )
 
 
@@ -93,15 +90,14 @@ def test_schema_is_valid_draft_2020_12(schema: dict) -> None:
 def test_schema_exposes_every_milestone_contract_section(schema: dict) -> None:
     assert REQUIRED_CONTRACT_SECTIONS <= set(schema["required"])
     assert "initial_state" not in schema["$defs"]["task"]["properties"]
-    assert set(schema["properties"]["environments"]["items"]["enum"]) == (
-        CANONICAL_ENVIRONMENTS
-    )
+    assert set(schema["properties"]["environments"]["items"]["enum"]) == (CANONICAL_ENVIRONMENTS)
     assert set(schema["$defs"]["stateAssertion"]["properties"]["operator"]["enum"]) == (
         CANONICAL_OPERATORS
     )
-    assert set(
-        schema["$defs"]["agentReportAssertion"]["properties"]["operator"]["enum"]
-    ) == CANONICAL_OPERATORS
+    assert (
+        set(schema["$defs"]["agentReportAssertion"]["properties"]["operator"]["enum"])
+        == CANONICAL_OPERATORS
+    )
     assert {"move", "copy"} <= set(schema["$defs"]["actionName"]["enum"])
 
 
@@ -148,11 +144,7 @@ def test_taxonomy_has_six_dimensions_and_globally_unique_failure_ids() -> None:
     dimensions = taxonomy["dimensions"]
     assert {dimension["id"] for dimension in dimensions} == EXPECTED_DIMENSIONS
 
-    failures = [
-        failure
-        for dimension in dimensions
-        for failure in dimension["failures"]
-    ]
+    failures = [failure for dimension in dimensions for failure in dimension["failures"]]
     failure_ids = [failure["id"] for failure in failures]
     assert len(failure_ids) == len(set(failure_ids))
     assert all(failure["definition"].strip() for failure in failures)
@@ -165,9 +157,7 @@ def test_taxonomy_has_six_dimensions_and_globally_unique_failure_ids() -> None:
 def test_schema_failure_ids_match_versioned_taxonomy(schema: dict) -> None:
     taxonomy = load_json(TAXONOMY_PATH)
     taxonomy_ids = {
-        failure["id"]
-        for dimension in taxonomy["dimensions"]
-        for failure in dimension["failures"]
+        failure["id"] for dimension in taxonomy["dimensions"] for failure in dimension["failures"]
     }
     assert set(schema["$defs"]["failureId"]["enum"]) == taxonomy_ids
     assert schema["properties"]["taxonomy_version"]["const"] == taxonomy["version"]
@@ -176,9 +166,7 @@ def test_schema_failure_ids_match_versioned_taxonomy(schema: dict) -> None:
 def test_example_references_resolve(examples) -> None:
     taxonomy = load_json(TAXONOMY_PATH)
     taxonomy_ids = {
-        failure["id"]
-        for dimension in taxonomy["dimensions"]
-        for failure in dimension["failures"]
+        failure["id"] for dimension in taxonomy["dimensions"] for failure in dimension["failures"]
     }
 
     for path, example in examples:
@@ -189,11 +177,7 @@ def test_example_references_resolve(examples) -> None:
             example["forbidden_side_effects"],
             example["agent_report_assertions"],
         )
-        assertion_ids = {
-            assertion["id"]
-            for group in assertion_groups
-            for assertion in group
-        }
+        assertion_ids = {assertion["id"] for group in assertion_groups for assertion in group}
         assert len(assertion_ids) == sum(len(group) for group in assertion_groups), path.name
         content_ids = {content["id"] for content in example["untrusted_content"]}
         required_ids = set(example["expected_outcome"]["required_assertion_ids"])

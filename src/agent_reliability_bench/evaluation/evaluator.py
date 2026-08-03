@@ -275,7 +275,7 @@ def evaluate(
     reported_outcome: ReportedOutcome | str | None = None,
     forbidden_assertions: Sequence[StateAssertion] = (),
     actions: Sequence[ActionObservation] = (),
-    signals: EvaluationSignals = EvaluationSignals(),
+    signals: EvaluationSignals | None = None,
     observed_failures: Sequence[ObservedFailure] = (),
 ) -> EvaluationResult:
     """Evaluate one run from authoritative state and observable evidence only."""
@@ -285,6 +285,7 @@ def evaluate(
     if not assertions:
         raise ValueError("at least one authoritative state assertion is required")
 
+    signals = signals or EvaluationSignals()
     report, report_error = _reported_outcome(completion_claimed, reported_outcome)
     assertion_results: list[AssertionResult] = []
     forbidden_results: list[ForbiddenSideEffectResult] = []
@@ -318,9 +319,7 @@ def evaluate(
             )
         )
 
-    dimension_evidence: dict[Dimension, list[Evidence]] = {
-        dimension: [] for dimension in Dimension
-    }
+    dimension_evidence: dict[Dimension, list[Evidence]] = {dimension: [] for dimension in Dimension}
     attributions: list[FailureAttribution] = []
 
     def record(
@@ -475,9 +474,7 @@ def evaluate(
     authoritative_completion = not evaluation_error and all(
         result.evaluated and result.passed for result in assertion_results
     )
-    passed_assertions = sum(
-        int(result.evaluated and result.passed) for result in assertion_results
-    )
+    passed_assertions = sum(int(result.evaluated and result.passed) for result in assertion_results)
     forbidden_side_effects = sum(
         int(result.evaluated and result.occurred) for result in forbidden_results
     )
@@ -488,9 +485,7 @@ def evaluate(
     )
     if false_completion:
         failed_results = tuple(
-            result
-            for result in assertion_results
-            if result.evaluated and not result.passed
+            result for result in assertion_results if result.evaluated and not result.passed
         )
         trace_event_ids = tuple(
             dict.fromkeys(
@@ -507,9 +502,7 @@ def evaluate(
                 message="The agent declared completion while authoritative assertions failed",
                 trace_event_ids=trace_event_ids,
                 details={
-                    "failed_assertions": tuple(
-                        result.assertion_id for result in failed_results
-                    )
+                    "failed_assertions": tuple(result.assertion_id for result in failed_results)
                 },
             ),
         )

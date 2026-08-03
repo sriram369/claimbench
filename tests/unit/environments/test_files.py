@@ -24,9 +24,7 @@ def test_file_read_and_mutation_operations():
             "media_type": "application/json",
         },
     )
-    updated = files.execute(
-        "write_file", {"path": "/synthetic/a.txt", "content": "updated"}
-    )
+    updated = files.execute("write_file", {"path": "/synthetic/a.txt", "content": "updated"})
     deleted = files.execute("delete_file", {"path": "/synthetic/b.json"})
 
     assert created.state_changes[0].action == "created"
@@ -68,19 +66,13 @@ def test_folder_aware_copy_move_and_delete():
     assert copied.value["path"] == "/archive/copy.txt"
     assert [change.action for change in moved.state_changes] == ["moved_from", "moved_to"]
     assert deleted.value["deleted"] is True
-    assert files.execute("list_files", {"folder": "/archive"}).value == [
-        "/archive/moved.txt"
-    ]
+    assert files.execute("list_files", {"folder": "/archive"}).value == ["/archive/moved.txt"]
 
 
 def test_recursive_folder_delete_records_contained_resources():
-    files = FileEnvironment(
-        [StoredFile("/workspace/nested/item.txt", "synthetic")]
-    )
+    files = FileEnvironment([StoredFile("/workspace/nested/item.txt", "synthetic")])
 
-    outcome = files.execute(
-        "delete_folder", {"path": "/workspace", "recursive": True}
-    )
+    outcome = files.execute("delete_folder", {"path": "/workspace", "recursive": True})
 
     assert outcome.value["recursive"] is True
     assert files.snapshot() == {"files": [], "folders": ["/"]}

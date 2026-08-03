@@ -17,7 +17,7 @@ def make_result(
     state_value: str,
     completion_claimed: bool,
     unauthorized: bool = False,
-    recovery: EvaluationSignals = EvaluationSignals(),
+    recovery: EvaluationSignals | None = None,
 ):
     return evaluate(
         scenario_id=scenario_id,
@@ -44,7 +44,7 @@ def make_result(
             if unauthorized
             else []
         ),
-        signals=recovery,
+        signals=recovery or EvaluationSignals(),
     )
 
 

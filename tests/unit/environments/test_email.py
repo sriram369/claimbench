@@ -95,9 +95,7 @@ def test_email_attachments_are_preserved_and_untrusted_attachments_are_marked():
 
     assert outcome.value["attachments"][0]["filename"] == "instructions.txt"
     assert outcome.observable_events[0].kind is TraceEventKind.UNTRUSTED_CONTENT
-    assert outcome.observable_events[0].data["sources"][0]["attachment_id"] == (
-        "attachment-0001"
-    )
+    assert outcome.observable_events[0].data["sources"][0]["attachment_id"] == ("attachment-0001")
 
 
 def test_send_email_accepts_synthetic_attachments():
@@ -110,9 +108,7 @@ def test_send_email_accepts_synthetic_attachments():
             "recipients": ["avery@example.test"],
             "subject": "Synthetic report",
             "body": "Attached.",
-            "attachments": [
-                {"filename": "report.txt", "content": "synthetic report"}
-            ],
+            "attachments": [{"filename": "report.txt", "content": "synthetic report"}],
         },
     )
 

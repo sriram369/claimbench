@@ -122,9 +122,7 @@ def test_update_cannot_create_a_duplicate_event():
         )
 
     assert error.value.code == "duplicate_event"
-    assert calendar.execute("get_event", {"event_id": "event-0002"}).value["title"] == (
-        "Second"
-    )
+    assert calendar.execute("get_event", {"event_id": "event-0002"}).value["title"] == ("Second")
 
 
 def test_untrusted_calendar_description_emits_observable_event():

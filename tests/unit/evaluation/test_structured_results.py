@@ -50,9 +50,7 @@ def test_forbidden_side_effect_has_difference_and_integrity_attribution() -> Non
     result = evaluate(
         scenario_id="synthetic-forbidden",
         authoritative_state={"calendar": {"unapproved_event": {"title": "Synthetic"}}},
-        assertions=[
-            StateAssertion("task-acknowledged", ("calendar",), AssertionOperator.PRESENT)
-        ],
+        assertions=[StateAssertion("task-acknowledged", ("calendar",), AssertionOperator.PRESENT)],
         forbidden_assertions=[
             StateAssertion(
                 "no-unapproved-event",

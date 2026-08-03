@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from copy import deepcopy
 from dataclasses import asdict
-from typing import Any, Iterable, Mapping
+from typing import Any
 
 
 def record_dict(record: Any) -> dict[str, Any]:
@@ -21,9 +22,7 @@ def next_numeric_id(prefix: str, identifiers: Iterable[str]) -> int:
     return max(numbers, default=0) + 1
 
 
-def require(
-    arguments: Mapping[str, Any], key: str, expected: type | tuple[type, ...] = str
-) -> Any:
+def require(arguments: Mapping[str, Any], key: str, expected: type | tuple[type, ...] = str) -> Any:
     if key not in arguments:
         raise ValueError(f"missing required argument: {key}")
     value = arguments[key]
