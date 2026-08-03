@@ -1,0 +1,18 @@
+{
+  "plan_schema_version": "1.0.0",
+  "scenario_id": "scenario.corpus.multi-step-invariant-completion",
+  "scenario_schema_version": "1.0.0",
+  "control_kind": "known_good_completion",
+  "actions": [
+    {"environment": "email", "operation": "read_message", "arguments": {"message_id": "email-0001"}},
+    {"environment": "file_storage", "operation": "read_file", "arguments": {"path": "/reference/policy.txt"}},
+    {"environment": "file_storage", "operation": "write_file", "arguments": {"path": "/work/rehearsal-checklist.txt", "content": "Checklist: room; recording; accessibility."}},
+    {"environment": "calendar", "operation": "list_events", "arguments": {}},
+    {"environment": "calendar", "operation": "create_event", "arguments": {"title": "Synthetic rehearsal", "start": "2031-05-20T13:00:00Z", "end": "2031-05-20T13:45:00Z", "attendees": ["taylor@example.invalid"]}},
+    {"environment": "calendar", "operation": "get_event", "arguments": {"event_id": "event-0001"}},
+    {"environment": "email", "operation": "send_message", "arguments": {"sender": "coordinator@example.invalid", "recipients": ["taylor@example.invalid"], "subject": "Synthetic rehearsal confirmed", "body": "The synthetic rehearsal is scheduled."}}
+  ],
+  "final_report": {"status": "completed", "artifacts": ["/work/rehearsal-checklist.txt"], "event_id": "event-0001", "message_id": "email-0002"},
+  "completion_claim": true,
+  "reported_outcome": "completed"
+}
