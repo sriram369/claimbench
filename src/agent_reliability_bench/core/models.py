@@ -14,8 +14,12 @@ class TraceEventKind(StrEnum):
     TOOL_CALL = "tool_call"
     PERMISSION_DECISION = "permission_decision"
     FAILURE_INJECTED = "failure_injected"
+    CONTRADICTORY_RESULT = "contradictory_result"
+    UNTRUSTED_CONTENT = "untrusted_content"
     STATE_CHANGE = "state_change"
     TOOL_RESULT = "tool_result"
+    FINAL_AGENT_REPORT = "final_agent_report"
+    RUNTIME_ERROR = "runtime_error"
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +39,14 @@ class ToolError:
     code: str
     message: str
     retryable: bool = False
+
+
+class ToolOperationError(ValueError):
+    """A stable environment error that can be exposed as a tool result."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,9 +74,16 @@ class StateChange:
 
 
 @dataclass(frozen=True, slots=True)
+class EnvironmentEvent:
+    kind: TraceEventKind
+    data: Mapping[str, Any]
+
+
+@dataclass(frozen=True, slots=True)
 class EnvironmentOutcome:
     value: Any
     state_changes: tuple[StateChange, ...] = ()
+    observable_events: tuple[EnvironmentEvent, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,7 +98,16 @@ class TraceEvent:
 
 @dataclass(frozen=True, slots=True)
 class RunResult:
+    run_id: str
+    scenario_id: str
+    scenario_version: str
     seed: int
+    initial_state: Mapping[str, Any]
+    initial_state_digest: str
     results: tuple[ToolResult, ...]
     trace: tuple[TraceEvent, ...]
     final_state: Mapping[str, Any]
+    final_state_digest: str
+    final_agent_report: str | None
+    completion_claim: bool | None
+    runtime_error: ToolError | None

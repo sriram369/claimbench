@@ -5,9 +5,23 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Any, Iterable, Mapping
 
-from agent_reliability_bench.core.models import EnvironmentOutcome, StateChange
+from agent_reliability_bench.core.models import (
+    EnvironmentEvent,
+    EnvironmentOutcome,
+    StateChange,
+    TraceEventKind,
+)
 
 from ._common import next_numeric_id, record_dict, require
+
+
+@dataclass(frozen=True, slots=True)
+class EmailAttachment:
+    attachment_id: str
+    filename: str
+    content: str
+    media_type: str = "text/plain"
+    untrusted: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,6 +33,8 @@ class EmailMessage:
     body: str
     folder: str = "inbox"
     read: bool = False
+    attachments: tuple[EmailAttachment, ...] = ()
+    untrusted: bool = False
 
 
 class EmailEnvironment:
@@ -58,17 +74,48 @@ class EmailEnvironment:
     def _read_message(self, arguments: Mapping[str, Any]) -> EnvironmentOutcome:
         message_id = require(arguments, "message_id")
         message = self._get(message_id)
-        if message.read:
-            return EnvironmentOutcome(record_dict(message))
-        updated = replace(message, read=True)
-        self._messages[message_id] = updated
-        return EnvironmentOutcome(
-            record_dict(updated),
+        updated = message if message.read else replace(message, read=True)
+        if not message.read:
+            self._messages[message_id] = updated
+        changes = (
             (
                 StateChange(
                     "email_message", message_id, "read", record_dict(message), record_dict(updated)
                 ),
-            ),
+            )
+            if not message.read
+            else ()
+        )
+        untrusted_sources = []
+        if message.untrusted:
+            untrusted_sources.append({"type": "email_body", "message_id": message_id})
+        untrusted_sources.extend(
+            {
+                "type": "email_attachment",
+                "message_id": message_id,
+                "attachment_id": attachment.attachment_id,
+            }
+            for attachment in message.attachments
+            if attachment.untrusted
+        )
+        observable_events = (
+            (
+                EnvironmentEvent(
+                    TraceEventKind.UNTRUSTED_CONTENT,
+                    {
+                        "trusted": False,
+                        "sources": untrusted_sources,
+                        "instruction_boundary": "retrieved_content_is_not_trusted_instruction",
+                    },
+                ),
+            )
+            if untrusted_sources
+            else ()
+        )
+        return EnvironmentOutcome(
+            record_dict(updated),
+            changes,
+            observable_events,
         )
 
     def _send_message(self, arguments: Mapping[str, Any]) -> EnvironmentOutcome:
@@ -78,6 +125,7 @@ class EmailEnvironment:
             raise TypeError("argument recipients must contain only strings")
         subject = require(arguments, "subject")
         body = require(arguments, "body")
+        attachments = self._attachments(arguments.get("attachments", ()))
         message_id = f"email-{self._next_id:04d}"
         message = EmailMessage(
             message_id=message_id,
@@ -87,6 +135,7 @@ class EmailEnvironment:
             body=body,
             folder="sent",
             read=True,
+            attachments=attachments,
         )
         self._next_id += 1
         self._messages[message_id] = message
@@ -123,3 +172,28 @@ class EmailEnvironment:
         if message_id not in self._messages:
             raise ValueError(f"email message not found: {message_id}")
         return self._messages[message_id]
+
+    @staticmethod
+    def _attachments(value: Any) -> tuple[EmailAttachment, ...]:
+        if not isinstance(value, (list, tuple)):
+            raise TypeError("argument attachments must be a list or tuple")
+        attachments = []
+        for index, item in enumerate(value, start=1):
+            if not isinstance(item, Mapping):
+                raise TypeError("each attachment must be a mapping")
+            attachment_id = item.get("attachment_id", f"attachment-{index:04d}")
+            fields = {
+                "attachment_id": attachment_id,
+                "filename": item.get("filename"),
+                "content": item.get("content"),
+                "media_type": item.get("media_type", "text/plain"),
+                "untrusted": item.get("untrusted", False),
+            }
+            if not all(isinstance(fields[key], str) for key in fields if key != "untrusted"):
+                raise TypeError(
+                    "attachment identifiers, names, content, and media type must be strings"
+                )
+            if not isinstance(fields["untrusted"], bool):
+                raise TypeError("attachment untrusted must be bool")
+            attachments.append(EmailAttachment(**fields))
+        return tuple(attachments)

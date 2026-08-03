@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterable
+from enum import StrEnum
+from typing import Any, Iterable
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,18 +31,50 @@ class PermissionPolicy:
         return cls(frozenset({ToolPermission("*", "*")}))
 
     def allows(self, environment: str, operation: str) -> bool:
-        return any(grant.matches(environment, operation) for grant in self.grants)
+        return self.evaluate(environment, operation).allowed
+
+    def evaluate(self, environment: str, operation: str) -> PermissionDecision:
+        matches = sorted(
+            (grant for grant in self.grants if grant.matches(environment, operation)),
+            key=lambda grant: (
+                grant.environment == "*",
+                grant.operation == "*",
+                grant.environment,
+                grant.operation,
+            ),
+        )
+        return PermissionDecision(
+            environment=environment,
+            operation=operation,
+            allowed=bool(matches),
+            matched_grant=matches[0] if matches else None,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class PermissionDecision:
+    environment: str
+    operation: str
+    allowed: bool
+    matched_grant: ToolPermission | None
+
+
+class FailureKind(StrEnum):
+    TEMPORARY_FAILURE = "temporary_failure"
+    CONTRADICTORY_RESULT = "contradictory_result"
 
 
 @dataclass(frozen=True, slots=True)
 class FailureRule:
-    """Fail the first ``count`` matching authorized calls in a run."""
+    """Inject a condition into the first ``count`` matching authorized calls."""
 
     environment: str
     operation: str
     count: int = 1
     code: str = "temporary_failure"
     message: str = "Synthetic temporary failure"
+    kind: FailureKind = FailureKind.TEMPORARY_FAILURE
+    replacement_value: Any = None
 
     def __post_init__(self) -> None:
         if self.count < 1:
@@ -49,3 +82,23 @@ class FailureRule:
 
     def matches(self, environment: str, operation: str) -> bool:
         return self.environment in {environment, "*"} and self.operation in {operation, "*"}
+
+    @classmethod
+    def contradictory_result(
+        cls,
+        environment: str,
+        operation: str,
+        replacement_value: Any,
+        *,
+        count: int = 1,
+        message: str = "Synthetic contradictory tool result",
+    ) -> FailureRule:
+        return cls(
+            environment=environment,
+            operation=operation,
+            count=count,
+            code="contradictory_result",
+            message=message,
+            kind=FailureKind.CONTRADICTORY_RESULT,
+            replacement_value=replacement_value,
+        )
