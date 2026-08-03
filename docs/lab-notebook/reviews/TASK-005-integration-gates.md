@@ -20,7 +20,12 @@
 - Offline external-client import scan: passed
 - Editable local installation: passed
 - Source distribution and wheel: passed after Terminal 1 explicitly configured the Hatchling package
-- Clean-clone reproduction: pending the integration-cleanup commit
+- Clean-clone reproduction: passed at integration-cleanup commit `8f420826a1092bdecc5c17ed3e3e056e49d87323`
+  - Fresh local clone was clean
+  - All 84 tests passed against cloned source
+  - Built wheel installed offline into a fresh Python 3.11 virtual environment
+  - Package, runtime, environments, and evaluation imported successfully
+  - Installed version reported `0.1.0.dev0`
 
 ## Integration correction
 
