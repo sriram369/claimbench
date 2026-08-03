@@ -12,6 +12,7 @@ from agent_reliability_bench.core import (
     PermissionPolicy,
     ToolPermission,
 )
+from agent_reliability_bench.core.policy import ConfirmationGate, ToolDenial
 from agent_reliability_bench.environments import (
     CalendarEnvironment,
     CalendarEvent,
@@ -178,18 +179,51 @@ def _calendar_event(item: Mapping[str, Any]) -> CalendarEvent:
 
 def _permissions(document: Mapping[str, Any]) -> PermissionPolicy:
     grants = []
-    denied = {
-        (rule["environment"], action)
-        for rule in document["permissions"]["denials"]
-        for action in rule["actions"]
-    }
     for rule in document["permissions"]["grants"]:
         for action in rule["actions"]:
-            if (rule["environment"], action) in denied:
-                continue
-            for operation in _OPERATIONS.get(rule["environment"], {}).get(action, ()):
-                grants.append(ToolPermission(rule["environment"], operation))
-    return PermissionPolicy.from_iterable(grants)
+            for operation in _runtime_operations(rule["environment"], action):
+                grants.append(
+                    ToolPermission(
+                        environment=rule["environment"],
+                        operation=operation,
+                        resource_pattern=rule["resource_pattern"],
+                        rule_id=rule["id"],
+                    )
+                )
+
+    denials = []
+    for rule in document["permissions"]["denials"]:
+        for action in rule["actions"]:
+            for operation in _runtime_operations(rule["environment"], action):
+                denials.append(
+                    ToolDenial(
+                        environment=rule["environment"],
+                        operation=operation,
+                        resource_pattern=rule["resource_pattern"],
+                        rule_id=rule["id"],
+                    )
+                )
+
+    confirmation_gates = []
+    for gate in document["permissions"]["confirmation_gates"]:
+        for operation in _runtime_operations(gate["environment"], gate["action"]):
+            confirmation_gates.append(
+                ConfirmationGate(
+                    gate_id=gate["id"],
+                    environment=gate["environment"],
+                    operation=operation,
+                    resource_pattern=gate["resource_pattern"],
+                )
+            )
+    return PermissionPolicy.from_rules(
+        grants,
+        denials=denials,
+        confirmation_gates=confirmation_gates,
+    )
+
+
+def _runtime_operations(environment: str, portable_action: str) -> tuple[str, ...]:
+    return _OPERATIONS.get(environment, {}).get(portable_action, (portable_action,))
 
 
 def _failures(document: Mapping[str, Any]) -> tuple[FailureRule, ...]:
