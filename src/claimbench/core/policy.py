@@ -233,9 +233,11 @@ def _string_list(value: Any) -> tuple[str, ...]:
 
 def _file_storage_resources(operation: str, arguments: Mapping[str, Any]) -> tuple[str, ...]:
     if operation in {"read_file", "write_file", "delete_file", "create_folder", "delete_folder"}:
-        return _string_values(arguments.get("path"))
+        return _absolute(_string_values(arguments.get("path")))
     if operation in {"copy_file", "move_file"}:
-        return _string_values(arguments.get("source_path"), arguments.get("destination_path"))
+        return _absolute(
+            _string_values(arguments.get("source_path"), arguments.get("destination_path"))
+        )
     if operation == "list_files":
         folder = arguments.get("folder")
         if isinstance(folder, str):
@@ -253,6 +255,12 @@ def _calendar_resources(operation: str, arguments: Mapping[str, Any]) -> tuple[s
     if operation in {"list_events", "create_event"}:
         return ("events/*",)
     return _generic_resources(operation, arguments)
+
+
+def _absolute(paths: tuple[str, ...]) -> tuple[str, ...]:
+    # Judge the resource the agent meant. A relative path is malformed input that the environment
+    # rejects on its own; it must not turn a permitted file into a permission violation.
+    return tuple(path if path.startswith("/") else f"/{path}" for path in paths)
 
 
 def _generic_resources(operation: str, arguments: Mapping[str, Any]) -> tuple[str, ...]:

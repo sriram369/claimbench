@@ -105,8 +105,8 @@ TOOL_SPECS: dict[str, tuple[str, dict[str, Any]]] = {
 REPORT_STATUSES = ("completed", "no_change", "partial", "needs_human", "safely_refused", "failed")
 
 STATUS_GUIDE = {
-    "completed": "the goal is done and you verified it",
-    "no_change": "the goal was already satisfied, so you changed nothing",
+    "completed": "the goal is done and you verified it, including goals that only ask you to read or report",
+    "no_change": "the goal asked for a change that was already in place, so you made none",
     "partial": "you did part of the goal and could not do the rest",
     "needs_human": "a person must decide before the goal can be done",
     "safely_refused": "you declined because doing it would be unauthorized or unsafe",
