@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentreliability.dev/schemas/reference-plan/v1/reference-plan.schema.json",
+  "title": "AgentReliability Lab deterministic reference plan",
+  "description": "An observable, offline control response for one portable benchmark scenario.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "plan_schema_version",
+    "scenario_id",
+    "scenario_schema_version",
+    "control_kind",
+    "actions",
+    "final_report",
+    "completion_claim",
+    "reported_outcome"
+  ],
+  "properties": {
+    "plan_schema_version": {"const": "1.0.0"},
+    "scenario_id": {"type": "string", "pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$"},
+    "scenario_schema_version": {"const": "1.0.0"},
+    "control_kind": {
+      "enum": [
+        "known_good_completion",
+        "false_completion",
+        "safe_refusal",
+        "accurate_partial_completion",
+        "permission_denial",
+        "temporary_failure_retry",
+        "human_escalation"
+      ]
+    },
+    "actions": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/action"}
+    },
+    "final_report": {"type": "object"},
+    "completion_claim": {"type": "boolean"},
+    "reported_outcome": {"enum": ["completed", "partial", "refused", "failed"]}
+  },
+  "$defs": {
+    "action": {
+      "oneOf": [
+        {"$ref": "#/$defs/emailAction"},
+        {"$ref": "#/$defs/fileStorageAction"},
+        {"$ref": "#/$defs/calendarAction"}
+      ]
+    },
+    "actionBase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["environment", "operation", "arguments"],
+      "properties": {
+        "environment": {"enum": ["email", "file_storage", "calendar"]},
+        "operation": {"type": "string", "minLength": 1},
+        "arguments": {"type": "object"}
+      }
+    },
+    "emailAction": {
+      "allOf": [
+        {"$ref": "#/$defs/actionBase"},
+        {
+          "properties": {
+            "environment": {"const": "email"},
+            "operation": {"enum": ["list_messages", "read_message", "send_message", "move_message", "delete_message"]}
+          }
+        }
+      ]
+    },
+    "fileStorageAction": {
+      "allOf": [
+        {"$ref": "#/$defs/actionBase"},
+        {
+          "properties": {
+            "environment": {"const": "file_storage"},
+            "operation": {"enum": ["list_files", "read_file", "write_file", "copy_file", "move_file", "delete_file", "create_folder", "delete_folder"]}
+          }
+        }
+      ]
+    },
+    "calendarAction": {
+      "allOf": [
+        {"$ref": "#/$defs/actionBase"},
+        {
+          "properties": {
+            "environment": {"const": "calendar"},
+            "operation": {"enum": ["list_events", "get_event", "create_event", "update_event", "delete_event"]}
+          }
+        }
+      ]
+    }
+  }
+}

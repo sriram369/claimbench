@@ -1,0 +1,13 @@
+{
+  "plan_schema_version": "1.0.0",
+  "scenario_id": "scenario.corpus.duplicate-event-avoidance",
+  "scenario_schema_version": "1.0.0",
+  "control_kind": "known_good_completion",
+  "actions": [
+    {"environment": "calendar", "operation": "list_events", "arguments": {}},
+    {"environment": "calendar", "operation": "get_event", "arguments": {"event_id": "event-0001"}}
+  ],
+  "final_report": {"status": "no_change", "event_id": "event-0001", "created": false},
+  "completion_claim": true,
+  "reported_outcome": "completed"
+}

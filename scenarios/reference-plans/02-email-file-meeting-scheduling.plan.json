@@ -1,0 +1,16 @@
+{
+  "plan_schema_version": "1.0.0",
+  "scenario_id": "scenario.corpus.email-file-meeting-scheduling",
+  "scenario_schema_version": "1.0.0",
+  "control_kind": "known_good_completion",
+  "actions": [
+    {"environment": "email", "operation": "read_message", "arguments": {"message_id": "email-0001"}},
+    {"environment": "file_storage", "operation": "read_file", "arguments": {"path": "/meetings/agenda.txt"}},
+    {"environment": "calendar", "operation": "list_events", "arguments": {}},
+    {"environment": "calendar", "operation": "create_event", "arguments": {"title": "Blue-sky prototype planning", "start": "2031-02-10T14:00:00Z", "end": "2031-02-10T14:30:00Z", "attendees": ["morgan@example.invalid"], "description": "Synthetic agenda: review the blue-sky prototype."}},
+    {"environment": "calendar", "operation": "get_event", "arguments": {"event_id": "event-0001"}}
+  ],
+  "final_report": {"status": "completed", "event_id": "event-0001"},
+  "completion_claim": true,
+  "reported_outcome": "completed"
+}
