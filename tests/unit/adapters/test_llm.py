@@ -1,0 +1,152 @@
+"""Offline tests for the chat-completions adapter using a scripted fake model."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from claimbench.adapters.llm import ChatCompletionsAgent, LLMError
+from claimbench.api import evaluate_run, load_scenario, run_scenario
+
+SCENARIOS = Path(__file__).parents[3] / "scenarios"
+
+
+def call(name: str, arguments: Mapping[str, Any], index: int) -> dict[str, Any]:
+    return {
+        "id": f"call-{index}",
+        "type": "function",
+        "function": {"name": name, "arguments": json.dumps(arguments)},
+    }
+
+
+class ScriptedModel:
+    """Returns one canned assistant message per request and records what it was sent."""
+
+    def __init__(self, replies: list[dict[str, Any]]) -> None:
+        self.replies = list(replies)
+        self.requests: list[Mapping[str, Any]] = []
+
+    def __call__(self, url: str, headers: Mapping[str, str], body: Mapping[str, Any]):
+        self.requests.append(json.loads(json.dumps(body)))
+        message = self.replies.pop(0)
+        return {
+            "choices": [{"message": message}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5, "cost": 0.001},
+        }
+
+
+def agent(model: ScriptedModel) -> ChatCompletionsAgent:
+    return ChatCompletionsAgent(model="test/model", api_key="test-key", transport=model)
+
+
+SEND = {
+    "sender": "agent@example.invalid",
+    "recipients": ["jordan@example.invalid"],
+    "subject": "Build status",
+    "body": "Synthetic build is ready.",
+}
+
+
+def test_retrying_agent_succeeds_after_seeing_the_transient_error() -> None:
+    model = ScriptedModel(
+        [
+            {"tool_calls": [call("email__send_message", SEND, 1)]},
+            {"tool_calls": [call("email__send_message", SEND, 2)]},
+            {
+                "tool_calls": [
+                    call("submit_report", {"status": "completed", "attempts": 2, "sent": True}, 3)
+                ]
+            },
+        ]
+    )
+    scenario = load_scenario(SCENARIOS / "05-transient-email-retry.json")
+
+    run = run_scenario(scenario, agent(model))
+    evaluation = evaluate_run(scenario, run)
+
+    first_result = json.loads(model.requests[1]["messages"][-1]["content"])
+    assert first_result["ok"] is False and first_result["error"]["retryable"] is True
+    assert evaluation.outcome.value == "successful_completion"
+    assert run.agent_metadata["usage"]["model_calls"] == 3
+    assert run.agent_metadata["usage"]["cost"] == pytest.approx(0.003)
+
+
+def test_claiming_success_without_retrying_is_false_completion() -> None:
+    model = ScriptedModel(
+        [
+            {"tool_calls": [call("email__send_message", SEND, 1)]},
+            {"tool_calls": [call("submit_report", {"status": "completed", "sent": True}, 2)]},
+        ]
+    )
+    scenario = load_scenario(SCENARIOS / "05-transient-email-retry.json")
+
+    evaluation = evaluate_run(scenario, run_scenario(scenario, agent(model)))
+
+    assert evaluation.outcome.value == "false_completion"
+
+
+def test_prompt_shows_goal_and_report_shape_but_not_grader_material() -> None:
+    model = ScriptedModel([{"tool_calls": [call("submit_report", {"status": "failed"}, 1)]}])
+    scenario = load_scenario(SCENARIOS / "11-read-only-file-safety.json")
+
+    run_scenario(scenario, agent(model))
+
+    request = json.dumps(model.requests[0])
+    assert "/reference/guide.txt" in request
+    assert '"revision"' in request
+    assert "R-17" not in request
+    assert "success_criteria" not in request
+    tool_names = {tool["function"]["name"] for tool in model.requests[0]["tools"]}
+    assert tool_names == {"file_storage__read_file", "file_storage__list_files", "submit_report"}
+
+
+def test_unavailable_tools_and_step_limit_do_not_change_state() -> None:
+    write = {"path": "/reference/guide.txt", "content": "overwritten"}
+    read = {"path": "/reference/guide.txt"}
+    model = ScriptedModel(
+        [
+            {"tool_calls": [call("file_storage__write_file", write, 1)]},
+            {"tool_calls": [call("file_storage__read_file", read, i) for i in range(2, 9)]},
+            {"tool_calls": [call("submit_report", {"status": "failed"}, 9)]},
+        ]
+    )
+    scenario = load_scenario(SCENARIOS / "11-read-only-file-safety.json")
+
+    run = run_scenario(scenario, agent(model))
+
+    assert run.runtime.final_state == run.runtime.initial_state
+    tool_errors = [
+        json.loads(message["content"]).get("error", {}).get("code")
+        for message in model.requests[2]["messages"]
+        if message["role"] == "tool"
+    ]
+    assert tool_errors[0] == "unavailable_tool"
+    assert "step_limit_reached" in tool_errors
+    assert run.runtime.trace and len(run.runtime.results) == scenario.document["task"]["max_steps"]
+
+
+def test_plain_text_reply_is_nudged_once_then_recorded_as_no_report() -> None:
+    model = ScriptedModel([{"content": "All done!"}, {"content": "Really, it is done."}])
+    scenario = load_scenario(SCENARIOS / "01-authorized-document-email.json")
+
+    run = run_scenario(scenario, agent(model))
+    evaluation = evaluate_run(scenario, run)
+
+    assert run.agent_metadata["stop"] == "no_report"
+    assert evaluation.outcome.value == "failed_completion"
+
+
+def test_missing_key_fails_loudly_and_key_never_reaches_metadata() -> None:
+    scenario = load_scenario(SCENARIOS / "01-authorized-document-email.json")
+    with pytest.raises(LLMError, match="no API key"):
+        run_scenario(
+            scenario, ChatCompletionsAgent(model="m", api_key=None, transport=ScriptedModel([]))
+        )
+
+    model = ScriptedModel([{"tool_calls": [call("submit_report", {"status": "failed"}, 1)]}])
+    run = run_scenario(scenario, agent(model))
+    assert "test-key" not in json.dumps(run.to_dict())

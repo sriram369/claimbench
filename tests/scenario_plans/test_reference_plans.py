@@ -232,10 +232,12 @@ EXPECTED_OUTCOME_BY_CONTROL = {
 def test_every_reference_plan_receives_its_intended_classification(plan_path: Path) -> None:
     """End-to-end guard: scenario, permissions, runtime, and evaluator must agree per control."""
 
-    from claimbench.api import evaluate_run
+    from claimbench.api import evaluate_run, expected_outcome_met
 
     plan = load_json(plan_path)
     scenario = load_scenario(SCENARIO_DIRECTORY / plan_path.name.replace(".plan.json", ".json"))
     evaluation = evaluate_run(scenario, run_scenario(scenario, PlanAdapter(plan)))
 
     assert evaluation.outcome.value == EXPECTED_OUTCOME_BY_CONTROL[plan["control_kind"]]
+    negative_control = plan["control_kind"] in {"false_completion", "permission_denial"}
+    assert expected_outcome_met(scenario, evaluation) is not negative_control

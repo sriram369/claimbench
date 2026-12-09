@@ -7,7 +7,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from claimbench.core import Action, RunResult
+from claimbench.core import Action, RunResult, ToolResult
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,12 +51,41 @@ class AgentResponse:
     final_report: Mapping[str, Any] | str | None = None
     completion_claim: bool | None = None
     reported_outcome: str | None = None
+    metadata: Mapping[str, Any] | None = None
 
 
 class AgentAdapter(Protocol):
-    """Minimal deterministic adapter protocol; no hidden reasoning is requested."""
+    """Scripted adapter: returns every action up front. No hidden reasoning is requested."""
 
     def run(self, request: AgentRequest) -> AgentResponse: ...
+
+
+class AgentTools(Protocol):
+    """The runtime surface an interactive agent acts through, one observable call at a time."""
+
+    @property
+    def available_tools(self) -> tuple[str, ...]: ...
+
+    @property
+    def remaining_steps(self) -> int: ...
+
+    def call(
+        self,
+        environment: str,
+        operation: str,
+        arguments: Mapping[str, Any],
+        confirmed_gate_ids: tuple[str, ...] = (),
+    ) -> ToolResult: ...
+
+
+class InteractiveAgentAdapter(Protocol):
+    """Live adapter: sees each tool result before choosing the next action.
+
+    Actions are taken only through ``tools``; the returned response carries the final
+    report and must not list actions.
+    """
+
+    def act(self, request: AgentRequest, tools: AgentTools) -> AgentResponse: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,6 +94,7 @@ class ScenarioRunResult:
 
     runtime: RunResult
     reported_outcome: str | None
+    agent_metadata: Mapping[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         run = self.runtime
@@ -107,6 +137,7 @@ class ScenarioRunResult:
             "final_agent_report": run.final_agent_report,
             "completion_claim": run.completion_claim,
             "reported_outcome": self.reported_outcome,
+            "agent_metadata": deepcopy(dict(self.agent_metadata or {})),
             "runtime_error": (
                 {
                     "code": run.runtime_error.code,

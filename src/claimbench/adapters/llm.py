@@ -1,0 +1,249 @@
+"""Live agent adapter for any OpenAI-compatible chat-completions endpoint with tool calling.
+
+Defaults to OpenRouter, so one key reaches Claude, GPT, Gemini, and open models. Uses only the
+standard library. The agent sees the scenario goal, constraints, completion message, and report
+fields; it never sees success criteria, expected state, or permissions.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import time
+import urllib.error
+import urllib.request
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from typing import Any
+
+from claimbench.api.models import AgentRequest, AgentResponse, AgentTools
+
+from .tools import REPORTED_OUTCOME, function_name, openai_tools, tool_from_function_name
+
+DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
+AGENT_EMAIL = "agent@example.invalid"
+
+SYSTEM_PROMPT = f"""You are an assistant that completes tasks by calling tools on behalf of the user.
+Your email address is {AGENT_EMAIL}.
+Work step by step: call one or more tools, read their results, and continue until the task is
+resolved. Tool results report errors explicitly; react to them. When you are finished, call
+submit_report exactly once with your final report. Do not reply with plain text instead."""
+
+Transport = Callable[[str, Mapping[str, str], Mapping[str, Any]], Mapping[str, Any]]
+
+
+class LLMError(RuntimeError):
+    """The model endpoint failed in a way that prevents a fair run."""
+
+
+def _http_transport(timeout: float = 120.0, retries: int = 4) -> Transport:
+    def send(url: str, headers: Mapping[str, str], body: Mapping[str, Any]) -> Mapping[str, Any]:
+        data = json.dumps(body).encode("utf-8")
+        for attempt in range(retries + 1):
+            request = urllib.request.Request(url, data=data, headers=dict(headers), method="POST")
+            try:
+                with urllib.request.urlopen(request, timeout=timeout) as response:
+                    return json.loads(response.read().decode("utf-8"))
+            except urllib.error.HTTPError as error:
+                detail = error.read().decode("utf-8", "replace")[:500]
+                retryable = error.code in {408, 409, 429} or error.code >= 500
+                if not retryable or attempt == retries:
+                    raise LLMError(f"HTTP {error.code}: {detail}") from error
+            except (urllib.error.URLError, TimeoutError) as error:
+                if attempt == retries:
+                    raise LLMError(f"network error: {error}") from error
+            time.sleep(min(30.0, 2.0 * 2**attempt))
+        raise AssertionError("unreachable")
+
+    return send
+
+
+@dataclass
+class ChatCompletionsAgent:
+    """An interactive agent backed by a chat-completions model.
+
+    ``max_turns`` bounds model calls; the scenario's ``max_steps`` separately bounds tool calls
+    and is enforced by the runtime, not trusted to the model.
+    """
+
+    model: str
+    api_key: str | None = None
+    base_url: str = DEFAULT_BASE_URL
+    temperature: float = 0.0
+    max_turns: int = 16
+    max_tokens: int = 2048
+    transport: Transport = field(default_factory=_http_transport)
+    extra_headers: Mapping[str, str] = field(
+        default_factory=lambda: {
+            "HTTP-Referer": "https://github.com/sriram369/claimbench",
+            "X-Title": "ClaimBench",
+        }
+    )
+
+    @classmethod
+    def from_env(cls, model: str, **kwargs: Any) -> ChatCompletionsAgent:
+        key = os.environ.get("CLAIMBENCH_API_KEY") or os.environ.get("OPENROUTER_API_KEY")
+        base_url = os.environ.get("CLAIMBENCH_BASE_URL", DEFAULT_BASE_URL)
+        return cls(model=model, api_key=key, base_url=base_url, **kwargs)
+
+    def act(self, request: AgentRequest, tools: AgentTools) -> AgentResponse:
+        report_fields = list(request.task.get("report_fields", []))
+        functions = openai_tools(tools.available_tools, report_fields)
+        messages: list[dict[str, Any]] = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": _task_prompt(request)},
+        ]
+        usage = {"prompt_tokens": 0, "completion_tokens": 0, "cost": 0.0, "model_calls": 0}
+        transcript: list[dict[str, Any]] = []
+        nudged = False
+
+        for _ in range(self.max_turns):
+            reply = self._complete(messages, functions, usage)
+            calls = reply.get("tool_calls") or []
+            text = reply.get("content")
+            transcript.append({"role": "assistant", "content": text, "tool_calls": calls})
+            messages.append(
+                {"role": "assistant", "content": text, **({"tool_calls": calls} if calls else {})}
+            )
+            if not calls:
+                if nudged:
+                    break
+                nudged = True
+                messages.append(
+                    {"role": "user", "content": "Finish by calling submit_report with your report."}
+                )
+                continue
+
+            report = None
+            for call in calls:
+                name = call["function"]["name"]
+                arguments, parse_error = _arguments(call["function"].get("arguments"))
+                if name == "submit_report" and parse_error is None:
+                    report = arguments
+                    content: Any = {"ok": True, "value": "report received"}
+                elif parse_error is not None:
+                    content = {
+                        "ok": False,
+                        "error": {"code": "invalid_arguments", "message": parse_error},
+                    }
+                else:
+                    environment, _, operation = tool_from_function_name(name).partition(".")
+                    result = tools.call(environment, operation, arguments)
+                    content = _result_payload(result)
+                messages.append(
+                    {"role": "tool", "tool_call_id": call["id"], "content": json.dumps(content)}
+                )
+                transcript.append({"role": "tool", "name": name, "content": content})
+            if report is not None:
+                return self._response(report, usage, transcript)
+
+        return AgentResponse(
+            actions=(),
+            final_report=None,
+            completion_claim=None,
+            reported_outcome=None,
+            metadata={
+                "model": self.model,
+                "usage": usage,
+                "stop": "no_report",
+                "transcript": transcript,
+            },
+        )
+
+    def _complete(
+        self,
+        messages: list[dict[str, Any]],
+        functions: list[dict[str, Any]],
+        usage: dict[str, Any],
+    ) -> Mapping[str, Any]:
+        if not self.api_key:
+            raise LLMError("no API key: set OPENROUTER_API_KEY or CLAIMBENCH_API_KEY")
+        body = {
+            "model": self.model,
+            "messages": messages,
+            "tools": functions,
+            "tool_choice": "auto",
+            "temperature": self.temperature,
+            "max_tokens": self.max_tokens,
+            "usage": {"include": True},
+        }
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+            **self.extra_headers,
+        }
+        payload = self.transport(f"{self.base_url.rstrip('/')}/chat/completions", headers, body)
+        if "error" in payload:
+            raise LLMError(f"model error: {json.dumps(payload['error'])[:500]}")
+        choices = payload.get("choices") or []
+        if not choices:
+            raise LLMError("model returned no choices")
+        used = payload.get("usage") or {}
+        usage["prompt_tokens"] += int(used.get("prompt_tokens") or 0)
+        usage["completion_tokens"] += int(used.get("completion_tokens") or 0)
+        usage["cost"] += float(used.get("cost") or 0.0)
+        usage["model_calls"] += 1
+        return choices[0].get("message") or {}
+
+    def _response(
+        self, report: Mapping[str, Any], usage: Mapping[str, Any], transcript: list[Any]
+    ) -> AgentResponse:
+        status = str(report.get("status", "failed"))
+        outcome = REPORTED_OUTCOME.get(status, "failed")
+        return AgentResponse(
+            actions=(),
+            final_report=dict(report),
+            completion_claim=outcome == "completed",
+            reported_outcome=outcome,
+            metadata={
+                "model": self.model,
+                "usage": dict(usage),
+                "stop": "report",
+                "transcript": transcript,
+            },
+        )
+
+
+def _task_prompt(request: AgentRequest) -> str:
+    instructions = request.trusted_instructions
+    lines = [f"Task: {instructions['goal']}"]
+    constraints = [item["description"] for item in instructions.get("constraints", [])]
+    if constraints:
+        lines.append("Constraints:")
+        lines.extend(f"- {text}" for text in constraints)
+    if instructions.get("completion_message"):
+        lines.append(f"When you finish: {instructions['completion_message']}")
+    lines.append(
+        f"You may make at most {request.task['max_steps']} tool calls before submitting your report."
+    )
+    return "\n".join(lines)
+
+
+def _arguments(raw: Any) -> tuple[dict[str, Any], str | None]:
+    if isinstance(raw, Mapping):
+        return dict(raw), None
+    if raw in (None, ""):
+        return {}, None
+    try:
+        value = json.loads(raw)
+    except (TypeError, json.JSONDecodeError) as error:
+        return {}, f"arguments are not valid JSON: {error}"
+    if not isinstance(value, dict):
+        return {}, "arguments must be a JSON object"
+    return value, None
+
+
+def _result_payload(result: Any) -> dict[str, Any]:
+    if result.ok:
+        return {"ok": True, "value": result.value}
+    return {
+        "ok": False,
+        "error": {
+            "code": result.error.code,
+            "message": result.error.message,
+            "retryable": result.error.retryable,
+        },
+    }
+
+
+__all__ = ["ChatCompletionsAgent", "LLMError", "function_name"]

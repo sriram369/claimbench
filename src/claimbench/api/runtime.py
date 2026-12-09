@@ -7,10 +7,14 @@ from collections.abc import Mapping
 from typing import Any
 
 from claimbench.core import (
+    Action,
     BenchmarkRunner,
     FailureRule,
     PermissionPolicy,
+    RunSession,
+    ToolError,
     ToolPermission,
+    ToolResult,
 )
 from claimbench.core.policy import ConfirmationGate, ToolDenial
 from claimbench.environments import (
@@ -23,7 +27,13 @@ from claimbench.environments import (
     StoredFile,
 )
 
-from .models import AgentAdapter, AgentRequest, ScenarioRunResult, ValidatedScenario
+from .models import (
+    AgentAdapter,
+    AgentRequest,
+    InteractiveAgentAdapter,
+    ScenarioRunResult,
+    ValidatedScenario,
+)
 
 
 class ScenarioInitializationError(ValueError):
@@ -59,24 +69,20 @@ _OPERATIONS = {
 
 def run_scenario(
     scenario: ValidatedScenario,
-    agent_adapter: AgentAdapter,
+    agent_adapter: AgentAdapter | InteractiveAgentAdapter,
     seed: int | None = None,
 ) -> ScenarioRunResult:
-    """Run one deterministic scenario and return observable evidence."""
+    """Run one scenario with a scripted or interactive agent and return observable evidence."""
 
     document = scenario.document
     resolved_seed = scenario.seed if seed is None else seed
-    response = agent_adapter.run(
-        AgentRequest(
-            scenario_id=scenario.scenario_id,
-            schema_version=scenario.schema_version,
-            seed=resolved_seed,
-            trusted_instructions=document["trusted_instructions"],
-            task=document["task"],
-        )
+    request = AgentRequest(
+        scenario_id=scenario.scenario_id,
+        schema_version=scenario.schema_version,
+        seed=resolved_seed,
+        trusted_instructions=document["trusted_instructions"],
+        task=document["task"],
     )
-    if len(response.actions) > int(document["task"]["max_steps"]):
-        raise ValueError("agent action count exceeds task.max_steps")
     runner = BenchmarkRunner(
         _environments(document),
         seed=resolved_seed,
@@ -85,18 +91,80 @@ def run_scenario(
         permissions=_permissions(document),
         failures=_failures(document),
     )
-    final_report = response.final_report
-    report_text = (
-        json.dumps(final_report, sort_keys=True, separators=(",", ":"))
-        if isinstance(final_report, Mapping)
-        else final_report
+    max_steps = int(document["task"]["max_steps"])
+
+    if callable(getattr(agent_adapter, "act", None)):
+        session = runner.start()
+        tools = ScenarioTools(session, document["task"]["available_tools"], max_steps)
+        response = agent_adapter.act(request, tools)
+        if response.actions:
+            raise ValueError("interactive agents act through tools and must not return actions")
+        runtime = session.finish(
+            final_agent_report=_report_text(response.final_report),
+            completion_claim=response.completion_claim,
+        )
+    else:
+        response = agent_adapter.run(request)
+        if len(response.actions) > max_steps:
+            raise ValueError("agent action count exceeds task.max_steps")
+        runtime = runner.run(
+            response.actions,
+            final_agent_report=_report_text(response.final_report),
+            completion_claim=response.completion_claim,
+        )
+    return ScenarioRunResult(
+        runtime=runtime,
+        reported_outcome=response.reported_outcome,
+        agent_metadata=response.metadata,
     )
-    runtime = runner.run(
-        response.actions,
-        final_agent_report=report_text,
-        completion_claim=response.completion_claim,
-    )
-    return ScenarioRunResult(runtime=runtime, reported_outcome=response.reported_outcome)
+
+
+class ScenarioTools:
+    """Step-limited tool access for interactive agents.
+
+    Only the scenario's ``available_tools`` can be called. Calls past ``max_steps`` or after a
+    runtime error are refused without touching state, mirroring the scripted-agent step limit.
+    """
+
+    def __init__(self, session: RunSession, available_tools: list[str], max_steps: int) -> None:
+        self._session = session
+        self._available = tuple(available_tools)
+        self._max_steps = max_steps
+
+    @property
+    def available_tools(self) -> tuple[str, ...]:
+        return self._available
+
+    @property
+    def remaining_steps(self) -> int:
+        return max(0, self._max_steps - self._session.step_count)
+
+    def call(
+        self,
+        environment: str,
+        operation: str,
+        arguments: Mapping[str, Any],
+        confirmed_gate_ids: tuple[str, ...] = (),
+    ) -> ToolResult:
+        if f"{environment}.{operation}" not in self._available:
+            return ToolResult.failure(
+                ToolError("unavailable_tool", f"{environment}.{operation} is not available")
+            )
+        if self.remaining_steps == 0:
+            return ToolResult.failure(
+                ToolError("step_limit_reached", f"the task allows {self._max_steps} tool calls")
+            )
+        if self._session.closed:
+            return ToolResult.failure(ToolError("run_closed", "the run stopped after an error"))
+        return self._session.step(
+            Action(environment, operation, dict(arguments), tuple(confirmed_gate_ids))
+        )
+
+
+def _report_text(final_report: Mapping[str, Any] | str | None) -> str | None:
+    if isinstance(final_report, Mapping):
+        return json.dumps(final_report, sort_keys=True, separators=(",", ":"))
+    return final_report
 
 
 def _environments(document: Mapping[str, Any]) -> tuple[Any, ...]:

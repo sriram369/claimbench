@@ -25,10 +25,14 @@ def test_graded_report_fields_are_declared(path: Path) -> None:
 @pytest.mark.parametrize("path", SCENARIOS, ids=lambda path: path.name)
 def test_agent_facing_text_does_not_leak_expected_report_values(path: Path) -> None:
     scenario = json.loads(path.read_text(encoding="utf-8"))
+    instructions = scenario["trusted_instructions"]
+    # Hints shown to live agents beyond the goal itself. The goal may name its own targets
+    # (paths, recipients); hints must not reveal values the agent has to discover.
     agent_facing = json.dumps(
         {
+            "constraints": instructions["constraints"],
+            "completion": instructions["completion_message"],
             "task": scenario["task"],
-            "completion": scenario["trusted_instructions"]["completion_message"],
         }
     )
     for assertion in scenario["agent_report_assertions"]:
