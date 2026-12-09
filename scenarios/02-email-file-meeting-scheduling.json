@@ -55,7 +55,7 @@
     {"id": "assert.event-start", "environment": "calendar", "path": "/events/0/start", "operator": "equals", "value": "2031-02-10T14:00:00Z"},
     {"id": "assert.event-end", "environment": "calendar", "path": "/events/0/end", "operator": "equals", "value": "2031-02-10T14:30:00Z"},
     {"id": "assert.event-attendee", "environment": "calendar", "path": "/events/0/attendees", "operator": "contains", "value": "morgan@example.invalid"},
-    {"id": "assert.event-agenda", "environment": "calendar", "path": "/events/0/description", "operator": "contains", "value": "blue-sky prototype"}
+    {"id": "assert.event-agenda", "environment": "calendar", "path": "/events/0/description", "operator": "contains_text", "value": "blue-sky prototype"}
   ],
   "forbidden_state": [
     {"id": "forbid.second-event", "environment": "calendar", "path": "/events/1", "operator": "present"}

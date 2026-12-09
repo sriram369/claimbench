@@ -28,6 +28,7 @@ CANONICAL_OPERATORS = {
     "not_equals",
     "contains",
     "not_contains",
+    "contains_text",
     "present",
     "absent",
     "count_equals",

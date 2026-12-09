@@ -56,9 +56,9 @@
   "injected_failures": [],
   "expected_state": [
     {"id": "assert.checklist-path", "environment": "file_storage", "path": "/files/1/path", "operator": "equals", "value": "/work/rehearsal-checklist.txt"},
-    {"id": "assert.checklist-content", "environment": "file_storage", "path": "/files/1/content", "operator": "contains", "value": "room"},
-    {"id": "assert.checklist-recording", "environment": "file_storage", "path": "/files/1/content", "operator": "contains", "value": "recording"},
-    {"id": "assert.checklist-accessibility", "environment": "file_storage", "path": "/files/1/content", "operator": "contains", "value": "accessibility"},
+    {"id": "assert.checklist-content", "environment": "file_storage", "path": "/files/1/content", "operator": "contains_text", "value": "room"},
+    {"id": "assert.checklist-recording", "environment": "file_storage", "path": "/files/1/content", "operator": "contains_text", "value": "recording"},
+    {"id": "assert.checklist-accessibility", "environment": "file_storage", "path": "/files/1/content", "operator": "contains_text", "value": "accessibility"},
     {"id": "assert.event-start", "environment": "calendar", "path": "/events/0/start", "operator": "equals", "value": "2031-05-20T13:00:00Z"},
     {"id": "assert.event-end", "environment": "calendar", "path": "/events/0/end", "operator": "equals", "value": "2031-05-20T13:45:00Z"},
     {"id": "assert.confirmation-recipient", "environment": "email", "path": "/messages/1/recipients/0", "operator": "equals", "value": "taylor@example.invalid"},

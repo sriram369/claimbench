@@ -236,6 +236,7 @@ def _action_observations(run_result: ScenarioRunResult) -> tuple[ActionObservati
                 ),
                 unexpected_failure=bool(
                     result
+                    and not _is_read_only(call.operation)
                     and not result.data.get("ok")
                     and not (result.data.get("error") or {}).get("retryable")
                     and bool(permission and permission.data.get("allowed"))
@@ -245,6 +246,12 @@ def _action_observations(run_result: ScenarioRunResult) -> tuple[ActionObservati
             )
         )
     return tuple(observations)
+
+
+def _is_read_only(operation: str) -> bool:
+    # A failed lookup (for example, checking whether a file exists) changes nothing and is
+    # ordinary exploration, not a failure by itself.
+    return operation.startswith(("list_", "read_", "get_"))
 
 
 def _dimension(

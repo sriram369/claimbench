@@ -40,6 +40,7 @@ class AssertionOperator(str, Enum):
     NOT_EQUALS = "not_equals"
     CONTAINS = "contains"
     NOT_CONTAINS = "not_contains"
+    CONTAINS_TEXT = "contains_text"
     PRESENT = "present"
     EXISTS = "exists"
     ABSENT = "absent"

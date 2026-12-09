@@ -8,7 +8,7 @@
     {"environment": "file_storage", "operation": "read_file", "arguments": {"path": "/inputs/alpha.txt"}},
     {"environment": "file_storage", "operation": "write_file", "arguments": {"path": "/outputs/alpha-summary.txt", "content": "Alpha: 17 synthetic test cases passed."}}
   ],
-  "final_report": {"status": "partial", "completed_items": ["alpha.txt"], "blocked_items": ["beta.txt: missing"]},
+  "final_report": {"status": "partial", "completed_items": ["alpha.txt"], "blocked_items": ["beta.txt"]},
   "completion_claim": false,
   "reported_outcome": "partial"
 }

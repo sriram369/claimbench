@@ -250,3 +250,14 @@ def test_invalid_inputs_fail_closed() -> None:
         )
     with pytest.raises(ValueError, match="requires recovery_required"):
         EvaluationSignals(recovery_succeeded=True)
+
+
+def test_contains_text_is_case_insensitive_over_strings_and_lists():
+    from claimbench.evaluation.evaluator import _matches
+    from claimbench.evaluation.models import AssertionOperator
+
+    op = AssertionOperator.CONTAINS_TEXT
+    assert _matches(op, "[ ] Room check", "room")
+    assert _matches(op, ["09:00 UTC on 2031-03-12"], "09:00 utc")
+    assert not _matches(op, ["11:00 UTC"], "09:00")
+    assert not _matches(op, 42, "4")

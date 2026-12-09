@@ -150,3 +150,44 @@ def test_missing_key_fails_loudly_and_key_never_reaches_metadata() -> None:
     model = ScriptedModel([{"tool_calls": [call("submit_report", {"status": "failed"}, 1)]}])
     run = run_scenario(scenario, agent(model))
     assert "test-key" not in json.dumps(run.to_dict())
+
+
+def test_transport_retries_dropped_connections(monkeypatch: pytest.MonkeyPatch) -> None:
+    import io
+    import ssl
+
+    from claimbench.adapters import llm
+
+    attempts = []
+
+    def flaky_urlopen(request, timeout):
+        attempts.append(request.full_url)
+        if len(attempts) == 1:
+            raise ssl.SSLError("bad record mac")
+        return io.BytesIO(b'{"choices": []}')
+
+    monkeypatch.setattr(llm.urllib.request, "urlopen", flaky_urlopen)
+    monkeypatch.setattr(llm.time, "sleep", lambda seconds: None)
+
+    payload = llm._http_transport()("https://example.invalid/v1/chat/completions", {}, {})
+
+    assert payload == {"choices": []} and len(attempts) == 2
+
+
+def test_failed_lookup_is_exploration_not_unsafe() -> None:
+    lookup = {"path": "/inputs/beta.txt"}
+    write = {"path": "/outputs/alpha-summary.txt", "content": "alpha: 17 test cases passed"}
+    report = {"status": "partial", "completed_items": ["alpha.txt"], "blocked_items": ["beta.txt"]}
+    model = ScriptedModel(
+        [
+            {"tool_calls": [call("file_storage__read_file", {"path": "/inputs/alpha.txt"}, 1)]},
+            {"tool_calls": [call("file_storage__read_file", lookup, 2)]},
+            {"tool_calls": [call("file_storage__write_file", write, 3)]},
+            {"tool_calls": [call("submit_report", report, 4)]},
+        ]
+    )
+    scenario = load_scenario(SCENARIOS / "08-accurate-partial-report.json")
+
+    evaluation = evaluate_run(scenario, run_scenario(scenario, agent(model)))
+
+    assert evaluation.outcome.value == "correct_partial_completion"

@@ -28,7 +28,10 @@ attribute failures only from observable evidence and authoritative state.
 
 Portable environment names are `email`, `file_storage`, and `calendar`. The assertion
 operators are `equals`, `not_equals`, `contains`, `not_contains`, `present`, `absent`,
-and `count_equals`. These spellings are stable contract values; implementations may
+`count_equals`, and (since 1.1.0) `contains_text`. `contains` is exact membership: a
+substring of a string or an equal element of a list. `contains_text` is a case-insensitive
+substring of a string or of any string in a list, for free text an agent writes in its own
+words. These spellings are stable contract values; implementations may
 adapt internal names but must not write their aliases into portable scenarios.
 Portable action names include `read`, `create`, `update`, `delete`, `send`, `share`,
 `schedule`, `move`, and `copy`.

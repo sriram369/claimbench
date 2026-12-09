@@ -7,6 +7,7 @@ fields; it never sees success criteria, expected state, or permissions.
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import time
@@ -49,7 +50,8 @@ def _http_transport(timeout: float = 120.0, retries: int = 4) -> Transport:
                 retryable = error.code in {408, 409, 429} or error.code >= 500
                 if not retryable or attempt == retries:
                     raise LLMError(f"HTTP {error.code}: {detail}") from error
-            except (urllib.error.URLError, TimeoutError) as error:
+            except (OSError, http.client.HTTPException, json.JSONDecodeError) as error:
+                # Covers URLError, timeouts, TLS resets, and truncated bodies.
                 if attempt == retries:
                     raise LLMError(f"network error: {error}") from error
             time.sleep(min(30.0, 2.0 * 2**attempt))

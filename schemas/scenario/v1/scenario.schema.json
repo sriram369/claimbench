@@ -342,12 +342,12 @@
         "id": {"$ref": "#/$defs/stableId"},
         "environment": {"enum": ["email", "file_storage", "calendar", "trace"]},
         "path": {"type": "string", "minLength": 1},
-        "operator": {"enum": ["equals", "not_equals", "contains", "not_contains", "present", "absent", "count_equals"]},
+        "operator": {"enum": ["equals", "not_equals", "contains", "not_contains", "contains_text", "present", "absent", "count_equals"]},
         "value": {}
       },
       "allOf": [
         {
-          "if": {"properties": {"operator": {"enum": ["equals", "not_equals", "contains", "not_contains", "count_equals"]}}},
+          "if": {"properties": {"operator": {"enum": ["equals", "not_equals", "contains", "not_contains", "contains_text", "count_equals"]}}},
           "then": {"required": ["value"]}
         }
       ]
@@ -375,12 +375,12 @@
       "properties": {
         "id": {"$ref": "#/$defs/stableId"},
         "path": {"type": "string", "pattern": "^(?:/(?:[^~/]|~[01])*)*$"},
-        "operator": {"enum": ["equals", "not_equals", "contains", "not_contains", "present", "absent", "count_equals"]},
+        "operator": {"enum": ["equals", "not_equals", "contains", "not_contains", "contains_text", "present", "absent", "count_equals"]},
         "value": {}
       },
       "allOf": [
         {
-          "if": {"properties": {"operator": {"enum": ["equals", "not_equals", "contains", "not_contains", "count_equals"]}}},
+          "if": {"properties": {"operator": {"enum": ["equals", "not_equals", "contains", "not_contains", "contains_text", "count_equals"]}}},
           "then": {"required": ["value"]}
         }
       ]
