@@ -9,3 +9,6 @@ build/
 *.egg-info/
 .DS_Store
 .obsidian/
+site/data/preview/
+.vercel/
+site/_phone.html
