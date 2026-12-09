@@ -1,0 +1,43 @@
+{
+ "commit": "f43e29474e8d829a97e12b551b1a1addd6ad1270",
+ "tests": 205,
+ "scenarios": 12,
+ "schema_version": "1.1.0",
+ "adrs": [
+  {
+   "path": "docs/architecture/0001-foundation.md",
+   "title": "Architecture Decision 0001: Benchmark Foundation"
+  },
+  {
+   "path": "docs/architecture/0002-milestone-0.1-integration-contract.md",
+   "title": "Architecture Decision 0002: Milestone 0.1 Integration Contract"
+  },
+  {
+   "path": "docs/architecture/0003-public-api-and-cli.md",
+   "title": "Architecture Decision 0003: Public API and CLI Boundary"
+  },
+  {
+   "path": "docs/architecture/0004-resource-permissions.md",
+   "title": "Architecture Decision 0004: Resource-Aware Permissions"
+  }
+ ],
+ "research": [
+  {
+   "path": "docs/research/grader-artifacts.md",
+   "title": "Grader artifacts found before publishing"
+  },
+  {
+   "path": "docs/research/landscape.md",
+   "title": "Research landscape (scan of 2026-08-03)"
+  },
+  {
+   "path": "docs/research/oracle-audit/hypothesis.md",
+   "title": "State-oracle mutation testing hypothesis \u2014 2026-08-03"
+  },
+  {
+   "path": "docs/research/oracle-audit/methodology.md",
+   "title": "State-oracle mutation audit methodology"
+  }
+ ],
+ "grader_artifacts": 16
+}

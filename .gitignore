@@ -12,3 +12,9 @@ build/
 site/data/preview/
 .vercel/
 site/_phone.html
+web/node_modules/
+web/dist/
+web/public/_preview.html
+web/*.tsbuildinfo
+web/tsconfig.*.tsbuildinfo
+.env
