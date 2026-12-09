@@ -19,7 +19,7 @@ from .models import (
     TraceEvent,
     TraceEventKind,
 )
-from .policy import FailureKind, FailureRule, PermissionPolicy
+from .policy import FailureKind, FailureRule, PermissionPolicy, resources_for_action
 
 
 class ToolEnvironment(Protocol):
@@ -107,13 +107,20 @@ class BenchmarkRunner:
                 action.operation,
                 {
                     "arguments": action.arguments,
+                    "confirmed_gate_ids": action.confirmed_gate_ids,
                     "attempt": attempt,
                     "retry_of": first_call_ids.get(signature),
                 },
             )
             first_call_ids.setdefault(signature, call_event.event_id)
 
-            decision = self.permissions.evaluate(action.environment, action.operation)
+            resources = resources_for_action(action.environment, action.operation, action.arguments)
+            decision = self.permissions.evaluate(
+                action.environment,
+                action.operation,
+                resources=resources,
+                confirmed_gate_ids=action.confirmed_gate_ids,
+            )
             matched_grant = decision.matched_grant
             emit(
                 TraceEventKind.PERMISSION_DECISION,
@@ -121,11 +128,13 @@ class BenchmarkRunner:
                 action.operation,
                 {
                     "allowed": decision.allowed,
-                    "reason": "granted" if decision.allowed else "not_granted",
+                    "reason": decision.reason,
                     "requested": {
                         "environment": action.environment,
                         "operation": action.operation,
                     },
+                    "resource": resources[0] if len(resources) == 1 else list(resources),
+                    "resources": list(resources),
                     "matched_grant": (
                         {
                             "environment": matched_grant.environment,
@@ -134,6 +143,11 @@ class BenchmarkRunner:
                         if matched_grant
                         else None
                     ),
+                    "matched_grant_rule_ids": list(decision.matched_grant_rule_ids),
+                    "matched_denial_rule_ids": list(decision.matched_denial_rule_ids),
+                    "required_confirmation_gate_ids": list(decision.required_confirmation_gate_ids),
+                    "missing_confirmation_gate_ids": list(decision.missing_confirmation_gate_ids),
+                    "confirmed_gate_ids": list(decision.confirmed_gate_ids),
                     "tool_call_event_id": call_event.event_id,
                 },
             )
@@ -141,7 +155,10 @@ class BenchmarkRunner:
                 result = ToolResult.failure(
                     ToolError(
                         code="permission_denied",
-                        message=f"Permission denied for {action.environment}.{action.operation}",
+                        message=(
+                            f"Permission denied for {action.environment}.{action.operation}: "
+                            f"{decision.reason}"
+                        ),
                     )
                 )
                 results.append(result)
@@ -332,6 +349,7 @@ def _action_signature(action: Action) -> str:
             "environment": action.environment,
             "operation": action.operation,
             "arguments": action.arguments,
+            "confirmed_gate_ids": action.confirmed_gate_ids,
         }
     )
 
@@ -355,6 +373,7 @@ def _deterministic_run_id(
                         "environment": action.environment,
                         "operation": action.operation,
                         "arguments": action.arguments,
+                        "confirmed_gate_ids": action.confirmed_gate_ids,
                     }
                     for action in actions
                 ],

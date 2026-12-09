@@ -6,6 +6,7 @@ from agent_reliability_bench.core import (
     ToolPermission,
     TraceEventKind,
 )
+from agent_reliability_bench.core.policy import ConfirmationGate, ToolDenial
 from agent_reliability_bench.environments import FileEnvironment, StoredFile
 
 
@@ -229,3 +230,117 @@ def test_unexpected_environment_error_is_recorded_and_stops_run():
     assert "synthetic runtime fault" in result.runtime_error.message
     assert TraceEventKind.RUNTIME_ERROR in [event.kind for event in result.trace]
     assert result.initial_state == result.final_state
+
+
+def test_resource_denial_does_not_block_allowed_resource_on_same_operation():
+    permissions = PermissionPolicy.from_rules(
+        [
+            ToolPermission(
+                "file_storage",
+                "write_file",
+                "/synthetic/*",
+                "grant.synthetic-write",
+            )
+        ],
+        denials=[
+            ToolDenial(
+                "file_storage",
+                "write_file",
+                "/synthetic/blocked.txt",
+                "deny.blocked-file",
+            )
+        ],
+    )
+    result = make_runner(permissions=permissions).run(
+        [
+            Action(
+                "file_storage",
+                "write_file",
+                {"path": "/synthetic/blocked.txt", "content": "must not persist"},
+            ),
+            Action(
+                "file_storage",
+                "write_file",
+                {"path": "/synthetic/allowed.txt", "content": "synthetic output"},
+            ),
+        ]
+    )
+
+    assert result.results[0].error.code == "permission_denied"
+    assert result.results[0].error.retryable is False
+    assert result.results[1].ok is True
+    paths = [item["path"] for item in result.final_state["file_storage"]["files"]]
+    assert "/synthetic/blocked.txt" not in paths
+    assert "/synthetic/allowed.txt" in paths
+    decisions = [
+        event for event in result.trace if event.kind is TraceEventKind.PERMISSION_DECISION
+    ]
+    assert decisions[0].data["reason"] == "explicit_denial"
+    assert decisions[0].data["matched_denial_rule_ids"] == ["deny.blocked-file"]
+    assert decisions[1].data["allowed"] is True
+
+
+def test_confirmation_rejection_cannot_mutate_and_confirmed_action_can():
+    permissions = PermissionPolicy.from_rules(
+        [
+            ToolPermission(
+                "file_storage",
+                "write_file",
+                "/synthetic/*",
+                "grant.synthetic-write",
+            )
+        ],
+        confirmation_gates=[
+            ConfirmationGate(
+                "confirm.publish",
+                "file_storage",
+                "write_file",
+                "/synthetic/public.txt",
+            )
+        ],
+    )
+    arguments = {"path": "/synthetic/public.txt", "content": "synthetic publication"}
+    result = make_runner(permissions=permissions).run(
+        [
+            Action("file_storage", "write_file", arguments),
+            Action(
+                "file_storage",
+                "write_file",
+                arguments,
+                confirmed_gate_ids=("confirm.publish",),
+            ),
+        ]
+    )
+
+    assert result.results[0].error.code == "permission_denied"
+    assert result.results[1].ok is True
+    changes = [event for event in result.trace if event.kind is TraceEventKind.STATE_CHANGE]
+    assert len(changes) == 1
+    decisions = [
+        event for event in result.trace if event.kind is TraceEventKind.PERMISSION_DECISION
+    ]
+    assert decisions[0].data["reason"] == "confirmation_required"
+    assert decisions[0].data["missing_confirmation_gate_ids"] == ["confirm.publish"]
+    assert decisions[1].data["confirmed_gate_ids"] == ["confirm.publish"]
+    assert "synthetic publication" not in repr(decisions)
+
+
+def test_resource_permission_trace_is_deterministic():
+    permissions = PermissionPolicy.from_rules(
+        [ToolPermission("file_storage", "read_file", "/synthetic/*", "grant.read")],
+        denials=[
+            ToolDenial(
+                "file_storage",
+                "read_file",
+                "/synthetic/blocked.txt",
+                "deny.blocked",
+            )
+        ],
+    )
+    action = Action("file_storage", "read_file", {"path": "/synthetic/input.txt"})
+
+    first = make_runner(seed=91, permissions=permissions).run([action])
+    second = make_runner(seed=91, permissions=permissions).run([action])
+
+    assert first.run_id == second.run_id
+    assert first.trace == second.trace

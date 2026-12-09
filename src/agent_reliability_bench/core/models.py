@@ -30,9 +30,19 @@ class Action:
     environment: str
     operation: str
     arguments: Mapping[str, Any] = field(default_factory=dict)
+    confirmed_gate_ids: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "arguments", deepcopy(dict(self.arguments)))
+        if not all(isinstance(gate_id, str) for gate_id in self.confirmed_gate_ids):
+            raise TypeError("confirmed_gate_ids must contain only strings")
+        if any(not gate_id for gate_id in self.confirmed_gate_ids):
+            raise ValueError("confirmed gate IDs must not be empty")
+        object.__setattr__(
+            self,
+            "confirmed_gate_ids",
+            tuple(sorted(set(self.confirmed_gate_ids))),
+        )
 
 
 @dataclass(frozen=True, slots=True)
