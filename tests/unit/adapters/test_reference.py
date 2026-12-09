@@ -2,20 +2,20 @@ from copy import deepcopy
 
 import pytest
 
-from agent_reliability_bench.adapters import (
+from claimbench.adapters import (
     ScriptedFalseCompletionAdapter,
     ScriptedPermissionViolatingAdapter,
     ScriptedRetryAdapter,
     ScriptedSuccessAdapter,
 )
-from agent_reliability_bench.api import (
+from claimbench.api import (
     AgentAdapter,
     AgentRequest,
     AgentResponse,
     load_scenario,
     run_scenario,
 )
-from agent_reliability_bench.core import Action
+from claimbench.core import Action
 
 REQUEST = AgentRequest(
     scenario_id="scenario.synthetic-reference",

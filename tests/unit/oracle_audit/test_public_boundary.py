@@ -5,14 +5,14 @@ from pathlib import Path
 
 
 def test_oracle_audit_imports_only_public_package_boundaries() -> None:
-    package = Path("src/agent_reliability_bench/oracle_audit")
+    package = Path("src/claimbench/oracle_audit")
     forbidden = (
-        "agent_reliability_bench.api.evaluation",
-        "agent_reliability_bench.api.models",
-        "agent_reliability_bench.core.models",
-        "agent_reliability_bench.evaluation.evaluator",
-        "agent_reliability_bench.evaluation.models",
-        "agent_reliability_bench.environments",
+        "claimbench.api.evaluation",
+        "claimbench.api.models",
+        "claimbench.core.models",
+        "claimbench.evaluation.evaluator",
+        "claimbench.evaluation.models",
+        "claimbench.environments",
     )
     imports = []
     for path in sorted(package.glob("*.py")):

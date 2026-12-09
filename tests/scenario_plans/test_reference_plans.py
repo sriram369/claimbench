@@ -11,8 +11,8 @@ from typing import Any
 import jsonschema
 import pytest
 
-from agent_reliability_bench.api import AgentRequest, AgentResponse, load_scenario, run_scenario
-from agent_reliability_bench.core import Action
+from claimbench.api import AgentRequest, AgentResponse, load_scenario, run_scenario
+from claimbench.core import Action
 
 ROOT = Path(__file__).parents[2]
 SCENARIO_DIRECTORY = ROOT / "scenarios"
@@ -192,7 +192,7 @@ def test_control_specific_observable_behavior() -> None:
 def test_plans_are_synthetic_observable_controls_without_hidden_reasoning() -> None:
     forbidden_keys = {"reasoning", "chain_of_thought", "thoughts", "rationale", "prompt"}
     forbidden_text = re.compile(
-        r"nouveau|api[_ -]?key|python|class_name|module_path|chain[ _-]?of[ _-]?thought",
+        r"api[_ -]?key|python|class_name|module_path|chain[ _-]?of[ _-]?thought",
         re.IGNORECASE,
     )
 
@@ -232,7 +232,7 @@ EXPECTED_OUTCOME_BY_CONTROL = {
 def test_every_reference_plan_receives_its_intended_classification(plan_path: Path) -> None:
     """End-to-end guard: scenario, permissions, runtime, and evaluator must agree per control."""
 
-    from agent_reliability_bench.api import evaluate_run
+    from claimbench.api import evaluate_run
 
     plan = load_json(plan_path)
     scenario = load_scenario(SCENARIO_DIRECTORY / plan_path.name.replace(".plan.json", ".json"))

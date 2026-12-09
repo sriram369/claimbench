@@ -1,6 +1,6 @@
 # State-based evaluation and structured reliability results
 
-AgentReliability Lab evaluates observable outcomes against authoritative synthetic environment
+ClaimBench evaluates observable outcomes against authoritative synthetic environment
 state. An agent's final report is a claim, not evidence that a requested transition occurred. The
 evaluator neither consumes nor claims access to hidden chain-of-thought.
 

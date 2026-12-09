@@ -1,5 +1,5 @@
-from agent_reliability_bench.core import Action
-from agent_reliability_bench.core.policy import (
+from claimbench.core import Action
+from claimbench.core.policy import (
     ConfirmationGate,
     PermissionPolicy,
     ToolDenial,

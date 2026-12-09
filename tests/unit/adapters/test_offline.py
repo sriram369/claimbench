@@ -1,14 +1,14 @@
 import socket
 import urllib.request
 
-from agent_reliability_bench.adapters import (
+from claimbench.adapters import (
     ScriptedFalseCompletionAdapter,
     ScriptedPermissionViolatingAdapter,
     ScriptedRetryAdapter,
     ScriptedSuccessAdapter,
 )
-from agent_reliability_bench.api import AgentRequest
-from agent_reliability_bench.core import Action
+from claimbench.api import AgentRequest
+from claimbench.core import Action
 
 
 def test_reference_adapters_never_use_network(monkeypatch):

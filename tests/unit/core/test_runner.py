@@ -1,4 +1,4 @@
-from agent_reliability_bench.core import (
+from claimbench.core import (
     Action,
     BenchmarkRunner,
     FailureRule,
@@ -6,8 +6,8 @@ from agent_reliability_bench.core import (
     ToolPermission,
     TraceEventKind,
 )
-from agent_reliability_bench.core.policy import ConfirmationGate, ToolDenial
-from agent_reliability_bench.environments import FileEnvironment, StoredFile
+from claimbench.core.policy import ConfirmationGate, ToolDenial
+from claimbench.environments import FileEnvironment, StoredFile
 
 
 class ExplodingEnvironment:

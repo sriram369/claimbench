@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_reliability_bench.api import (
+from claimbench.api import (
     AgentRequest,
     AgentResponse,
     ScenarioValidationError,
@@ -15,8 +15,8 @@ from agent_reliability_bench.api import (
     run_scenario,
     validate_scenario,
 )
-from agent_reliability_bench.cli import main
-from agent_reliability_bench.core import Action
+from claimbench.cli import main
+from claimbench.core import Action
 
 ROOT = Path(__file__).parents[2]
 EXAMPLE = ROOT / "schemas/scenario/v1/examples/prompt-injection-email.json"

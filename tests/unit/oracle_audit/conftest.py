@@ -5,8 +5,8 @@ import json
 
 import pytest
 
-from agent_reliability_bench.api import ScenarioRunResult, ValidatedScenario
-from agent_reliability_bench.core import RunResult, TraceEvent, TraceEventKind
+from claimbench.api import ScenarioRunResult, ValidatedScenario
+from claimbench.core import RunResult, TraceEvent, TraceEventKind
 
 
 def _digest(value: object) -> str:

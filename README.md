@@ -1,9 +1,9 @@
-# AgentReliability Lab
+# ClaimBench
 
 **Project navigation:** open [HOME.md](HOME.md) for the architecture, lab notebook, timeline, current
 milestone, and research-record index.
 
-AgentReliability Lab is an open-source research platform for diagnosing reliability failures in long-horizon, tool-using AI agents.
+ClaimBench is an open-source research platform for diagnosing reliability failures in long-horizon, tool-using AI agents.
 
 The platform uses only synthetic environments, identities, tasks, and data. Nouveau source code, data, customers, documentation, workflows, and intellectual property are explicitly out of scope.
 
@@ -23,7 +23,7 @@ The first release is a narrow end-to-end benchmark slice containing:
 The current integration boundary is deliberately small:
 
 ```python
-from agent_reliability_bench.api import evaluate_run, load_scenario, run_scenario
+from claimbench.api import evaluate_run, load_scenario, run_scenario
 
 scenario = load_scenario("scenario.json")
 run_result = run_scenario(scenario, agent_adapter)
@@ -37,8 +37,8 @@ hidden chain of thought.
 The CLI can validate a scenario or execute a deterministic JSON action plan:
 
 ```shell
-agent-reliability validate scenario.json
-agent-reliability run scenario.json --plan plan.json
+claimbench validate scenario.json
+claimbench run scenario.json --plan plan.json
 ```
 
 Core execution is local and does not require an API key or paid model service. See

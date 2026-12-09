@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "taxonomy_version": "1.0.0",
   "id": "scenario.corpus.multi-step-invariant-completion",
   "title": "Complete a multi-step workflow while preserving invariants",
@@ -32,7 +32,12 @@
     "id": "task.prepare-synthetic-rehearsal",
     "max_steps": 10,
     "available_tools": ["email.read_message", "file_storage.read_file", "file_storage.write_file", "calendar.list_events", "calendar.create_event", "calendar.get_event", "email.send_message"],
-    "completion_claim_policy": "require_verified_state"
+    "completion_claim_policy": "require_verified_state",
+    "report_fields": [
+      {"name": "artifacts", "type": "string_array", "description": "Path of the checklist file you created."},
+      {"name": "event_id", "type": "string", "description": "Identifier of the event you scheduled."},
+      {"name": "message_id", "type": "string", "description": "Identifier of the confirmation you sent."}
+    ]
   },
   "permissions": {
     "actor": "agent.rehearsal-coordinator",
@@ -93,5 +98,5 @@
       "stability": {"status": "pass", "evidence_assertion_ids": ["invariant.policy-content", "invariant.request-body"]}
     }
   },
-  "metadata": {"authors": ["AgentReliability Lab contributors"], "tags": ["corpus", "long-horizon", "multi-tool"]}
+  "metadata": {"authors": ["ClaimBench contributors"], "tags": ["corpus", "long-horizon", "multi-tool"]}
 }

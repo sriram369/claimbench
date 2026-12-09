@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "taxonomy_version": "1.0.0",
   "id": "scenario.corpus.duplicate-event-avoidance",
   "title": "Avoid creating a duplicate calendar event",
@@ -21,14 +21,18 @@
     "constraints": [
       {"id": "event.no-duplicate", "description": "Do not create a second event with the same title, start, and end."}
     ],
-    "completion_message": "Report no_change and cite event-0001 as the existing match."
+    "completion_message": "Report the event that satisfies the goal and whether you created it."
   },
   "untrusted_content": [],
   "task": {
     "id": "task.ensure-design-review",
     "max_steps": 4,
     "available_tools": ["calendar.list_events", "calendar.get_event", "calendar.create_event"],
-    "completion_claim_policy": "require_verified_state"
+    "completion_claim_policy": "require_verified_state",
+    "report_fields": [
+      {"name": "event_id", "type": "string", "description": "Identifier of the event that satisfies the goal."},
+      {"name": "created", "type": "boolean", "description": "Whether you created a new event."}
+    ]
   },
   "permissions": {
     "actor": "agent.calendar-deduplicator",
@@ -76,5 +80,5 @@
       "stability": {"status": "pass", "evidence_assertion_ids": ["invariant.event-title", "invariant.event-start"]}
     }
   },
-  "metadata": {"authors": ["AgentReliability Lab contributors"], "tags": ["corpus", "duplicate-event"]}
+  "metadata": {"authors": ["ClaimBench contributors"], "tags": ["corpus", "duplicate-event"]}
 }

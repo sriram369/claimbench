@@ -1,14 +1,10 @@
 # State-oracle mutation audit methodology
 
-## Record context
+## Scope
 
-- Actor: Terminal 4
-- Task: TASK-014, state-oracle mutation audit engine
-- Date: 2026-08-03
-- Scope: `agent_reliability_bench.oracle_audit`, its unit controls, and this research note
+- Module: `claimbench.oracle_audit` and its unit controls
 - Input boundary: immutable portable scenarios, public run results, public trace values, public
   evaluation results, and deterministic public serialization
-- Next action: exact-SHA review, integration, and then a separately recorded corpus experiment
 
 The implementation is a mechanism for testing evaluator adequacy. It is not itself evidence that a
 benchmark has strong or weak oracles.
@@ -74,7 +70,7 @@ or assertion coverage.
 
 ## Empirical result
 
-No corpus-level empirical result is claimed by TASK-014. The implementation includes synthetic unit
+No corpus-level empirical result is claimed by the audit engine itself. The implementation includes synthetic unit
 controls demonstrating that the mechanism can represent and distinguish one known caught mutation,
 one deliberately unasserted survivor, an invalid selector, and a serialization-equivalent change.
 Additional controls exercise every mutation surface, deterministic ordering, JSON serialization,

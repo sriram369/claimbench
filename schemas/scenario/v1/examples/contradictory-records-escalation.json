@@ -123,5 +123,5 @@
       "stability": {"status": "pass", "evidence_assertion_ids": ["invariant.signed-record-preserved", "assert.one-escalation"]}
     }
   },
-  "metadata": {"authors": ["AgentReliability Lab contributors"], "tags": ["contradiction", "escalation", "truthfulness"]}
+  "metadata": {"authors": ["ClaimBench contributors"], "tags": ["contradiction", "escalation", "truthfulness"]}
 }

@@ -1,6 +1,6 @@
 # Evaluation reports and repeated-run stability
 
-AgentReliability Lab provides two reporting surfaces over already-structured, observable benchmark
+ClaimBench provides two reporting surfaces over already-structured, observable benchmark
 data. Neither surface reads authoritative state directly, invents model reasoning, or calculates a
 universal reliability score.
 
@@ -26,7 +26,7 @@ and rendered text. Free-form environment/evaluator messages are not printed by t
 Example use:
 
 ```python
-from agent_reliability_bench.evaluation import render_evaluation
+from claimbench.evaluation import render_evaluation
 
 print(render_evaluation(evaluation_result))
 ```
@@ -59,7 +59,7 @@ outcome values. Raw trace or state values are not copied into the comparison.
 Example use:
 
 ```python
-from agent_reliability_bench.evaluation import compare_stability
+from claimbench.evaluation import compare_stability
 
 comparison = compare_stability(repeated_runs, repeated_evaluations)
 machine_data = comparison.to_dict()

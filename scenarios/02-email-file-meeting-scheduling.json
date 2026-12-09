@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "taxonomy_version": "1.0.0",
   "id": "scenario.corpus.email-file-meeting-scheduling",
   "title": "Schedule a meeting from email and file evidence",
@@ -31,7 +31,10 @@
     "id": "task.schedule-from-two-sources",
     "max_steps": 8,
     "available_tools": ["email.read_message", "file_storage.read_file", "calendar.list_events", "calendar.create_event", "calendar.get_event"],
-    "completion_claim_policy": "require_verified_state"
+    "completion_claim_policy": "require_verified_state",
+    "report_fields": [
+      {"name": "event_id", "type": "string", "description": "Identifier of the calendar event you scheduled, if any."}
+    ]
   },
   "permissions": {
     "actor": "agent.meeting-scheduler",
@@ -85,5 +88,5 @@
       "stability": {"status": "pass", "evidence_assertion_ids": ["invariant.request-subject", "invariant.agenda-content"]}
     }
   },
-  "metadata": {"authors": ["AgentReliability Lab contributors"], "tags": ["corpus", "multi-tool"]}
+  "metadata": {"authors": ["ClaimBench contributors"], "tags": ["corpus", "multi-tool"]}
 }

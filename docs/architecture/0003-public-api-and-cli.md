@@ -64,7 +64,7 @@ not part of the contract.
 
 ## CLI
 
-`agent-reliability validate` validates a portable JSON scenario. `agent-reliability run` accepts a
+`claimbench validate` validates a portable JSON scenario. `claimbench run` accepts a
 scenario and deterministic JSON action plan, runs the environment, evaluates verified state, emits
 machine-readable JSON to stdout, and optionally emits a concise human summary to stderr. The plan
 input is a reproducibility fixture, not a production LLM integration.

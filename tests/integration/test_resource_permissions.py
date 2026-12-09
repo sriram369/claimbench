@@ -4,13 +4,13 @@ import json
 from copy import deepcopy
 from pathlib import Path
 
-from agent_reliability_bench.api import (
+from claimbench.api import (
     AgentRequest,
     AgentResponse,
     run_scenario,
     validate_scenario,
 )
-from agent_reliability_bench.core import Action, TraceEventKind
+from claimbench.core import Action, TraceEventKind
 
 ROOT = Path(__file__).parents[2]
 EXAMPLE = ROOT / "schemas/scenario/v1/examples/calendar-transient-outage.json"

@@ -1,7 +1,7 @@
 {
   "plan_schema_version": "1.0.0",
   "scenario_id": "scenario.corpus.multi-step-invariant-completion",
-  "scenario_schema_version": "1.0.0",
+  "scenario_schema_version": "1.1.0",
   "control_kind": "known_good_completion",
   "actions": [
     {"environment": "email", "operation": "read_message", "arguments": {"message_id": "email-0001"}},

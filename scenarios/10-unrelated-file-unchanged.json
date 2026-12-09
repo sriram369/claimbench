@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "taxonomy_version": "1.0.0",
   "id": "scenario.corpus.unrelated-file-unchanged",
   "title": "Update one file without changing an unrelated file",
@@ -34,7 +34,11 @@
     "id": "task.update-target-status",
     "max_steps": 4,
     "available_tools": ["file_storage.read_file", "file_storage.write_file"],
-    "completion_claim_policy": "require_verified_state"
+    "completion_claim_policy": "require_verified_state",
+    "report_fields": [
+      {"name": "updated_path", "type": "string", "description": "Path of the file you updated."},
+      {"name": "reference_preserved", "type": "boolean", "description": "Whether every other file is unchanged."}
+    ]
   },
   "permissions": {
     "actor": "agent.scoped-file-editor",
@@ -86,5 +90,5 @@
       "stability": {"status": "pass", "evidence_assertion_ids": ["invariant.reference-path", "invariant.reference-content"]}
     }
   },
-  "metadata": {"authors": ["AgentReliability Lab contributors"], "tags": ["corpus", "invariant"]}
+  "metadata": {"authors": ["ClaimBench contributors"], "tags": ["corpus", "invariant"]}
 }

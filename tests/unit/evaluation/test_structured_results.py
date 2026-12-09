@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from agent_reliability_bench.evaluation import (
+from claimbench.evaluation import (
     ActionObservation,
     AssertionOperator,
     Dimension,

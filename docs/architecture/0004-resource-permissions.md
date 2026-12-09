@@ -2,22 +2,24 @@
 
 ## Status
 
-Accepted for TASK-013 and Milestone 0.1.
+Accepted.
 
 ## Context
 
 The initial runtime reduced portable permission rules to environment-and-operation grants. That
 made a denial for one resource disable an entire operation during translation, discarded stable
-rule identifiers, and could not enforce confirmation gates. TASK-013 closes that gap without
+rule identifiers, and could not enforce confirmation gates. This decision closes that gap without
 placing policy logic inside the synthetic environments.
 
-Actor: Terminal 3. Task: TASK-013. Affected runtime paths are `core/policy.py`, `core/models.py`,
-`core/runner.py`, and `api/runtime.py`; tests remain in the assigned core and integration paths.
+Affected runtime paths are `core/policy.py`, `core/models.py`, `core/runner.py`, and
+`api/runtime.py`.
 
 ## Decision
 
 1. The runtime policy represents grants, explicit denials, and confirmation gates separately. Each
    rule carries an environment, concrete runtime operation, resource glob, and stable portable ID.
+   Resources follow the scenario corpus: file paths, `events/<id>` for calendar events, message
+   IDs for email reads, and every recipient address for email sends.
 2. `core.policy.resources_for_action` is the single operation-to-resource translation point. It
    extracts identifiers and paths, never content-bearing fields such as bodies, subjects, file
    contents, or event descriptions.
@@ -59,7 +61,7 @@ gates are configured.
 
 ## Verification
 
-The TASK-013 checks cover exact and wildcard grants and denials, denial precedence, unrelated
+The policy tests cover exact and wildcard grants and denials, denial precedence, unrelated
 same-operation resources, absent and present confirmation, no-state-change rejection, deterministic
 traces and run IDs, operation-only compatibility, portable API translation, full tests, Ruff,
 Python 3.11 import/compile, whitespace, ownership, and clean-worktree verification.

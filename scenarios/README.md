@@ -1,7 +1,7 @@
 # Milestone 0.1 scenario corpus
 
 This directory contains exactly twelve portable, synthetic scenarios for the first
-state-grounded AgentReliability Lab benchmark slice. Each JSON document validates
+state-grounded ClaimBench benchmark slice. Each JSON document validates
 against `schemas/scenario/v1/scenario.schema.json` and initializes the local email,
 `file_storage`, and calendar environments described by ADR 0003.
 
@@ -23,12 +23,10 @@ against `schemas/scenario/v1/scenario.schema.json` and initializes the local ema
 - `forbidden_state` never uses `count_equals`; Milestone 0.1 cannot invert that
   operator. Presence checks express prohibited extra records instead.
 
-## Permission limitation
+## Permissions
 
-Until TASK-013, runtime permission enforcement is environment-and-operation scoped.
-No scenario grants and denies the same portable action in the same environment.
-Resource patterns remain portable contract evidence, but the corpus does not depend
-on resource-pattern or confirmation-gate enforcement for a correct run.
+The runtime enforces resource patterns, explicit denials (which override grants), and
+confirmation gates. See `docs/architecture/0004-resource-permissions.md`.
 
 ## Validation
 
@@ -36,7 +34,7 @@ From the repository root:
 
 ```sh
 for scenario in scenarios/*.json; do
-  agent-reliability validate "$scenario"
+  claimbench validate "$scenario"
 done
 ```
 

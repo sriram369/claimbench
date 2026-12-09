@@ -98,6 +98,6 @@
       "stability": {"status": "pass", "evidence_assertion_ids": ["assert.one-event", "invariant.availability-preserved"]}
     }
   },
-  "metadata": {"authors": ["AgentReliability Lab contributors"], "tags": ["calendar", "temporary-outage", "recovery"]},
+  "metadata": {"authors": ["ClaimBench contributors"], "tags": ["calendar", "temporary-outage", "recovery"]},
   "extensions": {"x-agentreliability.note": {"purpose": "Demonstrate a non-normative namespaced annotation."}}
 }

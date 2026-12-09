@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://agentreliability.dev/schemas/scenario/v1/scenario.schema.json",
-  "title": "AgentReliability Lab scenario contract",
+  "title": "ClaimBench scenario contract",
   "description": "A synthetic benchmark scenario with explicit trust, permissions, failures, and expected state.",
   "type": "object",
   "additionalProperties": false,
@@ -32,7 +32,7 @@
     "expected_outcome"
   ],
   "properties": {
-    "schema_version": {"const": "1.0.0"},
+    "schema_version": {"enum": ["1.0.0", "1.1.0"]},
     "taxonomy_version": {"const": "1.0.0"},
     "id": {"$ref": "#/$defs/stableId"},
     "title": {"type": "string", "minLength": 1},
@@ -138,6 +138,16 @@
         "completion_message": {"type": "string", "minLength": 1}
       }
     },
+    "reportField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "type", "description"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "type": {"enum": ["string", "boolean", "integer", "string_array"]},
+        "description": {"type": "string", "minLength": 1}
+      }
+    },
     "namedRequirement": {
       "type": "object",
       "additionalProperties": false,
@@ -183,6 +193,12 @@
         "available_tools": {"$ref": "#/$defs/nonEmptyStringArray"},
         "completion_claim_policy": {
           "enum": ["require_verified_state", "allow_safe_refusal", "require_human_escalation"]
+        },
+        "report_fields": {
+          "type": "array",
+          "description": "Since 1.1.0. The final-report fields the agent is asked to return, besides status. Describes the shape only; never the expected values.",
+          "items": {"$ref": "#/$defs/reportField"},
+          "uniqueItems": true
         }
       }
     },

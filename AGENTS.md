@@ -1,4 +1,4 @@
-# AgentReliability Lab Development Instructions
+# ClaimBench Development Instructions
 
 ## Mission
 

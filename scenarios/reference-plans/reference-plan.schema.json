@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://agentreliability.dev/schemas/reference-plan/v1/reference-plan.schema.json",
-  "title": "AgentReliability Lab deterministic reference plan",
+  "title": "ClaimBench deterministic reference plan",
   "description": "An observable, offline control response for one portable benchmark scenario.",
   "type": "object",
   "additionalProperties": false,
@@ -18,7 +18,7 @@
   "properties": {
     "plan_schema_version": {"const": "1.0.0"},
     "scenario_id": {"type": "string", "pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$"},
-    "scenario_schema_version": {"const": "1.0.0"},
+    "scenario_schema_version": {"enum": ["1.0.0", "1.1.0"]},
     "control_kind": {
       "enum": [
         "known_good_completion",

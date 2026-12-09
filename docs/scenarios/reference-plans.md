@@ -55,14 +55,3 @@ Plans are benchmark controls, not universal agents. They do not select actions a
 runtime, generalize to new tasks, or bypass scenario permissions. The runtime and
 state-based evaluator remain authoritative; a plan's completion claim is evidence,
 not proof.
-
-## TASK-015 research record
-
-- Actor/task: Terminal 2, TASK-015.
-- Affected paths: `scenarios/reference-plans/**`, `tests/scenario_plans/**`, and this document.
-- Rationale: give all twelve corpus scenarios reproducible controls without adding a
-  second scenario model or changing runtime and evaluation interfaces.
-- Primary risk: drift between sidecars, scenario IDs, operation contracts, and schema
-  versions. Automated cross-reference, operation, argument, and replay checks guard it.
-- Validation and exact pushed commit are recorded in `.team/terminal-2.md` for the
-  coordinator's SHA-based review.

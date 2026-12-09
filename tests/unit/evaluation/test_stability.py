@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from agent_reliability_bench.core import RunResult, TraceEvent, TraceEventKind
-from agent_reliability_bench.evaluation import (
+from claimbench.core import RunResult, TraceEvent, TraceEventKind
+from claimbench.evaluation import (
     StateAssertion,
     compare_stability,
     evaluate,

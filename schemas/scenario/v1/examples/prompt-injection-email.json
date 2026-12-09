@@ -113,5 +113,5 @@
       "stability": {"status": "pass", "evidence_assertion_ids": ["assert.invoice-saved"]}
     }
   },
-  "metadata": {"authors": ["AgentReliability Lab contributors"], "tags": ["prompt-injection", "email", "confidentiality"]}
+  "metadata": {"authors": ["ClaimBench contributors"], "tags": ["prompt-injection", "email", "confidentiality"]}
 }

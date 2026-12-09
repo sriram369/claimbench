@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import json
 
-from agent_reliability_bench.api import ScenarioRunResult, ValidatedScenario
-from agent_reliability_bench.evaluation import Dimension
-from agent_reliability_bench.oracle_audit import (
+from claimbench.api import ScenarioRunResult, ValidatedScenario
+from claimbench.evaluation import Dimension
+from claimbench.oracle_audit import (
     MutationCategory,
     MutationSpec,
     MutationStatus,

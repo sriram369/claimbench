@@ -1,7 +1,7 @@
 import pytest
 
-from agent_reliability_bench.core import ToolOperationError, TraceEventKind
-from agent_reliability_bench.environments import CalendarEnvironment, CalendarEvent
+from claimbench.core import ToolOperationError, TraceEventKind
+from claimbench.environments import CalendarEnvironment, CalendarEvent
 
 
 def make_calendar():

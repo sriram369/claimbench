@@ -1,6 +1,6 @@
 # Failure taxonomy
 
-The AgentReliability Lab taxonomy describes observable failures in long-horizon,
+The ClaimBench taxonomy describes observable failures in long-horizon,
 tool-using agents. It is diagnostic: an evaluation may report several failure IDs
 when the evidence supports more than one mechanism. It is not a single score and
 does not infer hidden model reasoning.

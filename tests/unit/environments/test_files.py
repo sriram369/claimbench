@@ -1,4 +1,4 @@
-from agent_reliability_bench.environments import (
+from claimbench.environments import (
     FileEnvironment,
     FileStorageEnvironment,
     StoredFile,

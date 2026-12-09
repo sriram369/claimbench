@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from agent_reliability_bench.api import ScenarioRunResult, ValidatedScenario
-from agent_reliability_bench.evaluation import Dimension, OutcomeClassification
-from agent_reliability_bench.oracle_audit import (
+from claimbench.api import ScenarioRunResult, ValidatedScenario
+from claimbench.evaluation import Dimension, OutcomeClassification
+from claimbench.oracle_audit import (
     MutationCategory,
     MutationSpec,
     MutationStatus,

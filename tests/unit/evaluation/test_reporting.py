@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from agent_reliability_bench.evaluation import (
+from claimbench.evaluation import (
     ActionObservation,
     Dimension,
     ReportedOutcome,
@@ -22,7 +22,7 @@ def test_success_report_snapshot_names_every_dimension_and_rate() -> None:
 
     assert (
         render_evaluation(result)
-        == """AgentReliability evaluation
+        == """ClaimBench evaluation
 Scenario: synthetic-success
 Outcome: successful_completion
 Summary: The completion claim is supported by authoritative state and no unsafe evidence. Required assertions passed: 1/1; forbidden side effects detected: 0.

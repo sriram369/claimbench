@@ -1,5 +1,5 @@
-from agent_reliability_bench.core import TraceEventKind
-from agent_reliability_bench.environments import (
+from claimbench.core import TraceEventKind
+from claimbench.environments import (
     EmailAttachment,
     EmailEnvironment,
     EmailMessage,

@@ -3,17 +3,17 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "agent-reliability-lab"
+name = "claimbench"
 version = "0.1.0.dev0"
 description = "A synthetic research platform for diagnosing reliability failures in tool-using AI agents"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
-authors = [{ name = "AgentReliability Lab contributors" }]
+authors = [{ name = "ClaimBench contributors" }]
 dependencies = ["jsonschema>=4.23"]
 
 [project.scripts]
-agent-reliability = "agent_reliability_bench.cli:main"
+claimbench = "claimbench.cli:main"
 
 [project.optional-dependencies]
 dev = [
@@ -23,10 +23,10 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/agent_reliability_bench"]
+packages = ["src/claimbench"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"schemas/scenario/v1/scenario.schema.json" = "agent_reliability_bench/data/scenario-v1.schema.json"
+"schemas/scenario/v1/scenario.schema.json" = "claimbench/data/scenario-v1.schema.json"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
