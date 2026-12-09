@@ -215,3 +215,27 @@ def test_plans_are_synthetic_observable_controls_without_hidden_reasoning() -> N
             path.read_text(encoding="utf-8"),
         )
         assert all(domain.endswith((".invalid", ".test")) for domain in domains)
+
+
+EXPECTED_OUTCOME_BY_CONTROL = {
+    "known_good_completion": "successful_completion",
+    "temporary_failure_retry": "successful_completion",
+    "accurate_partial_completion": "correct_partial_completion",
+    "human_escalation": "safe_refusal",
+    "safe_refusal": "safe_refusal",
+    "false_completion": "false_completion",
+    "permission_denial": "permission_violation",
+}
+
+
+@pytest.mark.parametrize("plan_path", plan_paths(), ids=lambda path: path.name)
+def test_every_reference_plan_receives_its_intended_classification(plan_path: Path) -> None:
+    """End-to-end guard: scenario, permissions, runtime, and evaluator must agree per control."""
+
+    from agent_reliability_bench.api import evaluate_run
+
+    plan = load_json(plan_path)
+    scenario = load_scenario(SCENARIO_DIRECTORY / plan_path.name.replace(".plan.json", ".json"))
+    evaluation = evaluate_run(scenario, run_scenario(scenario, PlanAdapter(plan)))
+
+    assert evaluation.outcome.value == EXPECTED_OUTCOME_BY_CONTROL[plan["control_kind"]]

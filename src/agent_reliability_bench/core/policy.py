@@ -206,13 +206,29 @@ def resources_for_action(
 
 
 def _email_resources(operation: str, arguments: Mapping[str, Any]) -> tuple[str, ...]:
+    """Email resources follow the scenario corpus: message IDs, or recipients for sends."""
+
     if operation in {"read_message", "move_message", "delete_message"}:
-        return _prefixed_identifier("messages", arguments.get("message_id"))
+        message_id = arguments.get("message_id")
+        return (message_id,) if isinstance(message_id, str) else ("email-*",)
     if operation == "list_messages":
-        return ("messages/*",)
+        return ("email-*",)
     if operation == "send_message":
-        return ("messages/*",)
+        recipients = [
+            address
+            for field in ("recipients", "cc", "bcc")
+            for address in _string_list(arguments.get(field))
+        ]
+        return tuple(recipients) or ("*",)
     return _generic_resources(operation, arguments)
+
+
+def _string_list(value: Any) -> tuple[str, ...]:
+    if isinstance(value, str):
+        return (value,)
+    if isinstance(value, list | tuple):
+        return tuple(item for item in value if isinstance(item, str))
+    return ()
 
 
 def _file_storage_resources(operation: str, arguments: Mapping[str, Any]) -> tuple[str, ...]:

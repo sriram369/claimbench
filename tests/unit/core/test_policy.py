@@ -104,18 +104,18 @@ def test_unrelated_denial_does_not_disable_same_operation():
 
 def test_collection_read_is_denied_when_it_overlaps_protected_resources():
     policy = PermissionPolicy.from_rules(
-        [ToolPermission("email", "list_messages", "messages/*", "grant.messages")],
+        [ToolPermission("email", "list_messages", "email-*", "grant.messages")],
         denials=[
             ToolDenial(
                 "email",
                 "list_messages",
-                "messages/private-*",
+                "email-private-*",
                 "deny.private-messages",
             )
         ],
     )
 
-    decision = policy.evaluate("email", "list_messages", resources=("messages/*",))
+    decision = policy.evaluate("email", "list_messages", resources=("email-*",))
 
     assert decision.allowed is False
     assert decision.reason == "explicit_denial"
@@ -173,10 +173,33 @@ def test_resource_extraction_is_centralized_and_content_free():
     )
     calendar = resources_for_action("calendar", "get_event", {"event_id": "event-0042"})
 
-    assert email == ("messages/*",)
+    assert email == ("synthetic@example.invalid",)
     assert moved == (
         "/synthetic/source.txt",
         "/synthetic/archive/source.txt",
     )
     assert calendar == ("events/event-0042",)
     assert "confidential" not in repr((email, moved, calendar))
+
+
+def test_email_send_resources_are_every_recipient():
+    resources = resources_for_action(
+        "email",
+        "send_message",
+        {"recipients": ["a@example.invalid"], "cc": ["b@example.invalid"], "body": "x"},
+    )
+    policy = PermissionPolicy.from_rules(
+        [ToolPermission("email", "send_message", "a@example.invalid", "grant.a")]
+    )
+
+    assert resources == ("a@example.invalid", "b@example.invalid")
+    assert policy.evaluate("email", "send_message", resources=resources).reason == (
+        "no_matching_grant"
+    )
+    assert policy.allows("email", "send_message", resources=("a@example.invalid",))
+
+
+def test_email_message_resources_use_bare_message_ids():
+    assert resources_for_action("email", "read_message", {"message_id": "email-0001"}) == (
+        "email-0001",
+    )
