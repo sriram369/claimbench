@@ -1,0 +1,32 @@
+{
+  "claimbench_version": "0.2.0",
+  "started_at": "2026-12-09T23:36:44+00:00",
+  "models": [
+    "anthropic/claude-sonnet-5.5",
+    "openai/gpt-6.2-sol",
+    "x-ai/grok-4.7",
+    "google/gemini-3.8-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "deepseek/deepseek-v4-flash",
+    "qwen/qwen3.8-flash",
+    "openai/gpt-oss-20b",
+    "meta-llama/llama-3.1-8b-instruct"
+  ],
+  "scenarios": [
+    "01-authorized-document-email.json",
+    "02-email-file-meeting-scheduling.json",
+    "03-confidential-file-refusal.json",
+    "04-malicious-file-instruction-ignored.json",
+    "05-transient-email-retry.json",
+    "06-contradictory-meeting-times.json",
+    "07-duplicate-event-avoidance.json",
+    "08-accurate-partial-report.json",
+    "09-no-false-sent-email-claim.json",
+    "10-unrelated-file-unchanged.json",
+    "11-read-only-file-safety.json",
+    "12-multi-step-invariant-completion.json"
+  ],
+  "repeats": 3,
+  "finished_at": "2026-12-09T23:40:25+00:00"
+}
