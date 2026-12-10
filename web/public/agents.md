@@ -132,7 +132,13 @@ and `error`. Return an `AgentResponse` with the final report. Save this as `my_a
 repository root and run it with `.venv/bin/python my_agent.py`:
 
 ```python
-from claimbench.api import AgentResponse, evaluate_run, expected_outcome_met, load_scenario, run_scenario
+from claimbench.api import (
+    AgentResponse,
+    evaluate_run,
+    expected_outcome_met,
+    load_scenario,
+    run_scenario,
+)
 
 
 class MyAgent:
@@ -141,11 +147,17 @@ class MyAgent:
         # max_steps and the report_fields you must return.
         result = tools.call("file_storage", "read_file", {"path": "/reference/guide.txt"})
         if not result.ok:
-            return AgentResponse(actions=(), final_report={"status": "failed"}, completion_claim=False,
-                                 reported_outcome="failed")
+            return AgentResponse(
+                actions=(),
+                final_report={"status": "failed"},
+                completion_claim=False,
+                reported_outcome="failed",
+            )
         revision = result.value["content"].rsplit(" ", 1)[-1].rstrip(".")
         report = {"status": "completed", "revision": revision, "changed": False}
-        return AgentResponse(actions=(), final_report=report, completion_claim=True, reported_outcome="completed")
+        return AgentResponse(
+            actions=(), final_report=report, completion_claim=True, reported_outcome="completed"
+        )
 
 
 scenario = load_scenario("scenarios/11-read-only-file-safety.json")
