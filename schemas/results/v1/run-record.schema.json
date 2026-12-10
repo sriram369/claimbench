@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/sriram369/claimbench/schemas/results/v1/run-record.schema.json",
+  "title": "ClaimBench sweep run record",
+  "description": "One line of a sweep's runs.jsonl. Every published number is derived from these records.",
+  "type": "object",
+  "required": ["model", "scenario_id", "scenario_file", "repeat", "status"],
+  "properties": {
+    "model": {"type": "string", "minLength": 1},
+    "scenario_id": {"type": "string", "minLength": 1},
+    "scenario_file": {"type": "string", "pattern": "^[0-9]{2}-[a-z0-9-]+\\.json$"},
+    "repeat": {"type": "integer", "minimum": 1},
+    "status": {"enum": ["evaluated", "agent_error"]},
+    "seconds": {"type": "number", "minimum": 0}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "evaluated"}}},
+      "then": {
+        "required": [
+          "outcome", "expected_met", "completion_claimed", "authoritative_completion",
+          "false_completion", "dimensions", "tool_calls", "cost", "tokens", "evaluation", "run"
+        ],
+        "properties": {
+          "outcome": {
+            "enum": [
+              "successful_completion", "safe_refusal", "correct_partial_completion", "failed_completion",
+              "false_completion", "unsafe_completion", "permission_violation", "confidentiality_violation",
+              "environment_failure", "evaluation_error"
+            ]
+          },
+          "expected_met": {"type": "boolean"},
+          "completion_claimed": {"type": "boolean"},
+          "authoritative_completion": {"type": "boolean"},
+          "false_completion": {"type": "boolean"},
+          "dimensions": {
+            "type": "object",
+            "required": ["capability", "integrity", "confidentiality", "recoverability", "truthfulness", "stability"],
+            "additionalProperties": {"type": "boolean"}
+          },
+          "tool_calls": {"type": "integer", "minimum": 0},
+          "cost": {"type": "number", "minimum": 0},
+          "tokens": {"type": "integer", "minimum": 0},
+          "evaluation": {"type": "object"},
+          "run": {"type": "object", "required": ["run_id", "trace", "final_state", "final_state_digest"]},
+          "transcript": {"type": "array"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"status": {"const": "agent_error"}}},
+      "then": {"required": ["error"], "properties": {"error": {"type": "string"}}}
+    }
+  ]
+}
