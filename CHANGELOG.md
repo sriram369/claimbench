@@ -47,6 +47,8 @@ All notable changes to ClaimBench. Generated from commit messages by git-cliff; 
 
 ### Documentation
 
+- Product README, community files, and dependency updates (5090a78)
+- **changelog:** Regenerate from conventional commits (8c5fc8c)
 - **changelog:** Generate from conventional commits (b1a40b0)
 - README quickstart and real results, contributor guide, note titles (19d650b)
 - Add license, contributor rules, and the grader artifact record (7521c74)
