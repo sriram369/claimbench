@@ -18,3 +18,4 @@ web/public/_preview.html
 web/*.tsbuildinfo
 web/tsconfig.*.tsbuildinfo
 .env
+.coverage
