@@ -1,4 +1,5 @@
-# Only the site, the live demo function and the code it runs are deployed.
+# Only the site, the live demo function and the code it runs are deployed. The Python
+# runtime builds the claimbench package from pyproject.toml, which needs README.md.
 results/
 tests/
 docs/
@@ -8,5 +9,3 @@ web/dist/
 .venv/
 .github/
 dist/
-*.md
-!web/public/*.md
