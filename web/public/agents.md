@@ -95,7 +95,8 @@ and `CLAIMBENCH_API_KEY` to the key that gateway issued.
 .venv/bin/claimbench run scenarios/05-transient-email-retry.json --model anthropic/claude-haiku-5.5
 ```
 
-This prints the full run as JSON on stdout and one summary line on stderr, for example:
+This prints the full run as JSON on stdout and, unless you pass `--json`, one summary line on stderr,
+for example:
 
 ```
 scenario.corpus.transient-email-retry: successful_completion (meets expectation) - ...

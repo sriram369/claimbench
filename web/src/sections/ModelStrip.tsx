@@ -16,6 +16,11 @@ export function ModelStrip({ sweep }: { sweep: Sweep }) {
               <span className="note">
                 met {pct(r.expected_met, r.scored_runs)}% · {r.expected_met}/{r.scored_runs}
               </span>
+              {r.agent_errors > 0 && (
+                <span className="note">
+                  +{r.agent_errors} provider {r.agent_errors === 1 ? "error" : "errors"}, not scored
+                </span>
+              )}
             </a>
           </li>
         ))}
