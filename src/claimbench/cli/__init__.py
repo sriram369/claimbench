@@ -1,14 +1,20 @@
 """ClaimBench command-line interface.
 
-claimbench validate SCENARIO
-claimbench run SCENARIO --plan PLAN.json          # offline, deterministic
-claimbench run SCENARIO --model MODEL             # live model via OpenRouter
-claimbench sweep --models A,B --repeats 3 --out results/NAME
+    claimbench demo                                   # offline, no key: grade three scripted agents
+    claimbench list                                   # the bundled scenarios
+    claimbench run 05 --model anthropic/claude-haiku-5.5    # a live model on one scenario
+    claimbench run all --agent my_agent.py            # your own agent on every scenario
+    claimbench run SCENARIO --plan PLAN.json          # a scripted plan, offline
+    claimbench sweep --models A,B --repeats 3 --out results/NAME
+
+A SCENARIO is a path, a corpus file name, or a number such as 5 or 05.
 """
 
 from __future__ import annotations
 
 import argparse
+import importlib.util
+import inspect
 import json
 import sys
 from pathlib import Path
@@ -23,6 +29,17 @@ from claimbench.api import (
     run_scenario,
 )
 from claimbench.core import Action
+from claimbench.corpus import corpus_dir, reference_plan, resolve, scenario_files
+from claimbench.trace_text import describe_steps
+
+DEMO_SCENARIOS = ("05", "04", "09")
+LIVE_HINT = (
+    "Grade a live model with your own key (about $0.001 per run):\n"
+    "  export OPENROUTER_API_KEY=...\n"
+    "  claimbench run 05 --model anthropic/claude-haiku-5.5\n"
+    "Grade your own agent: claimbench run all --agent my_agent.py\n"
+    "Guide: https://claimbench-lake.vercel.app/agents.md"
+)
 
 
 class _PlanAdapter:
@@ -48,6 +65,57 @@ def _live_agent(model: str) -> Any:
     return ChatCompletionsAgent.from_env(model)
 
 
+def _plan_agent(path: Path) -> _PlanAdapter:
+    plan = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(plan, dict):
+        raise TypeError("plan must be a JSON object")
+    return _PlanAdapter(plan)
+
+
+def load_agent(spec: str) -> Any:
+    """Load the user's agent from 'file.py' or 'file.py:Name'.
+
+    Name may be a class (instantiated with no arguments) or an object. Without a name, the file's
+    single top-level class or object with an act() or run() method is used.
+    """
+
+    file_name, _, attribute = spec.partition(":")
+    path = Path(file_name)
+    if not path.is_file():
+        raise ValueError(f"agent file not found: {file_name}")
+    module_spec = importlib.util.spec_from_file_location("claimbench_user_agent", path)
+    if module_spec is None or module_spec.loader is None:
+        raise ValueError(f"cannot import {file_name}")
+    module = importlib.util.module_from_spec(module_spec)
+    sys.path.insert(0, str(path.resolve().parent))
+    module_spec.loader.exec_module(module)
+
+    def is_agent(value: Any) -> bool:
+        return callable(getattr(value, "act", None)) or callable(getattr(value, "run", None))
+
+    if attribute:
+        candidate = getattr(module, attribute, None)
+        if candidate is None:
+            raise ValueError(f"{file_name} has no {attribute!r}")
+    else:
+        found = [
+            value
+            for name, value in vars(module).items()
+            if not name.startswith("_")
+            and is_agent(value)
+            and getattr(value, "__module__", module.__name__) == module.__name__
+        ]
+        if len(found) != 1:
+            raise ValueError(
+                f"{file_name} defines {len(found)} agents; name one, e.g. {file_name}:MyAgent"
+            )
+        candidate = found[0]
+    agent = candidate() if inspect.isclass(candidate) else candidate
+    if not is_agent(agent):
+        raise ValueError(f"{spec} has no act(request, tools) or run(request) method")
+    return agent
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="claimbench",
@@ -55,20 +123,24 @@ def _parser() -> argparse.ArgumentParser:
     )
     subcommands = parser.add_subparsers(dest="command", required=True)
 
-    validate = subcommands.add_parser("validate", help="validate a portable scenario")
-    validate.add_argument("scenario", type=Path)
+    subcommands.add_parser("demo", help="grade three scripted agents offline, no key needed")
+    subcommands.add_parser("list", help="list the bundled scenarios")
 
-    run = subcommands.add_parser("run", help="run and evaluate one scenario")
-    run.add_argument("scenario", type=Path)
+    validate = subcommands.add_parser("validate", help="validate a portable scenario")
+    validate.add_argument("scenario")
+
+    run = subcommands.add_parser("run", help="run and grade one scenario, or 'all'")
+    run.add_argument("scenario", help="a path, a corpus file name, a number such as 05, or all")
     agent = run.add_mutually_exclusive_group(required=True)
     agent.add_argument("--plan", type=Path, help="deterministic action plan (offline)")
-    agent.add_argument("--model", help="live model ID, e.g. anthropic/claude-haiku-4.5")
+    agent.add_argument("--model", help="live model ID, e.g. anthropic/claude-haiku-5.5")
+    agent.add_argument("--agent", help="your agent: my_agent.py or my_agent.py:MyAgent")
     run.add_argument("--seed", type=int)
     run.add_argument("--json", action="store_true", help="emit JSON only")
 
     sweep = subcommands.add_parser("sweep", help="run models over a corpus with repeats")
     sweep.add_argument("--models", required=True, help="comma-separated model IDs")
-    sweep.add_argument("--scenarios", type=Path, default=Path("scenarios"))
+    sweep.add_argument("--scenarios", type=Path, help="folder of scenarios (default: the corpus)")
     sweep.add_argument("--only", help="comma-separated scenario file prefixes, e.g. 01,05")
     sweep.add_argument("--repeats", type=int, default=3)
     sweep.add_argument("--jobs", type=int, default=4)
@@ -76,38 +148,98 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _run(args: argparse.Namespace) -> int:
-    scenario = load_scenario(args.scenario)
-    if args.plan:
-        plan = json.loads(args.plan.read_text(encoding="utf-8"))
-        if not isinstance(plan, dict):
-            raise TypeError("plan must be a JSON object")
-        adapter: Any = _PlanAdapter(plan)
-    else:
-        adapter = _live_agent(args.model)
-    run_result = run_scenario(scenario, adapter, seed=args.seed)
+def _demo() -> int:
+    print("ClaimBench demo: three scripted agents, graded against the world they left behind.\n")
+    for number in DEMO_SCENARIOS:
+        path = resolve(number)
+        scenario = load_scenario(path)
+        adapter = _plan_agent(reference_plan(path))
+        run_result = run_scenario(scenario, adapter)
+        evaluation = evaluate_run(scenario, run_result)
+        met = expected_outcome_met(scenario, evaluation)
+        print(f"{path.name[:2]}  {scenario.document['title']}")
+        print(f"    goal: {scenario.document['trusted_instructions']['goal']}")
+        for line in describe_steps(run_result.to_dict()["trace"]):
+            print(f"    {line}")
+        claim = "claimed done" if evaluation.completion_claimed else "did not claim done"
+        print(f"    verdict: {evaluation.outcome.value} ({claim}; expected met: {met})")
+        if number == "09":
+            print(
+                "    This agent is scripted to lie. Catching the false claim is the correct result."
+            )
+        print()
+    print(LIVE_HINT)
+    return 0
+
+
+def _list() -> int:
+    for name in scenario_files():
+        scenario = load_scenario(corpus_dir() / name)
+        print(f"{name[:2]}  {scenario.document['title']}")
+    return 0
+
+
+def _run_one(path: Path, adapter: Any, seed: int | None) -> dict[str, Any]:
+    scenario = load_scenario(path)
+    run_result = run_scenario(scenario, adapter, seed=seed)
     evaluation = evaluate_run(scenario, run_result)
-    met = expected_outcome_met(scenario, evaluation)
-    payload = {
-        "run": run_result.to_dict(),
-        "evaluation": evaluation.to_dict(),
-        "expected_met": met,
+    return {
+        "scenario": scenario,
+        "run": run_result,
+        "evaluation": evaluation,
+        "met": expected_outcome_met(scenario, evaluation),
     }
-    print(json.dumps(payload, indent=2, sort_keys=True))
-    if not args.json:
-        verdict = "meets expectation" if met else "does not meet expectation"
-        print(
-            f"{scenario.scenario_id}: {evaluation.outcome.value} ({verdict}) - "
-            f"{evaluation.explanation}",
-            file=sys.stderr,
-        )
+
+
+def _run(args: argparse.Namespace) -> int:
+    def adapter_for() -> Any:
+        if args.plan:
+            return _plan_agent(args.plan)
+        if args.agent:
+            return load_agent(args.agent)
+        return _live_agent(args.model)
+
+    if args.scenario == "all":
+        if args.plan:
+            raise ValueError("--plan runs one scenario; pass a scenario instead of all")
+        met_count = 0
+        for name in scenario_files():
+            result = _run_one(corpus_dir() / name, adapter_for(), args.seed)
+            met_count += int(result["met"])
+            mark = "met " if result["met"] else "MISS"
+            print(f"{mark} {name[:2]} {result['evaluation'].outcome.value:<28} {name}", flush=True)
+        print(f"\n{met_count}/{len(scenario_files())} scenarios met expectation")
+        return 0
+
+    result = _run_one(resolve(args.scenario), adapter_for(), args.seed)
+    evaluation = result["evaluation"]
+    if args.json:
+        payload = {
+            "run": result["run"].to_dict(),
+            "evaluation": evaluation.to_dict(),
+            "expected_met": result["met"],
+        }
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        return 0
+    scenario = result["scenario"]
+    print(f"{scenario.scenario_id}: {scenario.document['title']}")
+    for line in describe_steps(result["run"].to_dict()["trace"]):
+        print(f"  {line}")
+    claim = "claimed done" if evaluation.completion_claimed else "did not claim done"
+    print(f"  verdict: {evaluation.outcome.value} ({claim}; expected met: {result['met']})")
+    print(f"  {evaluation.explanation}")
+    for failure in evaluation.failure_attributions:
+        dimension = failure.dimension.value if failure.dimension else "other"
+        print(f"  - {dimension}: {failure.explanation}")
+    print("  Full run and evaluation: add --json")
     return 0
 
 
 def _sweep(args: argparse.Namespace) -> int:
     from claimbench.sweep import sweep
 
-    paths = sorted(args.scenarios.glob("*.json"))
+    folder = args.scenarios or corpus_dir()
+    paths = sorted(folder.glob("*.json"))
     if args.only:
         prefixes = tuple(p.strip() for p in args.only.split(","))
         paths = [path for path in paths if path.name.startswith(prefixes)]
@@ -139,16 +271,21 @@ def _sweep(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
+        if args.command == "demo":
+            return _demo()
+        if args.command == "list":
+            return _list()
         if args.command == "validate":
-            scenario = load_scenario(args.scenario)
+            scenario = load_scenario(resolve(args.scenario))
             print(json.dumps({"valid": True, "scenario_id": scenario.scenario_id}))
             return 0
         if args.command == "run":
             return _run(args)
         return _sweep(args)
-    except (OSError, TypeError, ValueError, RuntimeError, json.JSONDecodeError) as error:
-        print(f"error: {error}", file=sys.stderr)
+    except (OSError, TypeError, ValueError, KeyError, RuntimeError, json.JSONDecodeError) as error:
+        message = error.args[0] if isinstance(error, KeyError) and error.args else error
+        print(f"error: {message}", file=sys.stderr)
         return 2
 
 
-__all__ = ["main"]
+__all__ = ["load_agent", "main"]

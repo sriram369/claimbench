@@ -1,6 +1,6 @@
 import { ArrowRight, GithubLogo } from "@phosphor-icons/react";
 import { AgentPrompt } from "@/components/AgentPrompt";
-import { Cmd } from "@/components/Cmd";
+import { TryCommands } from "@/components/TryCommands";
 import { SystemDiagram, SystemDiagramVertical } from "@/components/SystemDiagram";
 import { REPO, scrollToSection } from "@/lib/site";
 
@@ -27,8 +27,8 @@ export function Hero() {
           <GithubLogo size={16} aria-hidden />
           View on GitHub
         </a>
-        <Cmd />
       </div>
+      <TryCommands />
       <AgentPrompt />
       <div className="diagram-wrap">
         <SystemDiagram />
