@@ -3,9 +3,8 @@ import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-// Stamp the commit the site is built from: BUILD_COMMIT (CLI deploys) or Vercel git integration;
-// local builds
-// read it from git. Never guessed: unknown stays "unknown".
+// Stamp the commit the site is built from: BUILD_COMMIT on CLI deploys, Vercel's git integration
+// otherwise, else git itself. Never guessed: an unknown commit stays "unknown".
 function commit(): string {
   const fromEnv = process.env.BUILD_COMMIT || process.env.VERCEL_GIT_COMMIT_SHA;
   if (fromEnv) return fromEnv;
