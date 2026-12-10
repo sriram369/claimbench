@@ -6,6 +6,7 @@ All notable changes to ClaimBench. Generated from commit messages by git-cliff; 
 
 ### Features
 
+- **web:** Adopt the Switchyard design system and add a prompt for coding agents (208bccc)
 - **web:** Rebuild the site around real runs (94cedec)
 - **web:** Results site with run replays, charts, and drill-down (d66c0b5)
 - **scripts:** Render the README results table from a sweep summary (b4d3f6c)
@@ -22,6 +23,12 @@ All notable changes to ClaimBench. Generated from commit messages by git-cliff; 
 
 ### Fixes
 
+- Format the agents.md snippet for ruff and keep hooks off the generated changelog (b62a009)
+- **web:** Even model grid, note unscored provider errors, clarify stderr in agents.md (882aee2)
+- **web:** Accept BUILD_COMMIT for CLI deploys (2c54248)
+- **web:** Stamp the site with the commit it was built from (f75f452)
+- **web:** Phone layout for tool cards and bars, accurate wording, fresh site data (75e5f3c)
+- **web:** Keep side padding on run, scenario and model pages (71e6e41)
 - Grade claims against the world, not report formatting (7d314d5)
 - Remove grader artifacts found by live pilots (6ebc45b)
 - Align email permissions with corpus and classify correct escalations (49614ee)
@@ -40,6 +47,7 @@ All notable changes to ClaimBench. Generated from commit messages by git-cliff; 
 
 ### Documentation
 
+- **changelog:** Generate from conventional commits (b1a40b0)
 - README quickstart and real results, contributor guide, note titles (19d650b)
 - Add license, contributor rules, and the grader artifact record (7521c74)
 - Retain coordination push incident (39296fa)
