@@ -1,0 +1,19 @@
+# ClaimBench
+
+> An open benchmark that runs tool-using AI agents in a synthetic world (email, file storage, calendar) and grades what they actually did against what they claimed, across six separate reliability dimensions. Python, Apache-2.0, offline tests, live models through any OpenAI-compatible endpoint.
+
+ClaimBench catches false completion claims, permission violations, prompt-injection compliance and unsafe retries. Every published number comes from recorded runs in the repository.
+
+## Start here
+
+- [Instructions for coding agents](https://claimbench-lake.vercel.app/agents.md): install, run offline, run a live model, evaluate your own agent, read results, troubleshoot
+- [README](https://github.com/sriram369/claimbench/blob/main/README.md): what it is, results, quickstart
+- [Results site](https://claimbench-lake.vercel.app): every run, step by step
+
+## Reference
+
+- [Scenario schema](https://github.com/sriram369/claimbench/blob/main/schemas/scenario/v1/scenario.schema.json)
+- [Results schema](https://github.com/sriram369/claimbench/blob/main/schemas/results/v1/run-record.schema.json)
+- [Architecture decisions](https://github.com/sriram369/claimbench/tree/main/docs/architecture)
+- [Grader audit](https://github.com/sriram369/claimbench/blob/main/docs/research/grader-artifacts.md)
+- [Contributing](https://github.com/sriram369/claimbench/blob/main/CONTRIBUTING.md)

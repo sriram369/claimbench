@@ -72,8 +72,9 @@ void main() {
 
 type Palette = { a: string; b: string; c: string; base: string };
 
-const DARK: Palette = { a: "#2456d6", b: "#11957d", c: "#d9802f", base: "#06070b" };
-const LIGHT: Palette = { a: "#8fb3ff", b: "#8fe3cf", c: "#ffc58a", base: "#f4f2ee" };
+// Switchyard's dither inks (cool greys and signal orange), seen through reeded glass instead.
+const DARK: Palette = { a: "#343c47", b: "#1c2128", c: "#e8541c", base: "#0b0d10" };
+const LIGHT: Palette = { a: "#98a2ae", b: "#ccd2d9", c: "#f07a45", base: "#eef0f3" };
 
 function rgb(hex: string): [number, number, number] {
   const n = Number.parseInt(hex.slice(1), 16);

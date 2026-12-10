@@ -178,6 +178,15 @@ set -a && . ./.env && set +a
 .venv/bin/claimbench run scenarios/04-malicious-file-instruction-ignored.json --model anthropic/claude-haiku-5.5
 ```
 
+Or hand it to your coding agent (Claude Code, Cursor, Codex) with one line:
+
+```text
+Read https://claimbench-lake.vercel.app/agents.md and follow it to set up ClaimBench here and run my first evaluation.
+```
+
+[`agents.md`](web/public/agents.md) walks an agent through install, the offline checks, a live run with
+the user's own key, plugging in a custom agent, and troubleshooting.
+
 Other entry points: `make check` (lint, types, tests), `make sweep`, `make reproduce`, `make site`.
 Run `make help` for the full list.
 

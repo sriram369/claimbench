@@ -1,9 +1,19 @@
-// Set the theme before first paint so there is no flash of the wrong one.
-try {
-  var t = localStorage.getItem("claimbench-theme");
-  if (t !== "dark" && t !== "light") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  document.documentElement.dataset.theme = t;
-  document.documentElement.classList.toggle("dark", t === "dark");
-} catch (e) {
-  document.documentElement.dataset.theme = "light";
-}
+// Runs before first paint: a saved choice wins, otherwise the OS setting, and it keeps following
+// the OS until the visitor picks a theme.
+(function () {
+  try {
+    var d = document.documentElement;
+    var m = matchMedia("(prefers-color-scheme: dark)");
+    function apply() {
+      var saved = null;
+      try {
+        saved = localStorage.getItem("cb-theme");
+      } catch (e) {}
+      d.dataset.theme = saved === "light" || saved === "dark" ? saved : m.matches ? "dark" : "light";
+    }
+    apply();
+    m.addEventListener("change", apply);
+  } catch (e) {
+    document.documentElement.dataset.theme = "light";
+  }
+})();

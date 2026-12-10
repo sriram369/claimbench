@@ -12,7 +12,8 @@
   "dependencies": {
     "@fontsource-variable/geist": "^5.2.6",
     "@fontsource-variable/geist-mono": "^5.2.6",
-    "@fontsource-variable/newsreader": "^5.2.6",
+    "@fontsource-variable/source-serif-4": "^5.2.9",
+    "@phosphor-icons/react": "^2.1.10",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

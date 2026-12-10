@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
-import { CodeBlock } from "@/components/ui/code-block";
+import { useEffect, useState, type ReactNode } from "react";
+import { ArrowUpRight } from "@phosphor-icons/react";
+import { Cmd } from "@/components/Cmd";
 import { load } from "@/lib/data";
-import { code, REPO, SWITCHYARD, tree } from "@/lib/site";
+import { code, REPO, tree } from "@/lib/site";
 
 export type Meta = {
   commit: string;
@@ -21,108 +22,78 @@ export function useMeta() {
   return meta;
 }
 
-const reproduce = (sweep: string, models: string[], repeats: number) => `git clone ${REPO} && cd claimbench
-make setup        # virtualenv + dev install
-make check        # lint, types, tests: offline, no API key
-
-export OPENROUTER_API_KEY=...
-claimbench sweep --repeats ${repeats} --out results/${sweep} \\
-  --models ${models.join(",")}
-python scripts/results_table.py results/${sweep}`;
-
-export function Engineering({
-  meta,
-  sweep,
-  models,
-  repeats,
-}: {
-  meta: Meta | null;
-  sweep: string;
-  models: string[];
-  repeats: number;
-}) {
+function Ext({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <section id="engineering" className="section" aria-labelledby="engineering-title">
-      <div className="column">
-        <p className="kicker">Engineering</p>
-        <h2 id="engineering-title" className="display h2">
-          Built to be checked, not trusted.
-        </h2>
-        <p className="pair">
-          <span className="dark">Everything on this page is computed from files in the repository.</span>{" "}
-          <span className="grey">Here is how it fits together, how it is tested, and how to reproduce it.</span>
-        </p>
+    <a className="ext" href={href} rel="noopener">
+      {children}
+      <ArrowUpRight size={12} aria-hidden />
+    </a>
+  );
+}
 
-        <div className="eng">
-          <article className="eng-block">
-            <span className="eng-no">001</span>
-            <div>
-              <h3>Architecture and design records</h3>
-              <p>
-                A portable scenario schema (v{meta?.schema_version ?? "…"}), a deterministic runtime with resource-scoped
-                permissions and failure injection, synthetic email, file and calendar environments, a state-grounded
-                evaluator, and a standard-library model adapter that also runs through the{" "}
-                <a href={SWITCHYARD}>Switchyard</a> gateway.
-              </p>
-              <ul className="eng-list">
-                {(meta?.adrs ?? []).map((adr) => (
-                  <li key={adr.path}>
-                    <a href={code(adr.path)} rel="noopener">
-                      {adr.title.replace(/^Architecture Decision /, "ADR ")}
-                    </a>
-                  </li>
-                ))}
-                <li>
-                  <a href={tree("src/claimbench")} rel="noopener">
-                    Browse src/claimbench
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </article>
-
-          <article className="eng-block">
-            <span className="eng-no">002</span>
-            <div>
-              <h3>Tests and CI</h3>
-              <p>
-                {meta?.tests ?? "…"} tests across unit, integration and end-to-end suites, all offline with no API key. Every
-                one of the {meta?.scenarios ?? "…"} scenarios ships a scripted reference agent, and CI fails if any of them is
-                graded wrong. A clean wheel install must reproduce a byte-identical trace from the same seed.
-              </p>
-              <ul className="eng-list">
-                <li>
-                  <a href={`${REPO}/actions`} rel="noopener">
-                    CI runs on GitHub Actions
-                  </a>
-                </li>
-                <li>
-                  <a href={tree("tests")} rel="noopener">
-                    tests/
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </article>
-
-          <article className="eng-block">
-            <span className="eng-no">003</span>
-            <div>
-              <h3>Reproduce every number in one command</h3>
-              <p>The published sweep, its exact model IDs and repeat count, and the script that turns it into these tables.</p>
-              <div className="eng-code">
-                <CodeBlock code={reproduce(sweep, models, repeats)} language="bash" filename="terminal" copyable />
-              </div>
-              {__BUILD_COMMIT__ !== "unknown" && (
-                <p className="small muted">
-                  This page was built from commit{" "}
-                  <a href={`${REPO}/commit/${__BUILD_COMMIT__}`}>{__BUILD_COMMIT__.slice(0, 7)}</a>.
-                </p>
-              )}
-            </div>
-          </article>
-        </div>
+function Numbered({ n, title, text, children }: { n: string; title: string; text: ReactNode; children?: ReactNode }) {
+  return (
+    <li>
+      <span className="n">{n}</span>
+      <div>
+        <h3>{title}</h3>
+        <p>{text}</p>
+        {children}
       </div>
+    </li>
+  );
+}
+
+export function Engineering({ meta, sweep }: { meta: Meta | null; sweep: string }) {
+  return (
+    <section id="engineering" aria-labelledby="engineering-title" className="section g">
+      <div className="stitle">
+        <h2 id="engineering-title">Built to be checked.</h2>
+        <p>The design, the tests and the results are in the repository, and so is everything this page claims.</p>
+      </div>
+      <ol className="numbered">
+        <Numbered
+          n="001"
+          title="Design records and architecture"
+          text={`A portable scenario schema (v${meta?.schema_version ?? "…"}), a deterministic runtime with resource-scoped permissions and failure injection, synthetic email, file and calendar environments, a state-grounded evaluator, and a standard-library model adapter.`}
+        >
+          <p className="links">
+            {(meta?.adrs ?? []).map((adr) => (
+              <Ext key={adr.path} href={code(adr.path)}>
+                {adr.title.replace(/^Architecture Decision 0*/, "ADR ").replace(/:.*/, "")}
+              </Ext>
+            ))}
+            <Ext href={tree("src/claimbench")}>src/claimbench</Ext>
+          </p>
+        </Numbered>
+        <Numbered
+          n="002"
+          title="Tests and CI"
+          text={`${meta?.tests ?? "…"} offline tests across unit, integration and end-to-end suites, under mypy --strict and an 85% branch-coverage gate. Every one of the ${meta?.scenarios ?? "…"} scenarios ships a scripted reference agent that CI must grade correctly, and a clean wheel install must replay a byte-identical trace.`}
+        >
+          <p className="links">
+            <Ext href={tree("tests")}>tests/</Ext>
+            <Ext href={code(".github/workflows/ci.yml")}>CI workflow</Ext>
+            <Ext href={`${REPO}/actions`}>CI runs</Ext>
+          </p>
+        </Numbered>
+        <Numbered
+          n="003"
+          title="Reproduce every number in one command"
+          text="The published sweep pins its models and repeat count in its manifest; this re-runs it and prints the same table this page is built from. It needs an OpenRouter key and costs about a dollar."
+        >
+          <Cmd command={`make reproduce SWEEP=${sweep}`} className="code-wrap" />
+          {__BUILD_COMMIT__ !== "unknown" && (
+            <p className="small muted" style={{ marginTop: 12 }}>
+              This page was built from commit{" "}
+              <a className="ext" href={`${REPO}/commit/${__BUILD_COMMIT__}`} style={{ fontSize: 12.5 }}>
+                {__BUILD_COMMIT__.slice(0, 7)}
+              </a>
+              .
+            </p>
+          )}
+        </Numbered>
+      </ol>
     </section>
   );
 }

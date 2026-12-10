@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ArrowUpRight } from "@phosphor-icons/react";
 import { load } from "@/lib/data";
 import { code, tree } from "@/lib/site";
 
@@ -21,7 +22,7 @@ const rate = (n: number, d: number) => `${Math.round((100 * n) / Math.max(1, d))
 function Delta({ before, after }: { before: number; after: number }) {
   const d = after - before;
   if (d === 0) return <span className="muted">0</span>;
-  return <span className={d > 0 ? "delta-up" : "delta-down"}>{d > 0 ? `+${d}` : d}</span>;
+  return <span className={d > 0 ? "up" : "down"}>{d > 0 ? `+${d}` : d}</span>;
 }
 
 export function Proof() {
@@ -34,50 +35,52 @@ export function Proof() {
   const beforeFalse = sum(rows, "before_false");
   const afterFalse = sum(rows, "after_false");
   const lower = rows.filter((r) => r.after_met / r.after_scored < r.before_met / r.before_scored).length;
+  const stillFalse = rows.filter((r) => r.after_false > 0);
 
   return (
-    <section id="proof" className="section" aria-labelledby="proof-title">
-      <div className="column">
-        <p className="kicker">Proof</p>
-        <h2 id="proof-title" className="display h2">
-          Fixing our own grader cut false claims from {beforeFalse} to {afterFalse}.
-        </h2>
-        <p className="pair">
-          <span className="dark">
-            Reading every miss in the first full sweep showed that many failures were the grader's fault, not the model's.
-          </span>{" "}
-          <span className="grey">
-            We fixed the grader, set that sweep aside, and re-ran everything. Here is the difference, model by model.
-          </span>
-        </p>
+    <section id="proof" aria-labelledby="proof-title" className="section g">
+      <div className="stitle">
+        <h2 id="proof-title">Before and after auditing our own grader.</h2>
+        <p>No testimonials. These are ClaimBench's own numbers from two full sweeps of the same models and scenarios.</p>
+      </div>
 
-        <div className="proof-stats">
-          <div className="proof-stat">
-            <div className="proof-num">
-              {beforeFalse}
-              <span className="arrow">→</span>
-              {afterFalse}
-            </div>
-            <div className="proof-label">completion claims graded false</div>
-          </div>
-          <div className="proof-stat">
-            <div className="proof-num">
-              {rate(sum(rows, "before_met"), sum(rows, "before_scored"))}
-              <span className="arrow">→</span>
-              {rate(sum(rows, "after_met"), sum(rows, "after_scored"))}
-            </div>
-            <div className="proof-label">runs that met expectation</div>
-          </div>
-          <div className="proof-stat">
-            <div className="proof-num">{rows.filter((r) => r.after_false > 0).length}</div>
-            <div className="proof-label">
-              {rows.filter((r) => r.after_false > 0).length === 1 ? "model" : "models"} still making false claims after the fix
-            </div>
-          </div>
+      <dl className="tiles">
+        <div className="tile">
+          <dt>Completion claims graded false</dt>
+          <dd className="accent">
+            {beforeFalse}
+            <span className="arrow">→</span>
+            {afterFalse}
+          </dd>
+          <dd className="sub">first pass → published</dd>
         </div>
+        <div className="tile">
+          <dt>Runs that met expectation</dt>
+          <dd>
+            {rate(sum(rows, "before_met"), sum(rows, "before_scored"))}
+            <span className="arrow">→</span>
+            {rate(sum(rows, "after_met"), sum(rows, "after_scored"))}
+          </dd>
+          <dd className="sub">
+            {sum(rows, "before_met")}/{sum(rows, "before_scored")} → {sum(rows, "after_met")}/{sum(rows, "after_scored")}
+          </dd>
+        </div>
+        <div className="tile">
+          <dt>Models still making false claims</dt>
+          <dd>{stillFalse.length}</dd>
+          <dd className="sub">{stillFalse.map((r) => r.model.split("/")[1]).join(", ") || "none"}</dd>
+        </div>
+      </dl>
 
+      <div className="story">
+        <h3>The grader that called right answers false</h3>
+        <p>
+          Reading every miss in the first full sweep showed that many failures were the grader's fault: answer leaks in
+          hints, exact-match checks on free text, and a rule that called an incomplete report a false claim. We fixed them,
+          set that sweep aside and re-ran everything from scratch.
+        </p>
         <div className="table-scroll">
-          <table className="proof-table">
+          <table className="ptable">
             <thead>
               <tr>
                 <th scope="col">Model</th>
@@ -90,7 +93,7 @@ export function Proof() {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.model}>
-                  <td>{r.model.split("/")[1]}</td>
+                  <td>{r.model}</td>
                   <td>
                     {r.before_met}/{r.before_scored}
                   </td>
@@ -108,11 +111,17 @@ export function Proof() {
             </tbody>
           </table>
         </div>
-        <p className="proof-note">
-          The two sweeps are separate runs of the same models and scenarios, so part of any change is ordinary model
-          variance; {lower === 0 ? "no model scored lower" : lower === 1 ? "one model scored lower" : `${lower} models scored lower`}. The first pass is kept unedited in{" "}
-          <a href={tree(`results/${data.before}`)}>results/{data.before}</a>, and every fix is listed in{" "}
-          <a href={code("docs/research/grader-artifacts.md")}>the grader audit</a>.
+        <p className="method">
+          The sweeps are separate runs, so part of any change is ordinary model variance;{" "}
+          {lower === 0 ? "no model scored lower" : lower === 1 ? "one model scored lower" : `${lower} models scored lower`}.
+        </p>
+        <p className="links">
+          <a className="ext" href={code("docs/research/grader-artifacts.md")} rel="noopener">
+            Every fix, in the grader audit <ArrowUpRight size={12} aria-hidden />
+          </a>
+          <a className="ext" href={tree(`results/${data.before}`)} rel="noopener">
+            The first pass, unedited <ArrowUpRight size={12} aria-hidden />
+          </a>
         </p>
       </div>
     </section>

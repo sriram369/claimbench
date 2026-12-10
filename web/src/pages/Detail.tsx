@@ -19,7 +19,7 @@ function Crumbs({ items }: { items: { label: string; href?: string }[] }) {
 
 function NotFound({ what }: { what: string }) {
   return (
-    <div className="page inset">
+    <div className="page g">
       <EmptyState title={`${what} not found`} text="It may have been renamed in a newer sweep." />
       <p className="center">
         <a href="#/">Back to ClaimBench</a>
@@ -38,12 +38,12 @@ export function RunPage({ sweep, file }: { sweep: Sweep; file: string }) {
   }, [sweep.name, file]);
 
   if (missing) return <NotFound what="Run" />;
-  if (!run) return <div className="page inset muted">Loading run…</div>;
+  if (!run) return <div className="page g muted">Loading run…</div>;
   const s = sweep.scenarios[run.scenario_file];
   const [vendor, ...rest] = run.model.split("/");
 
   return (
-    <div className="page inset">
+    <div className="page g">
       <Crumbs
         items={[
           { label: "Results", href: "#/results" },
@@ -105,7 +105,7 @@ export function ScenarioPage({ sweep, file, model }: { sweep: Sweep; file: strin
   if (!s) return <NotFound what="Scenario" />;
   const runs = sweep.runs.filter((r) => r.scenario_file === file && (!model || r.model === model));
   return (
-    <div className="page inset">
+    <div className="page g">
       <Crumbs items={[{ label: "Results", href: "#/results" }, { label: `Scenario ${file.slice(0, 2)}` }]} />
       <header className="page-head">
         <h1>{s.title}</h1>
@@ -151,7 +151,7 @@ export function ModelPage({ sweep, id }: { sweep: Sweep; id: string }) {
   if (!row) return <NotFound what="Model" />;
   const runs = sweep.runs.filter((r) => r.model === id);
   return (
-    <div className="page inset">
+    <div className="page g">
       <Crumbs items={[{ label: "Results", href: "#/results" }, { label: row.name }]} />
       <header className="page-head">
         <h1>{row.name}</h1>
@@ -190,7 +190,7 @@ export function ModelPage({ sweep, id }: { sweep: Sweep; id: string }) {
 
 function RunTable({ runs, showModel = false }: { runs: Sweep["runs"]; showModel?: boolean }) {
   return (
-    <div className="panel table-panel">
+    <div className="panel-t">
       <div className="table-scroll">
         <table className="results-table runs-table">
           <thead>

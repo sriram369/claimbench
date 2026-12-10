@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ArrowUpRight, GithubLogo, Moon, SealCheck, Sun } from "@phosphor-icons/react";
 import { ModelPage, RunPage, ScenarioPage } from "@/pages/Detail";
 import { Benchmarks } from "@/sections/Benchmarks";
 import { Close, Writing } from "@/sections/Closing";
@@ -14,99 +15,108 @@ import { REPO, SWITCHYARD, code, scrollToSection } from "@/lib/site";
 
 type Theme = "dark" | "light";
 
-function readTheme(): Theme {
-  const current = document.documentElement.dataset.theme;
-  return current === "dark" || current === "light" ? current : "light";
-}
-
 function useTheme() {
-  const [theme, setTheme] = useState<Theme>(readTheme);
+  const read = (): Theme => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+  const [theme, setTheme] = useState<Theme>(read);
   useEffect(() => {
-    const root = document.documentElement;
-    root.dataset.theme = theme;
-    root.classList.toggle("dark", theme === "dark");
+    // theme.js keeps following the OS until the visitor picks; mirror its changes here.
+    const observer = new MutationObserver(() => setTheme(read()));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, []);
+  const toggle = () => {
+    const next: Theme = theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
     try {
-      localStorage.setItem("claimbench-theme", theme);
+      localStorage.setItem("cb-theme", next);
     } catch {
-      /* storage unavailable: the choice lasts for this page view only */
+      /* Private mode: the choice lasts for this page view only. */
     }
-  }, [theme]);
-  return [theme, () => setTheme((t) => (t === "dark" ? "light" : "dark"))] as const;
+  };
+  return [theme, toggle] as const;
 }
 
 const NAV = [
-  { id: "features", label: "Product" },
   { id: "demo", label: "Demo" },
   { id: "results", label: "Benchmarks" },
   { id: "engineering", label: "Engineering" },
-  { id: "writing", label: "Writing" },
 ];
+
+export function Wordmark() {
+  return (
+    <a className="wordmark" href="#/" onClick={() => window.scrollTo({ top: 0 })}>
+      <SealCheck size={20} weight="bold" aria-hidden />
+      claimbench
+    </a>
+  );
+}
 
 function Nav({ theme, toggle }: { theme: Theme; toggle: () => void }) {
   return (
     <header className="nav">
-      <div className="inset nav-inner">
-        <a className="brand" href="#/" onClick={() => window.scrollTo({ top: 0 })}>
-          <span className="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 20 20">
-              <path d="M4.5 10.5l3.5 3.5 7.5-8" />
-            </svg>
-          </span>
-          ClaimBench
-        </a>
-        <nav className="nav-links" aria-label="Sections">
-          {NAV.map((item) => (
-            <button key={item.id} type="button" onClick={() => scrollToSection(item.id)}>
-              {item.label}
-            </button>
-          ))}
-        </nav>
-        <div className="nav-actions">
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={toggle}
-            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-          >
-            {theme === "dark" ? (
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <circle cx="10" cy="10" r="3.6" />
-                <path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M15.5 12.4A6.5 6.5 0 0 1 7.6 4.5a6.5 6.5 0 1 0 7.9 7.9z" />
-              </svg>
-            )}
+      <nav aria-label="Main" className="nav-inner g">
+        <Wordmark />
+        <div className="nav-right">
+          <ul className="nav-links">
+            {NAV.map((item) => (
+              <li key={item.id}>
+                <button type="button" onClick={() => scrollToSection(item.id)}>
+                  {item.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="icon-btn" onClick={toggle} aria-label="Switch between light and dark theme">
+            {theme === "dark" ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}
           </button>
-          <a className="btn btn-sm btn-primary" href={REPO} rel="noopener">
-            GitHub ↗
+          <a className="icon-btn" href={REPO} rel="noopener" aria-label="ClaimBench on GitHub">
+            <GithubLogo size={18} aria-hidden />
           </a>
         </div>
-      </div>
+      </nav>
     </header>
   );
 }
 
 function Footer({ sweep }: { sweep: Sweep | null }) {
+  const cols = [
+    {
+      title: "Project",
+      links: [
+        { href: REPO, label: "GitHub" },
+        { href: code("docs/research/grader-artifacts.md"), label: "Grader audit" },
+        { href: code("LICENSE"), label: "Apache-2.0 license" },
+      ],
+    },
+    { title: "Related", links: [{ href: SWITCHYARD, label: "Switchyard" }] },
+  ];
   return (
-    <footer className="footer">
-      <div className="inset footer-inner">
-        <div>
-          <div className="footer-brand">ClaimBench</div>
-          <p className="muted small">Synthetic environments only. Apache-2.0.</p>
-        </div>
-        <div className="footer-links">
-          <a href={REPO}>GitHub</a>
-          <a href={code("docs/research/grader-artifacts.md")}>Grader audit</a>
-          <a href={SWITCHYARD}>Switchyard gateway</a>
-        </div>
-        {sweep && (
-          <p className="muted footer-meta">
-            sweep {sweep.name} · claimbench {sweep.manifest.claimbench_version}
+    <footer className="footer g">
+      <div className="footer-grid">
+        <div className="footer-about">
+          <Wordmark />
+          <p>
+            An open benchmark that grades tool-using agents against authoritative state.
+            {sweep ? ` Sweep ${sweep.name}, ClaimBench ${sweep.manifest.claimbench_version}.` : ""}
           </p>
-        )}
+        </div>
+        {cols.map((col) => (
+          <div key={col.title}>
+            <h2>{col.title}</h2>
+            <ul>
+              {col.links.map((link) => (
+                <li key={link.label}>
+                  <a href={link.href} rel="noopener">
+                    {link.label}
+                    <ArrowUpRight size={12} aria-hidden />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
+      <p className="footer-note">Switchyard, an OpenAI-compatible LLM gateway, is a sibling project by the same author.</p>
     </footer>
   );
 }
@@ -125,7 +135,8 @@ export default function App() {
   // Deep links such as "#/results" land on that section of the home page.
   useEffect(() => {
     const section = route.parts.length === 1 ? route.parts[0] : null;
-    if (sweep && section && NAV.some((n) => n.id === section)) {
+    const known = ["features", "demo", "results", "proof", "engineering", "writing"];
+    if (sweep && section && known.includes(section)) {
       window.setTimeout(() => document.getElementById(section)?.scrollIntoView({ block: "start" }), 60);
     }
   }, [route, sweep]);
@@ -140,7 +151,7 @@ export default function App() {
       </a>
       <Nav theme={theme} toggle={toggle} />
       <main id="main" tabIndex={-1}>
-        {failed && <p className="page inset muted">Could not load results: {failed}</p>}
+        {failed && <p className="page g muted">Could not load results: {failed}</p>}
         {detail && page === "run" && <RunPage sweep={sweep} file={arg} />}
         {detail && page === "scenario" && <ScenarioPage sweep={sweep} file={arg} model={route.params.get("model")} />}
         {detail && page === "model" && <ModelPage sweep={sweep} id={route.parts.slice(1).join("/")} />}
@@ -154,12 +165,12 @@ export default function App() {
                 <Demo sweep={sweep} />
                 <Benchmarks sweep={sweep} />
                 <Proof />
-                <Engineering meta={meta} sweep={sweep.name} models={sweep.manifest.models} repeats={sweep.manifest.repeats} />
+                <Engineering meta={meta} sweep={sweep.name} />
                 <Writing meta={meta} />
                 <Close />
               </>
             ) : (
-              !failed && <p className="page inset muted">Loading results…</p>
+              !failed && <p className="page g muted">Loading results…</p>
             )}
           </>
         )}
