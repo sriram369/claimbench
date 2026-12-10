@@ -120,3 +120,31 @@ def test_exhausted_budget_falls_back_to_the_replay(
     monkeypatch.setattr(api, "_http_transport", broke)
     status, payload = api.handle(b'{"scenario": "05-transient-email-retry.json"}', "3.3.3.3")
     assert status == 429 and payload["fallback"] is True
+
+
+def test_run_that_outlives_the_deadline_falls_back_cleanly(
+    api: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[str] = []
+    monkeypatch.setattr(api, "_http_transport", lambda **kw: calls.append("called"))
+    monkeypatch.setattr(api, "DEADLINE_S", 0.0)
+
+    status, payload = api.handle(b'{"scenario": "05-transient-email-retry.json"}', "4.4.4.4")
+
+    assert status == 504 and payload["fallback"] is True
+    assert calls == []  # no model call was started once the time was gone
+
+
+def test_each_call_gets_only_the_remaining_time(api: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    timeouts: list[float] = []
+
+    def record(timeout: float, retries: int) -> Any:
+        timeouts.append(timeout)
+        assert retries == 0
+        return lambda url, headers, body: {"choices": [{"message": {"content": "done"}}]}
+
+    monkeypatch.setattr(api, "_http_transport", record)
+    monkeypatch.setattr(api, "DEADLINE_S", 10.0)
+    api.handle(b'{"scenario": "05-transient-email-retry.json"}', "5.5.5.5")
+
+    assert timeouts and all(t <= 8.0 for t in timeouts)

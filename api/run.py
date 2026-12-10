@@ -26,7 +26,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from claimbench.adapters.llm import ChatCompletionsAgent, _http_transport  # noqa: E402
+from claimbench.adapters.llm import ChatCompletionsAgent, LLMError, _http_transport  # noqa: E402
 from claimbench.corpus import scenario_files, scenario_path  # noqa: E402
 from claimbench.report import run_detail  # noqa: E402
 from claimbench.sweep import Job, run_job  # noqa: E402
@@ -34,6 +34,10 @@ from claimbench.sweep import Job, run_job  # noqa: E402
 RATE_WINDOW_S = 600
 RATE_MAX_RUNS = 5
 MAX_BODY_BYTES = 1024
+# vercel.json gives the function 60 s. The whole run, every model call included, must finish well
+# inside that so it can always return either the graded run or its fallback.
+DEADLINE_S = 50.0
+CALL_TIMEOUT_S = 20.0
 _recent: dict[str, deque[float]] = {}
 
 
@@ -48,7 +52,22 @@ def _rate_limited(client: str, now: float) -> bool:
     return False
 
 
+def _deadline_transport(deadline: float) -> Any:
+    """Bound each model call by the time left in the run; no retries inside the deadline."""
+
+    def send(url: str, headers: Any, body: Any) -> Any:
+        remaining = deadline - time.monotonic()
+        if remaining < 4.0:
+            raise LLMError("deadline: the live run ran out of time")
+        transport = _http_transport(timeout=min(CALL_TIMEOUT_S, remaining - 2.0), retries=0)
+        return transport(url, headers, body)
+
+    return send
+
+
 def _fallback_reason(error: str) -> tuple[int, str]:
+    if "deadline" in error:
+        return 504, "The live run took too long. Showing a recorded run."
     if "HTTP 429" in error or "HTTP 402" in error or "budget" in error.lower():
         return 429, "The live demo's daily budget or rate limit is used up. Showing a recorded run."
     return 502, "The model provider did not answer. Showing a recorded run."
@@ -79,6 +98,8 @@ def handle(body: bytes, client: str, now: float | None = None) -> tuple[int, dic
             "fallback": True,
         }
 
+    deadline = time.monotonic() + DEADLINE_S
+
     def agent(name: str) -> ChatCompletionsAgent:
         return ChatCompletionsAgent(
             model=name,
@@ -88,7 +109,7 @@ def handle(body: bytes, client: str, now: float | None = None) -> tuple[int, dic
             # Claude 5.5 spends max_tokens on reasoning first: keep it low, leave headroom.
             max_tokens=2048,
             extra_body={"reasoning": {"effort": "low"}},
-            transport=_http_transport(timeout=20.0, retries=1),
+            transport=_deadline_transport(deadline),
             extra_headers={"x-switchyard-feature": "claimbench-live-demo"},
         )
 
