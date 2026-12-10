@@ -33,6 +33,7 @@ packages = ["src/claimbench"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "schemas/scenario/v1/scenario.schema.json" = "claimbench/data/scenario-v1.schema.json"
+"scenarios" = "claimbench/data/scenarios"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

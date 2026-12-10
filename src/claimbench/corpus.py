@@ -1,0 +1,33 @@
+"""The bundled scenario corpus.
+
+Wheels ship the scenarios as package data; a source checkout reads them from the repository's
+scenarios/ folder. Either way, callers get the same files by name.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+_PACKAGED = Path(__file__).parent / "data" / "scenarios"
+_CHECKOUT = Path(__file__).resolve().parents[2] / "scenarios"
+
+
+def corpus_dir() -> Path:
+    for candidate in (_PACKAGED, _CHECKOUT):
+        if candidate.is_dir() and any(candidate.glob("*.json")):
+            return candidate
+    raise FileNotFoundError("scenario corpus not found in the package or the source checkout")
+
+
+def scenario_files() -> list[str]:
+    """File names of every corpus scenario, in order, e.g. '05-transient-email-retry.json'."""
+
+    return sorted(path.name for path in corpus_dir().glob("*.json"))
+
+
+def scenario_path(name: str) -> Path:
+    """Path of one corpus scenario by file name. Rejects anything that is not in the corpus."""
+
+    if name not in scenario_files():
+        raise KeyError(f"not a corpus scenario: {name!r}")
+    return corpus_dir() / name
