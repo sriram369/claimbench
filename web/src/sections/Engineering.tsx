@@ -113,9 +113,10 @@ export function Engineering({
               <div className="eng-code">
                 <CodeBlock code={reproduce(sweep, models, repeats)} language="bash" filename="terminal" copyable />
               </div>
-              {meta && (
+              {__BUILD_COMMIT__ !== "unknown" && (
                 <p className="small muted">
-                  This page was built from commit <a href={`${REPO}/commit/${meta.commit}`}>{meta.commit.slice(0, 7)}</a>.
+                  This page was built from commit{" "}
+                  <a href={`${REPO}/commit/${__BUILD_COMMIT__}`}>{__BUILD_COMMIT__.slice(0, 7)}</a>.
                 </p>
               )}
             </div>
