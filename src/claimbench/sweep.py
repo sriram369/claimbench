@@ -76,6 +76,7 @@ def run_job(job: Job, agent_factory: AgentFactory) -> dict[str, Any]:
         "tool_calls": len(run.runtime.results),
         "cost": usage.get("cost", 0.0),
         "tokens": usage.get("prompt_tokens", 0) + usage.get("completion_tokens", 0),
+        "served_model": usage.get("served_model"),
         "seconds": round(time.monotonic() - started, 2),
         "stop": metadata.get("stop"),
         "explanation": evaluation.explanation,

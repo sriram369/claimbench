@@ -33,6 +33,7 @@ packages = ["src/claimbench"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "schemas/scenario/v1/scenario.schema.json" = "claimbench/data/scenario-v1.schema.json"
+"scenarios" = "claimbench/data/scenarios"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -51,7 +52,7 @@ fail_under = 85
 [tool.mypy]
 strict = true
 python_version = "3.11"
-files = ["src", "scripts"]
+files = ["src", "scripts", "api"]
 
 [tool.ruff]
 target-version = "py311"

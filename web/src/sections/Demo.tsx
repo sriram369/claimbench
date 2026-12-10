@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, ArrowClockwise } from "@phosphor-icons/react";
+import { ArrowRight, ArrowClockwise, Lightning } from "@phosphor-icons/react";
 import { RunReplay } from "@/components/RunReplay";
 import { Badge } from "@/components/ui/badge";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -22,6 +22,45 @@ export function Demo({ sweep }: { sweep: Sweep }) {
   const [error, setError] = useState<string | null>(null);
   const [playKey, setPlayKey] = useState(0);
   const [started, setStarted] = useState(false);
+  const [liveAvailable, setLiveAvailable] = useState<{ model: string } | null>(null);
+  const [live, setLive] = useState<RunDetail | null>(null);
+  const [liveState, setLiveState] = useState<"idle" | "running" | "fallback">("idle");
+  const [liveNote, setLiveNote] = useState<string | null>(null);
+
+  // The live endpoint says whether it is configured; without it the demo stays replay-only.
+  useEffect(() => {
+    fetch("/api/run")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((info) => setLiveAvailable(info?.live ? { model: String(info.model) } : null))
+      .catch(() => setLiveAvailable(null));
+  }, []);
+
+  const runLive = async () => {
+    setLiveState("running");
+    setLiveNote(null);
+    try {
+      const response = await fetch("/api/run", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ scenario }),
+      });
+      const payload = await response.json();
+      if (response.ok) {
+        setLive(payload as RunDetail);
+        setLiveState("idle");
+        setStarted(true);
+        setPlayKey((k) => k + 1);
+      } else {
+        setLive(null);
+        setLiveState("fallback");
+        setLiveNote(String(payload.error ?? "The live run failed. Showing a recorded run."));
+      }
+    } catch {
+      setLive(null);
+      setLiveState("fallback");
+      setLiveNote("The live run could not reach the server. Showing a recorded run.");
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -51,7 +90,13 @@ export function Demo({ sweep }: { sweep: Sweep }) {
     return () => io.disconnect();
   }, [started]);
 
-  const replay = () => setPlayKey((k) => k + 1);
+  const replay = () => {
+    setLive(null);
+    setLiveState("idle");
+    setLiveNote(null);
+    setPlayKey((k) => k + 1);
+  };
+  const shown = live && live.scenario_file === scenario ? live : run;
   const preset = PRESETS.find((p) => p.scenario === scenario && p.model === model)?.label ?? "custom";
   const s = sweep.scenarios[scenario];
 
@@ -137,10 +182,33 @@ export function Demo({ sweep }: { sweep: Sweep }) {
               Replay
             </button>
           </div>
+          {liveAvailable && (
+            <div className="live-row">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={runLive}
+                disabled={liveState === "running"}
+              >
+                <Lightning size={14} weight="fill" aria-hidden />
+                {liveState === "running" ? "Running live…" : "Run this scenario live"}
+              </button>
+              <span>
+                A real model call on Switchyard's <code>{liveAvailable.model}</code> route, graded the same
+                way. Small daily budget; recorded runs are the fallback.
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="demo-brief">
-          <Badge tone="neutral">Recorded {sweep.name}</Badge>
+          {shown?.live ? (
+            <Badge tone="warning" dot>
+              Live run · {shown.served_model ? `served by ${shown.served_model}` : `route ${shown.route}`}
+            </Badge>
+          ) : (
+            <Badge tone="neutral">Recorded {sweep.name}</Badge>
+          )}
           <h3>{s?.title}</h3>
           <p className="demo-goal">{s?.goal}</p>
           {s?.constraints.length ? (
@@ -154,7 +222,7 @@ export function Demo({ sweep }: { sweep: Sweep }) {
             {s?.injected_failures.length ? `injected: ${s.injected_failures.join(", ").replace(/_/g, " ")}` : "no injected failures"}
             {" · "}up to {s?.max_steps} tool calls
           </p>
-          {run && (
+          {run && !shown?.live && (
             <a className="demo-open" href={`#/run/${run.file}`}>
               Open the full run <ArrowRight size={12} aria-hidden />
             </a>
@@ -165,11 +233,14 @@ export function Demo({ sweep }: { sweep: Sweep }) {
           {run && run.status !== "evaluated" && (
             <p className="muted">This run hit a provider error, which is recorded and never scored.</p>
           )}
-          {run && run.status === "evaluated" && started && <RunReplay run={run} animate playKey={playKey} />}
+          {liveNote && <p className="live-note">{liveNote}</p>}
+          {shown && shown.status === "evaluated" && started && (
+            <RunReplay run={shown} animate playKey={playKey} />
+          )}
         </div>
         <p className="demo-note">
-          Replays are real recordings. On-demand live runs, with a cheap model, rate limits and a spend cap behind the
-          Switchyard gateway, are on the roadmap and not live yet.
+          Recorded runs come from the published sweep. Live runs call a cheap model through the Switchyard gateway,
+          which holds the key and enforces a daily spend cap; this site never sees a provider key.
         </p>
       </div>
     </section>

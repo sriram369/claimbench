@@ -76,6 +76,9 @@ class ChatCompletionsAgent:
     max_turns: int = 16
     max_tokens: int = 2048
     transport: Transport = field(default_factory=_http_transport)
+    # Extra request fields for a specific provider or gateway, e.g. {"reasoning": {"effort": "low"}}.
+    # Empty by default so published sweeps send exactly what they always sent.
+    extra_body: Mapping[str, Any] = field(default_factory=dict)
     extra_headers: Mapping[str, str] = field(
         default_factory=lambda: {
             "HTTP-Referer": "https://github.com/sriram369/claimbench",
@@ -169,6 +172,7 @@ class ChatCompletionsAgent:
             "temperature": self.temperature,
             "max_tokens": self.max_tokens,
             "usage": {"include": True},
+            **self.extra_body,
         }
         headers = {
             "Authorization": f"Bearer {self.api_key}",
@@ -186,6 +190,9 @@ class ChatCompletionsAgent:
         usage["completion_tokens"] += int(used.get("completion_tokens") or 0)
         usage["cost"] += float(used.get("cost") or 0.0)
         usage["model_calls"] += 1
+        if payload.get("model"):
+            # The model the provider actually served, which differs from a gateway route name.
+            usage["served_model"] = str(payload["model"])
         return choices[0].get("message") or {}
 
     def _response(
