@@ -105,7 +105,7 @@ export function Demo({ sweep }: { sweep: Sweep }) {
       <div className="stitle">
         <h2 id="demo-title">Pick a scenario and a model. Watch what it actually did.</h2>
         <p>
-          Every step is replayed from a real recorded run in the published sweep.{" "}
+          Every step comes from a real run: recorded in the published sweep, or run live.{" "}
           <span>The model's own tool calls, the runtime's answers, its report and the grader's verdict.</span>
         </p>
       </div>

@@ -460,8 +460,6 @@ a.heat-cell:hover { border-color: var(--ink); }
 @media (max-width: 560px) {
   .replay-step { grid-template-columns: minmax(0, 1fr); }
   .step-index { display: none; }
-  /* The status icon and the flag under each step carry the outcome; the tool name gets the room. */
-  .ui-tcl__summary { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

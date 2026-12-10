@@ -636,6 +636,13 @@ const css = /* css */ `
   white-space: nowrap;
 }
 
+/* Narrow screens: the name and its summary get their own lines instead of both truncating. */
+@media (max-width: 560px) {
+  .ui-tcl__main { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .ui-tcl__name { max-width: 100%; }
+  .ui-tcl__summary { flex: none; max-width: 100%; }
+}
+
 .ui-tcl__status {
   display: inline-flex;
   align-items: center;
