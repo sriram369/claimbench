@@ -1,4 +1,4 @@
-# Research landscape (scan of 2026-08-03)
+# Research landscape
 
 ## Status
 

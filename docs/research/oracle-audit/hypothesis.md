@@ -1,4 +1,4 @@
-# State-oracle mutation testing hypothesis — 2026-08-03
+# State-oracle mutation testing hypothesis
 
 ## Status
 
