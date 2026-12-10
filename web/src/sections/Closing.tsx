@@ -1,6 +1,6 @@
 import { ArrowRight, ArrowUpRight, GithubLogo } from "@phosphor-icons/react";
 import { AgentPrompt } from "@/components/AgentPrompt";
-import { Cmd } from "@/components/Cmd";
+import { TryCommands } from "@/components/TryCommands";
 import type { Meta } from "@/sections/Engineering";
 import { code, REPO, scrollToSection } from "@/lib/site";
 
@@ -60,7 +60,7 @@ export function Close() {
           View on GitHub
         </a>
       </div>
-      <Cmd />
+      <TryCommands />
       <AgentPrompt />
     </section>
   );

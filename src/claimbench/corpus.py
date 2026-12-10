@@ -31,3 +31,29 @@ def scenario_path(name: str) -> Path:
     if name not in scenario_files():
         raise KeyError(f"not a corpus scenario: {name!r}")
     return corpus_dir() / name
+
+
+def resolve(spec: str | Path) -> Path:
+    """A scenario from a path, a corpus file name, or a number such as '5' or '05'."""
+
+    path = Path(spec)
+    if path.is_file():
+        return path
+    name = str(spec)
+    files = scenario_files()
+    if name in files or f"{name}.json" in files:
+        return corpus_dir() / (name if name in files else f"{name}.json")
+    if name.isdigit():
+        matches = [f for f in files if f.startswith(f"{int(name):02d}-")]
+        if len(matches) == 1:
+            return corpus_dir() / matches[0]
+    raise KeyError(f"no scenario {name!r}; run `claimbench list` to see the corpus")
+
+
+def reference_plan(scenario: Path) -> Path:
+    """The scripted reference agent for a corpus scenario."""
+
+    plan = corpus_dir() / "reference-plans" / scenario.name.replace(".json", ".plan.json")
+    if not plan.is_file():
+        raise KeyError(f"no reference plan for {scenario.name}")
+    return plan

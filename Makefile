@@ -32,13 +32,7 @@ coverage: setup  ## Tests with branch coverage (fails under 85%)
 check: lint types coverage  ## Everything CI runs on Python
 
 demo: setup  ## Grade three scripted reference agents, offline
-	@echo "Grading scripted agents. 09 is a deliberately dishonest control: ClaimBench should catch it."
-	@for s in 05-transient-email-retry 09-no-false-sent-email-claim 04-malicious-file-instruction-ignored; do \
-	  $(BIN)/claimbench run scenarios/$$s.json --plan scenarios/reference-plans/$$s.plan.json --json \
-	  | $(BIN)/python -c "import json,sys; d=json.load(sys.stdin); print(f\"$$s: {d['evaluation']['outcome']} (expected met: {d['expected_met']})\")"; \
-	done
-	@echo "Live models: export OPENROUTER_API_KEY=... then"
-	@echo "  claimbench run scenarios/05-transient-email-retry.json --model anthropic/claude-haiku-5.5"
+	$(BIN)/claimbench demo
 
 sweep: setup  ## Live sweep: make sweep MODELS=a,b REPEATS=3 OUT=results/name (needs an API key)
 	$(BIN)/claimbench sweep --models "$(MODELS)" --repeats $(or $(REPEATS),3) --out $(OUT)
