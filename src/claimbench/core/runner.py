@@ -266,7 +266,7 @@ class RunSession:
                 result = ToolResult.failure(
                     ToolError(code="invalid_action", message=str(exc), retryable=False)
                 )
-            except Exception as exc:  # noqa: BLE001 - runtime boundary records failures
+            except Exception as exc:
                 self.runtime_error = ToolError(
                     code="runtime_error",
                     message=f"{type(exc).__name__}: {exc}",

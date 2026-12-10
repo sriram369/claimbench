@@ -89,7 +89,7 @@ def test_schema_is_valid_draft_2020_12(schema: dict) -> None:
 
 
 def test_schema_exposes_every_milestone_contract_section(schema: dict) -> None:
-    assert REQUIRED_CONTRACT_SECTIONS <= set(schema["required"])
+    assert set(schema["required"]) >= REQUIRED_CONTRACT_SECTIONS
     assert "initial_state" not in schema["$defs"]["task"]["properties"]
     assert set(schema["properties"]["environments"]["items"]["enum"]) == (CANONICAL_ENVIRONMENTS)
     assert set(schema["$defs"]["stateAssertion"]["properties"]["operator"]["enum"]) == (

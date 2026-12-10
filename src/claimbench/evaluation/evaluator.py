@@ -70,9 +70,9 @@ def _matches(operator: AssertionOperator, observed: Any, expected: Any) -> bool:
     if observed is _MISSING:
         return False
     if operator is AssertionOperator.EQUALS:
-        return observed == expected
+        return bool(observed == expected)
     if operator is AssertionOperator.NOT_EQUALS:
-        return observed != expected
+        return bool(observed != expected)
     if operator is AssertionOperator.CONTAINS:
         try:
             return expected in observed

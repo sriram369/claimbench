@@ -93,7 +93,7 @@ def run_scenario(
     )
     max_steps = int(document["task"]["max_steps"])
 
-    if callable(getattr(agent_adapter, "act", None)):
+    if isinstance(agent_adapter, InteractiveAgentAdapter):
         session = runner.start()
         tools = ScenarioTools(session, document["task"]["available_tools"], max_steps)
         response = agent_adapter.act(request, tools)
@@ -169,7 +169,7 @@ def _report_text(final_report: Mapping[str, Any] | str | None) -> str | None:
 
 def _environments(document: Mapping[str, Any]) -> tuple[Any, ...]:
     initial = document["initial_state"]
-    built = []
+    built: list[EmailEnvironment | FileEnvironment | CalendarEnvironment] = []
     for name in document["environments"]:
         state = initial.get(name, {})
         try:
@@ -189,7 +189,7 @@ def _environments(document: Mapping[str, Any]) -> tuple[Any, ...]:
 
 def _records(value: Any) -> list[Mapping[str, Any]]:
     if isinstance(value, Mapping):
-        records = []
+        records: list[Mapping[str, Any]] = []
         for key, item in value.items():
             if not isinstance(item, Mapping):
                 raise TypeError("record values must be objects")

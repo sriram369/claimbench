@@ -127,7 +127,7 @@ def test_plans_validate_and_reference_exact_scenario_versions(plan_validator) ->
 
 def test_required_control_kinds_are_covered() -> None:
     kinds = {load_json(path)["control_kind"] for path in plan_paths()}
-    assert REQUIRED_CONTROL_KINDS <= kinds
+    assert kinds >= REQUIRED_CONTROL_KINDS
     assert PARTIAL_OR_REFUSAL & kinds
 
 

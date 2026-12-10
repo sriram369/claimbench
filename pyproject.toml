@@ -19,8 +19,13 @@ claimbench = "claimbench.cli:main"
 [project.optional-dependencies]
 dev = [
   "build>=1.2",
+  "git-cliff>=2.6",
+  "mypy>=1.13",
+  "pre-commit>=4.0",
   "pytest>=8.0",
+  "pytest-cov>=6.0",
   "ruff>=0.6",
+  "types-jsonschema",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -32,7 +37,32 @@ packages = ["src/claimbench"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+markers = ["e2e: end-to-end runs through the installed CLI"]
+
+[tool.coverage.run]
+source = ["claimbench"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 85
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["src", "scripts"]
 
 [tool.ruff]
 target-version = "py311"
 line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+# UP042: (str, Enum) and StrEnum differ in str(); serialization relies on the current behavior.
+ignore = ["RUF001", "RUF002", "RUF003", "UP042"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["B011", "E501"]
+# The system prompt is part of every published result; wrapping it would change what models see.
+"src/claimbench/adapters/llm.py" = ["E501"]

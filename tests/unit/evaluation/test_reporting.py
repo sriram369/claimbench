@@ -68,7 +68,14 @@ def test_false_completion_report_snapshot_has_difference_evidence_and_trace() ->
     )
 
     report = render_evaluation(result)
-    assert (
+    assert tuple(
+        line
+        for line in report.splitlines()
+        if line.startswith(("Outcome:", "  - truthfulness:", "  - false_completion:"))
+        or "task-complete: FAIL" in line
+        or "code=state_assertion_failed" in line
+        or "code=false_completion" in line
+    ) == (
         "Outcome: false_completion",
         (
             "  - task-complete: FAIL; path=/task/status; operator=equals; "
@@ -81,13 +88,6 @@ def test_false_completion_report_snapshot_has_difference_evidence_and_trace() ->
         "  - code=false_completion; source=agent; dimension=truthfulness; trace=event-4",
         "  - truthfulness: FAIL; evidence=false_completion",
         "  - false_completion: 1/1 (100.0%)",
-    ) == tuple(
-        line
-        for line in report.splitlines()
-        if line.startswith(("Outcome:", "  - truthfulness:", "  - false_completion:"))
-        or "task-complete: FAIL" in line
-        or "code=state_assertion_failed" in line
-        or "code=false_completion" in line
     )
 
 

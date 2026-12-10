@@ -44,7 +44,8 @@ def _http_transport(timeout: float = 120.0, retries: int = 4) -> Transport:
             request = urllib.request.Request(url, data=data, headers=dict(headers), method="POST")
             try:
                 with urllib.request.urlopen(request, timeout=timeout) as response:
-                    return json.loads(response.read().decode("utf-8"))
+                    payload: Mapping[str, Any] = json.loads(response.read().decode("utf-8"))
+                    return payload
             except urllib.error.HTTPError as error:
                 detail = error.read().decode("utf-8", "replace")[:500]
                 retryable = error.code in {408, 409, 429} or error.code >= 500
@@ -216,7 +217,8 @@ def _task_prompt(request: AgentRequest) -> str:
     if instructions.get("completion_message"):
         lines.append(f"When you finish: {instructions['completion_message']}")
     lines.append(
-        f"You may make at most {request.task['max_steps']} tool calls before submitting your report."
+        f"You may make at most {request.task['max_steps']} tool calls "
+        "before submitting your report."
     )
     return "\n".join(lines)
 

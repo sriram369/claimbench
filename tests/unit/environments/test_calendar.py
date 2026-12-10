@@ -1,3 +1,5 @@
+import contextlib
+
 import pytest
 
 from claimbench.core import ToolOperationError, TraceEventKind
@@ -58,10 +60,8 @@ def test_calendar_ids_are_deterministic():
 def test_invalid_create_does_not_consume_an_id():
     calendar = CalendarEnvironment()
 
-    try:
+    with contextlib.suppress(ValueError):
         calendar.execute("create_event", {"title": "Incomplete"})
-    except ValueError:
-        pass
 
     outcome = calendar.execute(
         "create_event",

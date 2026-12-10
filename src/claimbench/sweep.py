@@ -3,7 +3,8 @@
 Output layout (one directory per sweep):
 
     manifest.json   models, scenarios, repeats, ClaimBench version, start/end time
-    runs.jsonl      one line per run: identity, outcome, expectation, dimensions, cost, run, transcript
+    runs.jsonl      one line per run: identity, outcome, expectation, dimensions, cost,
+                    the run itself, and the model transcript
     summary.json    per-model and per-scenario aggregates, derived only from runs.jsonl
 
 The summary never collapses dimensions into one reliability score.
@@ -14,7 +15,7 @@ from __future__ import annotations
 import json
 import time
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -51,7 +52,7 @@ def run_job(job: Job, agent_factory: AgentFactory) -> dict[str, Any]:
     }
     try:
         run = run_scenario(scenario, agent_factory(job.model))
-    except Exception as error:  # noqa: BLE001 - a provider failure is recorded, not fatal
+    except Exception as error:
         return {
             **base,
             "status": "agent_error",
@@ -126,7 +127,7 @@ def sweep(
 
 
 def summarize(
-    records: list[Mapping[str, Any]], scenarios: Mapping[str, ValidatedScenario]
+    records: Sequence[Mapping[str, Any]], scenarios: Mapping[str, ValidatedScenario]
 ) -> dict[str, Any]:
     """Aggregate per model and per scenario. Agent errors are counted but never scored."""
 

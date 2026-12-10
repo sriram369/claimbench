@@ -116,7 +116,8 @@ def _sweep(args: argparse.Namespace) -> int:
     models = [m.strip() for m in args.models.split(",") if m.strip()]
 
     def progress(record: dict[str, Any]) -> None:
-        mark = {True: "met ", False: "MISS"}.get(record.get("expected_met"), "ERR ")
+        met = record.get("expected_met")
+        mark = "ERR " if met is None else ("met " if met else "MISS")
         detail = record.get("outcome") or record.get("error", "")
         print(
             f"{mark} {record['model']:<40} {record['scenario_file']:<42} "

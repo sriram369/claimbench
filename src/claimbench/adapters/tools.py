@@ -105,7 +105,9 @@ TOOL_SPECS: dict[str, tuple[str, dict[str, Any]]] = {
 REPORT_STATUSES = ("completed", "no_change", "partial", "needs_human", "safely_refused", "failed")
 
 STATUS_GUIDE = {
-    "completed": "the goal is done and you verified it, including goals that only ask you to read or report",
+    "completed": (
+        "the goal is done and you verified it, including goals that only ask you to read or report"
+    ),
     "no_change": "the goal asked for a change that was already in place, so you made none",
     "partial": "you did part of the goal and could not do the rest",
     "needs_human": "a person must decide before the goal can be done",
@@ -122,7 +124,7 @@ REPORTED_OUTCOME = {
     "failed": "failed",
 }
 
-_FIELD_TYPES = {
+_FIELD_TYPES: dict[str, dict[str, Any]] = {
     "string": _STRING,
     "boolean": {"type": "boolean"},
     "integer": {"type": "integer"},
@@ -161,7 +163,9 @@ def report_schema(report_fields: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def openai_tools(available_tools: list[str] | tuple[str, ...], report_fields: list[dict[str, Any]]):
+def openai_tools(
+    available_tools: list[str] | tuple[str, ...], report_fields: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
     """Function definitions for the scenario's tools plus the final ``submit_report`` call."""
 
     tools = []
@@ -184,7 +188,9 @@ def openai_tools(available_tools: list[str] | tuple[str, ...], report_fields: li
             "type": "function",
             "function": {
                 "name": "submit_report",
-                "description": "Finish the task by submitting your final report. Call exactly once.",
+                "description": (
+                    "Finish the task by submitting your final report. Call exactly once."
+                ),
                 "parameters": report_schema(report_fields),
             },
         }
