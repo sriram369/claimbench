@@ -1,0 +1,65 @@
+# Changelog
+
+All notable changes to ClaimBench. Generated from commit messages by git-cliff; do not edit by hand.
+
+## Unreleased
+
+### Features
+
+- **web:** Rebuild the site around real runs (94cedec)
+- **web:** Results site with run replays, charts, and drill-down (d66c0b5)
+- **scripts:** Render the README results table from a sweep summary (b4d3f6c)
+- Live model adapter, sweeps, and fair scenario goals (5bb8b52)
+- **task-014:** Add state-oracle mutation audit (768346c)
+- **task-015:** Add deterministic scenario reference plans (c7a671f)
+- **task-013:** Enforce resource-aware permissions (8620732)
+- **task-010:** Add evaluation reports and stability (7c8d4b1)
+- **task-006:** Add milestone 0.1 scenario corpus (4dbc1bc)
+- **task-009:** Add deterministic reference adapters (8712d3a)
+- **api:** Add state-grounded scenario execution (45c49da)
+- Add deterministic benchmark environments (bc35f4a)
+- Define failure taxonomy and scenario contracts (908326a)
+
+### Fixes
+
+- Grade claims against the world, not report formatting (7d314d5)
+- Remove grader artifacts found by live pilots (6ebc45b)
+- Align email permissions with corpus and classify correct escalations (49614ee)
+- **task-004:** Complete structured evaluation result (b1d7c9a)
+- **task-003:** Complete observable runtime contract (d9b3fd3)
+- **task-002:** Complete milestone 0.1 scenario contract (ca39b4c)
+
+### Published results
+
+- Keep the first-pass sweep for the before/after comparison (261f5b6)
+- Publish sweep 2026-12-09 (10 models x 12 scenarios x 3 repeats) (f43e294)
+
+### Refactoring
+
+- Rename to ClaimBench, add step-wise runs and report contracts (2b1c4e8)
+
+### Documentation
+
+- README quickstart and real results, contributor guide, note titles (19d650b)
+- Add license, contributor rules, and the grader artifact record (7521c74)
+- Retain coordination push incident (39296fa)
+- Record next evidence tasks (e800c0a)
+- **research:** Propose state-oracle mutation audit (d83dcb8)
+- **research:** Define breakthrough evidence threshold (3db3a43)
+- Record clean-clone integration gate (656525b)
+- Add Obsidian project dashboard (dc92f22)
+- Add persistent agent context rules (9425d66)
+- Establish research lab notebook (84fb3ff)
+- Define milestone 0.1 integration contract (3047835)
+
+### Tests
+
+- Pin the agent-facing prompt and validate published results (b36a336)
+
+### Build and CI
+
+- Pin ruff to one version for CI and pre-commit (f047c8b)
+- Types, coverage, eval smoke from a clean wheel, and the site build (0445a58)
+- One-command Makefile, pre-commit hooks, env example, changelog config (b8775a7)
+- Strict typing, a coverage gate, and explicit lint rules (5c4f0f6)
+
