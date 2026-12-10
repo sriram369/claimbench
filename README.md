@@ -154,7 +154,7 @@ A benchmark is only as good as its grader. ClaimBench tests its own judgments:
 - **Read every miss before publishing.** Pilots and a first full sweep were read run by run. They
   exposed sixteen grader and scenario defects, from answer leaks in hints to an exact-match check on
   free text to a rule that called an incomplete report a false claim. All are fixed, the first sweep
-  was discarded, and the published numbers come from a fresh sweep. The full list is in
+  was set aside, and the published numbers come from a fresh sweep. The full list is in
   [docs/research/grader-artifacts.md](docs/research/grader-artifacts.md).
 - **Oracle audit.** `claimbench.oracle_audit` mutates authoritative state, traces, permissions,
   recovery evidence, and reports to find checks that would let a wrong run pass.

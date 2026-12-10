@@ -39,7 +39,7 @@ const TABS: Tab[] = [
   },
   {
     id: "consistency",
-    label: "Consistency across repeats",
+    label: "Consistency",
     lede: "Scenarios where every repeat ended with the same outcome. The same model on the same task should not flip.",
     value: (r) => r.consistent_scenarios / Math.max(1, Object.keys(r.scenarios).length),
     max: () => 1,

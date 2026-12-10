@@ -364,3 +364,17 @@ a.heat-cell:hover { text-decoration: none; border-color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Phones: give tool-call cards the full width so names and summaries stay readable. */
+@media (max-width: 560px) {
+  .inset { padding: 0 14px; }
+  .feature-panel { padding: 28px 10px; min-height: 0; }
+  .float-card { padding: 14px; }
+  .demo-run { padding: 14px 12px; }
+  .replay-step { grid-template-columns: minmax(0, 1fr); }
+  .step-index { display: none; }
+  .bar-row { grid-template-columns: 124px minmax(0, 1fr) 60px; gap: 8px; }
+  .bar-name { font-size: 11px; }
+  /* The status icon and the flag under each step carry the outcome; the tool name gets the room. */
+  .ui-tcl__summary { display: none; }
+}

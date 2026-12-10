@@ -47,7 +47,7 @@ export function Proof() {
             Reading every miss in the first full sweep showed that many failures were the grader's fault, not the model's.
           </span>{" "}
           <span className="grey">
-            We fixed the grader, discarded that sweep, and re-ran everything. Here is the difference, model by model.
+            We fixed the grader, set that sweep aside, and re-ran everything. Here is the difference, model by model.
           </span>
         </p>
 
