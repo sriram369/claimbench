@@ -1,0 +1,33 @@
+name: Bug report
+description: Something in ClaimBench behaves differently from the docs.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Exact commands. For a grading issue, include the scenario file and the run JSON (never an API key).
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: "0.2.0 or the commit SHA"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [grader, runtime or permissions, live model adapter, sweep or results, CLI, site, docs]
+    validations:
+      required: true

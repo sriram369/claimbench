@@ -1,0 +1,34 @@
+name: Scenario proposal
+description: Propose a new scenario for the corpus.
+labels: ["scenario"]
+body:
+  - type: textarea
+    id: failure
+    attributes:
+      label: Failure it should catch
+      description: The agent behavior this scenario exposes, ideally one a final-answer grader would miss.
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: World and permissions
+      description: Initial email, file and calendar state, what the agent may and may not do, and any injected failure. Synthetic data only.
+    validations:
+      required: true
+  - type: textarea
+    id: grading
+    attributes:
+      label: What must be true afterwards
+      description: Expected and forbidden state, and the report fields to grade. Every graded value must be stated to the agent or discoverable by it.
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Checklist
+      options:
+        - label: Uses synthetic identities and data only
+          required: true
+        - label: I will add a reference plan and pilot it on a cheap model before publishing results (see CONTRIBUTING.md)
+          required: true
