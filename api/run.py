@@ -40,6 +40,24 @@ DEADLINE_S = 50.0
 CALL_TIMEOUT_S = 20.0
 _recent: dict[str, deque[float]] = {}
 
+# Daily ceilings for this instance. The gateway's per-client cap is also per instance while it runs
+# without shared state, so these and the per-IP limit are the primary spend protection; the provider
+# key's own limit is the hard stop. A typical live run costs $0.001-0.003.
+DAILY_RUN_CAP = 100
+DAILY_SPEND_CAP_USD = 0.25
+_day: dict[str, Any] = {"date": "", "runs": 0, "spent": 0.0}
+
+
+def _over_daily_budget(today: str) -> bool:
+    if _day["date"] != today:
+        _day.update(date=today, runs=0, spent=0.0)
+    return bool(_day["runs"] >= DAILY_RUN_CAP or _day["spent"] >= DAILY_SPEND_CAP_USD)
+
+
+def _record_spend(cost: float) -> None:
+    _day["runs"] += 1
+    _day["spent"] += max(0.0, cost)
+
 
 def _rate_limited(client: str, now: float) -> bool:
     # Per instance only: the hard limit is the spend cap Switchyard enforces for this client.
@@ -92,9 +110,15 @@ def handle(body: bytes, client: str, now: float | None = None) -> tuple[int, dic
         return 400, {"error": 'Send JSON like {"scenario": "05-transient-email-retry.json"}.'}
     if scenario not in scenario_files():
         return 400, {"error": "Unknown scenario.", "scenarios": scenario_files()}
-    if _rate_limited(client, time.time() if now is None else now):
+    clock = time.time() if now is None else now
+    if _rate_limited(client, clock):
         return 429, {
             "error": "Too many live runs from your network. Showing a recorded run.",
+            "fallback": True,
+        }
+    if _over_daily_budget(time.strftime("%Y-%m-%d", time.gmtime(clock))):
+        return 429, {
+            "error": "Today's live-demo budget is used up. Showing a recorded run.",
             "fallback": True,
         }
 
@@ -114,6 +138,7 @@ def handle(body: bytes, client: str, now: float | None = None) -> tuple[int, dic
         )
 
     record = run_job(Job(model=model, scenario_path=scenario_path(scenario), repeat=1), agent)
+    _record_spend(float(record.get("cost") or 0.0))
     if record["status"] != "evaluated":
         status, message = _fallback_reason(str(record.get("error", "")))
         return status, {"error": message, "fallback": True}

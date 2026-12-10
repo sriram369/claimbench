@@ -240,7 +240,7 @@ export function Demo({ sweep }: { sweep: Sweep }) {
         </div>
         <p className="demo-note">
           Recorded runs come from the published sweep. Live runs call a cheap model through the Switchyard gateway,
-          which holds the key and enforces a daily spend cap; this site never sees a provider key.
+          which holds the provider key; this site never sees it. Live runs are capped per visitor and per day.
         </p>
       </div>
     </section>

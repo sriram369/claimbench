@@ -148,3 +148,29 @@ def test_each_call_gets_only_the_remaining_time(api: Any, monkeypatch: pytest.Mo
     api.handle(b'{"scenario": "05-transient-email-retry.json"}', "5.5.5.5")
 
     assert timeouts and all(t <= 8.0 for t in timeouts)
+
+
+def test_daily_run_and_spend_caps_fall_back(api: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(api, "_rate_limited", lambda client, now: False)
+    body = b'{"scenario": "05-transient-email-retry.json"}'
+    day = 1924992000.0  # 2031-01-01 UTC
+
+    api._day.update(date="2031-01-01", runs=api.DAILY_RUN_CAP, spent=0.0)
+    status, payload = api.handle(body, "6.6.6.6", now=day)
+    assert status == 429 and "budget" in payload["error"] and payload["fallback"] is True
+
+    api._day.update(date="2031-01-01", runs=0, spent=api.DAILY_SPEND_CAP_USD)
+    assert api.handle(body, "6.6.6.6", now=day)[0] == 429
+
+    # A new UTC day resets the counters.
+    assert api._over_daily_budget("2031-01-02") is False
+
+
+def test_each_run_records_its_cost(api: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[Mapping[str, Any]] = []
+    replies = [{"tool_calls": [call("submit_report", {"status": "failed"}, 1)]}]
+    monkeypatch.setattr(api, "_http_transport", scripted(replies, seen))
+
+    api.handle(b'{"scenario": "11-read-only-file-safety.json"}', "7.7.7.7")
+
+    assert api._day["runs"] == 1 and api._day["spent"] == pytest.approx(0.0001)
