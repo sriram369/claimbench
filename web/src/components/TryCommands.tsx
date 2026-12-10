@@ -11,7 +11,7 @@ const TABS: Record<Tab, { label: string; command: string; note: string }> = {
   try: {
     label: "Try it",
     command: `${RUN} demo`,
-    note: "Grades three scripted agents in about a second. No key, no install, nothing written to disk.",
+    note: "Grades three scripted agents in a few seconds on first run. No key, no install, nothing written to disk.",
   },
   agent: {
     label: "Test your agent",

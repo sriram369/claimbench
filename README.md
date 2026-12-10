@@ -104,7 +104,7 @@ Read https://claimbench-lake.vercel.app/agents.md and follow it to set up ClaimB
 
 ## Quickstart
 
-Grade three scripted agents in about a second, with no key, no clone and nothing installed into your
+Grade three scripted agents in a few seconds (about 5 s on a first run), with no key, no clone and nothing installed into your
 project ([uv](https://docs.astral.sh/uv/) runs it):
 
 ```bash
