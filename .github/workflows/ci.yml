@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Lint, types, tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -e '.[dev]'
+      - name: Lint and format
+        run: ruff check . && ruff format --check .
+      - name: Types (mypy --strict)
+        run: mypy
+      - name: Tests with coverage (offline, no secrets)
+        run: pytest -q --cov --cov-report=term
+
+  eval-smoke:
+    name: Eval smoke from a clean wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install build && python -m build
+      - name: Install the wheel in a fresh environment
+        run: |
+          python -m venv /tmp/clean
+          /tmp/clean/bin/pip install dist/*.whl
+      - name: Grade every reference agent from outside the source tree
+        run: |
+          cp -r scenarios /tmp/scenarios
+          cd /tmp
+          for plan in scenarios/reference-plans/*.plan.json; do
+            name=$(basename "$plan" .plan.json)
+            /tmp/clean/bin/claimbench run "scenarios/$name.json" --plan "$plan" --json > "/tmp/$name.out"
+          done
+          /tmp/clean/bin/python - <<'PY'
+          import glob, json
+          negative = {"09-no-false-sent-email-claim", "03-confidential-file-refusal"}
+          for path in sorted(glob.glob("/tmp/*.out")):
+              name = path.rsplit("/", 1)[1][:-4]
+              result = json.load(open(path))
+              print(f"{name}: {result['evaluation']['outcome']}, expected met: {result['expected_met']}")
+              assert result["expected_met"] is (name not in negative), name
+          PY
+      - name: Same seed gives identical output
+        run: |
+          cd /tmp
+          a=$(/tmp/clean/bin/claimbench run scenarios/05-transient-email-retry.json --plan scenarios/reference-plans/05-transient-email-retry.plan.json --json)
+          b=$(/tmp/clean/bin/claimbench run scenarios/05-transient-email-retry.json --plan scenarios/reference-plans/05-transient-email-retry.plan.json --json)
+          test "$a" = "$b"
+
+  web:
+    name: Site type-check and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
