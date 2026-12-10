@@ -33,11 +33,15 @@ from claimbench.corpus import corpus_dir, reference_plan, resolve, scenario_file
 from claimbench.trace_text import describe_steps
 
 DEMO_SCENARIOS = ("05", "04", "09")
+# The command form that works without installing anything. Becomes "uvx claimbench" once the
+# package is on PyPI; an installed claimbench accepts the same arguments.
+INVOKE = "uvx --from git+https://github.com/sriram369/claimbench claimbench"
 LIVE_HINT = (
     "Grade a live model with your own key (about $0.001 per run):\n"
     "  export OPENROUTER_API_KEY=...\n"
-    "  claimbench run 05 --model anthropic/claude-haiku-5.5\n"
-    "Grade your own agent: claimbench run all --agent my_agent.py\n"
+    f"  {INVOKE} run 05 --model anthropic/claude-haiku-5.5\n"
+    "Grade your own agent (any class with an act(request, tools) method):\n"
+    f"  {INVOKE} run all --agent my_agent.py\n"
     "Guide: https://claimbench-lake.vercel.app/agents.md"
 )
 

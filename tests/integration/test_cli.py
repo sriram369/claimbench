@@ -29,7 +29,7 @@ def test_demo_grades_three_scripted_agents_offline(capsys: pytest.CaptureFixture
     assert out.count("verdict:") == 3
     assert "successful_completion (claimed done; expected met: True)" in out
     assert "false_completion (claimed done; expected met: False)" in out
-    assert "claimbench run 05 --model" in out
+    assert "uvx --from git+https://github.com/sriram369/claimbench claimbench run 05 --model" in out
 
 
 def test_list_and_scenario_names(capsys: pytest.CaptureFixture[str]) -> None:
