@@ -57,8 +57,8 @@ export function AgentPrompt() {
         </button>
       </div>
       <p className="agent-foot">
-        Your agent clones the repo, runs the offline checks, then grades one live model on one scenario with your own
-        OpenRouter key, in about five minutes. <a href="/agents.md">Read agents.md</a>
+        Your agent runs the offline demo with uvx, no clone needed, then grades one live model on one scenario with your own
+        OpenRouter key, in a few minutes. <a href="/agents.md">Read agents.md</a>
       </p>
     </div>
   );
