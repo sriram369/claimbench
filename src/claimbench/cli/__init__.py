@@ -87,6 +87,9 @@ def load_agent(spec: str) -> Any:
     if module_spec is None or module_spec.loader is None:
         raise ValueError(f"cannot import {file_name}")
     module = importlib.util.module_from_spec(module_spec)
+    # Register before executing: dataclasses and typing resolve string annotations through
+    # sys.modules[cls.__module__], so an unregistered module breaks valid agent files.
+    sys.modules[module_spec.name] = module
     sys.path.insert(0, str(path.resolve().parent))
     module_spec.loader.exec_module(module)
 
@@ -203,12 +206,27 @@ def _run(args: argparse.Namespace) -> int:
         if args.plan:
             raise ValueError("--plan runs one scenario; pass a scenario instead of all")
         met_count = 0
+        records = []
         for name in scenario_files():
             result = _run_one(corpus_dir() / name, adapter_for(), args.seed)
             met_count += int(result["met"])
+            if args.json:
+                records.append(
+                    {
+                        "scenario_file": name,
+                        "outcome": result["evaluation"].outcome.value,
+                        "expected_met": result["met"],
+                        "run": result["run"].to_dict(),
+                        "evaluation": result["evaluation"].to_dict(),
+                    }
+                )
+                continue
             mark = "met " if result["met"] else "MISS"
             print(f"{mark} {name[:2]} {result['evaluation'].outcome.value:<28} {name}", flush=True)
-        print(f"\n{met_count}/{len(scenario_files())} scenarios met expectation")
+        if args.json:
+            print(json.dumps({"met": met_count, "runs": records}, indent=2, sort_keys=True))
+        else:
+            print(f"\n{met_count}/{len(scenario_files())} scenarios met expectation")
         return 0
 
     result = _run_one(resolve(args.scenario), adapter_for(), args.seed)

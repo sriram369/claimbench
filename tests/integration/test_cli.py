@@ -65,3 +65,30 @@ def test_agent_loading_errors_are_clear(tmp_path: Path) -> None:
         load_agent(str(tmp_path / "two.py"))
     with pytest.raises(ValueError, match="not found"):
         load_agent(str(tmp_path / "missing.py"))
+
+
+def test_agent_files_with_dataclasses_and_future_annotations_load(tmp_path: Path) -> None:
+    (tmp_path / "dc_agent.py").write_text(
+        "from __future__ import annotations\n"
+        "from dataclasses import dataclass, field\n\n"
+        "@dataclass\n"
+        "class DataAgent:\n"
+        "    notes: list[str] = field(default_factory=list)\n\n"
+        "    def act(self, request, tools):\n"
+        "        raise NotImplementedError\n"
+    )
+    agent = load_agent(str(tmp_path / "dc_agent.py"))
+    assert type(agent).__name__ == "DataAgent"
+
+
+def test_run_all_honors_json(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    import json
+
+    agent_file = tmp_path / "my_agent.py"
+    agent_file.write_text(AGENT)
+    assert main(["run", "all", "--agent", str(agent_file), "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert len(payload["runs"]) == 12 and payload["met"] >= 1
+    assert {"scenario_file", "outcome", "expected_met", "run", "evaluation"} <= set(
+        payload["runs"][0]
+    )
