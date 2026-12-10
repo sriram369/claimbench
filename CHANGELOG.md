@@ -2,6 +2,25 @@
 
 All notable changes to ClaimBench. Generated from commit messages by git-cliff; do not edit by hand.
 
+## 0.3.0 - 2026-12-10
+
+### Features
+
+- **cli:** Run ClaimBench without cloning, and a PyPI release pipeline (#7) (2687a70)
+- Live demo runs through the Switchyard gateway (#6) (526f1c4)
+
+### Fixes
+
+- **cli:** Demo hints print a command that works without installing (#8) (fa87dc1)
+
+### Build and CI
+
+- Bump the web group in /web with 11 updates (#5) (f460a00)
+- Bump ruff from 0.16.1 to 0.17.6 (#4) (b0c92d1)
+- Bump actions/checkout from 4 to 7 (#3) (118b2a0)
+- Bump actions/setup-python from 5 to 7 (#2) (01ebd29)
+- Bump actions/setup-node from 4 to 7 (#1) (37d900f)
+
 ## 0.2.0 - 2026-12-10
 
 ### Features
