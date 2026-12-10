@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { RunReplay } from "@/components/RunReplay";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { loadRun, modelRows, runFile, type RunDetail, type Sweep } from "@/lib/data";
 
@@ -52,17 +51,18 @@ export function Demo({ sweep }: { sweep: Sweep }) {
   const s = sweep.scenarios[scenario];
 
   return (
-    <section id="demo" className="band" aria-labelledby="demo-title">
-      <div className="wrap">
-        <header className="band-head">
-          <p className="eyebrow">Live demo</p>
-          <h2 id="demo-title" className="band-title">Pick a scenario and a model. Watch what it actually did.</h2>
-          <p className="band-lede">
-            Every step below is replayed from a real recorded run in the published sweep: the model's own tool calls, the
-            runtime's answers, its final report, and the grader's verdict.
-          </p>
-        </header>
-
+    <section id="demo" className="section" aria-labelledby="demo-title">
+      <div className="column">
+        <p className="kicker">Live demo</p>
+        <h2 id="demo-title" className="display h2">
+          Pick a scenario and a model. Watch what it actually did.
+        </h2>
+        <p className="pair">
+          <span className="dark">Every step below is replayed from a real recorded run in the published sweep.</span>{" "}
+          <span className="grey">The model's own tool calls, the runtime's answers, its final report and the grader's verdict.</span>
+        </p>
+      </div>
+      <div className="inset">
         <div className="demo">
           <div className="demo-controls">
             <SegmentedControl
@@ -129,9 +129,9 @@ export function Demo({ sweep }: { sweep: Sweep }) {
                   ))}
                 </select>
               </label>
-              <Button variant="secondary" onClick={() => setPlayKey((k) => k + 1)}>
+              <button type="button" className="btn" onClick={() => setPlayKey((k) => k + 1)}>
                 Replay
-              </Button>
+              </button>
             </div>
           </div>
 

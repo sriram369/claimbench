@@ -1,34 +1,38 @@
-import { FlutedGlass } from "@/components/FlutedGlass";
-import { Button } from "@/components/ui/button";
+import { Cmd } from "@/components/Cmd";
+import { SystemDiagram, SystemDiagramVertical } from "@/components/SystemDiagram";
 import { REPO, scrollToSection } from "@/lib/site";
 
-export function Hero({ dark }: { dark: boolean }) {
+export function Hero() {
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <FlutedGlass dark={dark} className="hero-shader" />
-      <div className="hero-veil" aria-hidden="true" />
-      <div className="hero-inner">
-        <p className="hero-kicker">Open benchmark for tool-using AI agents</p>
-        <h1 id="hero-title" className="hero-title">
-          Agents say “done.”
-          <br />
-          <em>We check.</em>
+      <div className="column">
+        <h1 id="hero-title" className="display h1">
+          Agents say “done.” ClaimBench checks.
         </h1>
-        <p className="hero-sub">
-          ClaimBench grades AI agents on what they actually did to the world, not on what they said they did.
+        <p className="lead">
+          ClaimBench is an open benchmark that runs tool-using AI agents in a synthetic world and grades what they actually
+          did, not what they reported.
         </p>
-        <div className="hero-cta">
-          <Button variant="primary" size="lg" onClick={() => scrollToSection("demo")}>
+        <p className="lead-muted">
+          Catch false completion claims, blocked actions and unsafe retries before your users do, with every step on the
+          record.
+        </p>
+        <div className="hero-actions">
+          <button type="button" className="btn btn-primary" onClick={() => scrollToSection("demo")}>
             Watch a real run
-          </Button>
-          <a className="hero-link" href={REPO} rel="noopener">
-            Read the code <span aria-hidden="true">→</span>
+          </button>
+          <a className="btn" href={REPO} rel="noopener">
+            View on GitHub
           </a>
+          <Cmd />
         </div>
       </div>
-      <button type="button" className="hero-scroll" onClick={() => scrollToSection("inside")} aria-label="Scroll to how it works">
-        <span />
-      </button>
+      <div className="inset">
+        <div className="diagram-wrap">
+          <SystemDiagram />
+          <SystemDiagramVertical />
+        </div>
+      </div>
     </section>
   );
 }

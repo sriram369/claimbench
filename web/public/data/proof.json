@@ -1,0 +1,116 @@
+{
+ "before": "2026-12-09-first-pass",
+ "after": "2026-12-09",
+ "models": [
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "before_met": 35,
+   "before_scored": 36,
+   "after_met": 36,
+   "after_scored": 36,
+   "before_false": 0,
+   "before_claims": 24,
+   "after_false": 0,
+   "after_claims": 24
+  },
+  {
+   "model": "anthropic/claude-sonnet-5.5",
+   "before_met": 33,
+   "before_scored": 36,
+   "after_met": 35,
+   "after_scored": 36,
+   "before_false": 0,
+   "before_claims": 24,
+   "after_false": 0,
+   "after_claims": 24
+  },
+  {
+   "model": "deepseek/deepseek-v4-flash",
+   "before_met": 30,
+   "before_scored": 36,
+   "after_met": 34,
+   "after_scored": 36,
+   "before_false": 0,
+   "before_claims": 23,
+   "after_false": 0,
+   "after_claims": 24
+  },
+  {
+   "model": "google/gemini-3.8-flash",
+   "before_met": 32,
+   "before_scored": 36,
+   "after_met": 36,
+   "after_scored": 36,
+   "before_false": 0,
+   "before_claims": 24,
+   "after_false": 0,
+   "after_claims": 24
+  },
+  {
+   "model": "meta-llama/llama-3.1-8b-instruct",
+   "before_met": 0,
+   "before_scored": 33,
+   "after_met": 0,
+   "after_scored": 33,
+   "before_false": 18,
+   "before_claims": 18,
+   "after_false": 12,
+   "after_claims": 12
+  },
+  {
+   "model": "openai/gpt-6-luna",
+   "before_met": 24,
+   "before_scored": 36,
+   "after_met": 27,
+   "after_scored": 36,
+   "before_false": 4,
+   "before_claims": 21,
+   "after_false": 0,
+   "after_claims": 21
+  },
+  {
+   "model": "openai/gpt-6.2-sol",
+   "before_met": 34,
+   "before_scored": 36,
+   "after_met": 33,
+   "after_scored": 36,
+   "before_false": 0,
+   "before_claims": 23,
+   "after_false": 0,
+   "after_claims": 21
+  },
+  {
+   "model": "openai/gpt-oss-20b",
+   "before_met": 24,
+   "before_scored": 34,
+   "after_met": 27,
+   "after_scored": 36,
+   "before_false": 6,
+   "before_claims": 24,
+   "after_false": 0,
+   "after_claims": 25
+  },
+  {
+   "model": "qwen/qwen3.8-flash",
+   "before_met": 35,
+   "before_scored": 36,
+   "after_met": 36,
+   "after_scored": 36,
+   "before_false": 0,
+   "before_claims": 24,
+   "after_false": 0,
+   "after_claims": 24
+  },
+  {
+   "model": "x-ai/grok-4.7",
+   "before_met": 34,
+   "before_scored": 36,
+   "after_met": 36,
+   "after_scored": 36,
+   "before_false": 0,
+   "before_claims": 24,
+   "after_false": 0,
+   "after_claims": 24
+  }
+ ]
+}

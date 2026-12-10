@@ -1,5 +1,5 @@
 {
- "commit": "f43e29474e8d829a97e12b551b1a1addd6ad1270",
+ "commit": "d66c0b5ad9644d492344078aa95dc84294b4310c",
  "tests": 205,
  "scenarios": 12,
  "schema_version": "1.1.0",
@@ -24,19 +24,23 @@
  "research": [
   {
    "path": "docs/research/grader-artifacts.md",
-   "title": "Grader artifacts found before publishing"
+   "title": "Grader artifacts found before publishing",
+   "date": "2026-12-09"
   },
   {
    "path": "docs/research/landscape.md",
-   "title": "Research landscape (scan of 2026-08-03)"
+   "title": "Research landscape",
+   "date": "2026-08-03"
   },
   {
    "path": "docs/research/oracle-audit/hypothesis.md",
-   "title": "State-oracle mutation testing hypothesis \u2014 2026-08-03"
+   "title": "State-oracle mutation testing hypothesis",
+   "date": "2026-08-03"
   },
   {
    "path": "docs/research/oracle-audit/methodology.md",
-   "title": "State-oracle mutation audit methodology"
+   "title": "State-oracle mutation audit methodology",
+   "date": "2026-08-03"
   }
  ],
  "grader_artifacts": 16

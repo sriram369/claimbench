@@ -1,27 +1,26 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { ModelPage, RunPage, ScenarioPage } from "@/pages/Detail";
+import { Benchmarks } from "@/sections/Benchmarks";
+import { Close, Writing } from "@/sections/Closing";
 import { Demo } from "@/sections/Demo";
-import { Engineering } from "@/sections/Engineering";
+import { Engineering, useMeta } from "@/sections/Engineering";
+import { Features } from "@/sections/Features";
 import { Hero } from "@/sections/Hero";
-import { Inside } from "@/sections/Inside";
-import { Problem } from "@/sections/Problem";
-import { Results } from "@/sections/Results";
-import { loadSweep, modelRows, type Sweep } from "@/lib/data";
+import { ModelStrip } from "@/sections/ModelStrip";
+import { Proof } from "@/sections/Proof";
+import { loadSweep, type Sweep } from "@/lib/data";
 import { useRoute } from "@/lib/router";
-import { REPO, SWITCHYARD, scrollToSection } from "@/lib/site";
+import { REPO, SWITCHYARD, code, scrollToSection } from "@/lib/site";
 
-function readTheme(): "dark" | "light" {
-  try {
-    const saved = localStorage.getItem("claimbench-theme");
-    if (saved === "dark" || saved === "light") return saved;
-  } catch {
-    /* storage unavailable: fall back to the system preference */
-  }
-  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+type Theme = "dark" | "light";
+
+function readTheme(): Theme {
+  const current = document.documentElement.dataset.theme;
+  return current === "dark" || current === "light" ? current : "light";
 }
 
 function useTheme() {
-  const [theme, setTheme] = useState(readTheme);
+  const [theme, setTheme] = useState<Theme>(readTheme);
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = theme;
@@ -29,34 +28,28 @@ function useTheme() {
     try {
       localStorage.setItem("claimbench-theme", theme);
     } catch {
-      /* ignore */
+      /* storage unavailable: the choice lasts for this page view only */
     }
   }, [theme]);
   return [theme, () => setTheme((t) => (t === "dark" ? "light" : "dark"))] as const;
 }
 
 const NAV = [
-  { id: "inside", label: "How it works" },
+  { id: "features", label: "Product" },
   { id: "demo", label: "Demo" },
-  { id: "results", label: "Results" },
+  { id: "results", label: "Benchmarks" },
   { id: "engineering", label: "Engineering" },
+  { id: "writing", label: "Writing" },
 ];
 
-function Nav({ theme, toggle }: { theme: string; toggle: () => void }) {
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+function Nav({ theme, toggle }: { theme: Theme; toggle: () => void }) {
   return (
-    <header className={`nav${scrolled ? " nav-solid" : ""}`}>
-      <div className="wrap nav-inner">
-        <a className="brand" href="#/" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
+    <header className="nav">
+      <div className="inset nav-inner">
+        <a className="brand" href="#/" onClick={() => window.scrollTo({ top: 0 })}>
           <span className="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 20 20">
-              <path d="M5 10.5l3 3L15 6.5" />
+              <path d="M4.5 10.5l3.5 3.5 7.5-8" />
             </svg>
           </span>
           ClaimBench
@@ -69,7 +62,12 @@ function Nav({ theme, toggle }: { theme: string; toggle: () => void }) {
           ))}
         </nav>
         <div className="nav-actions">
-          <button type="button" className="theme-toggle" onClick={toggle} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={toggle}
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+          >
             {theme === "dark" ? (
               <svg viewBox="0 0 20 20" aria-hidden="true">
                 <circle cx="10" cy="10" r="3.6" />
@@ -81,8 +79,8 @@ function Nav({ theme, toggle }: { theme: string; toggle: () => void }) {
               </svg>
             )}
           </button>
-          <a className="nav-github" href={REPO} rel="noopener">
-            GitHub
+          <a className="btn btn-sm btn-primary" href={REPO} rel="noopener">
+            GitHub ↗
           </a>
         </div>
       </div>
@@ -93,19 +91,19 @@ function Nav({ theme, toggle }: { theme: string; toggle: () => void }) {
 function Footer({ sweep }: { sweep: Sweep | null }) {
   return (
     <footer className="footer">
-      <div className="wrap footer-inner">
+      <div className="inset footer-inner">
         <div>
           <div className="footer-brand">ClaimBench</div>
           <p className="muted small">Synthetic environments only. Apache-2.0.</p>
         </div>
         <div className="footer-links">
           <a href={REPO}>GitHub</a>
-          <a href={`${REPO}/blob/main/docs/research/grader-artifacts.md`}>Grader audit</a>
+          <a href={code("docs/research/grader-artifacts.md")}>Grader audit</a>
           <a href={SWITCHYARD}>Switchyard gateway</a>
         </div>
         {sweep && (
-          <p className="muted small footer-meta">
-            Sweep {sweep.name} · ClaimBench {sweep.manifest.claimbench_version}
+          <p className="muted footer-meta">
+            sweep {sweep.name} · claimbench {sweep.manifest.claimbench_version}
           </p>
         )}
       </div>
@@ -116,6 +114,7 @@ function Footer({ sweep }: { sweep: Sweep | null }) {
 export default function App() {
   const [theme, toggle] = useTheme();
   const route = useRoute();
+  const meta = useMeta();
   const [sweep, setSweep] = useState<Sweep | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -123,51 +122,49 @@ export default function App() {
     loadSweep().then(setSweep).catch((e: Error) => setFailed(e.message));
   }, []);
 
-  // "#/results" and similar deep links land on the home page section.
+  // Deep links such as "#/results" land on that section of the home page.
   useEffect(() => {
     const section = route.parts.length === 1 ? route.parts[0] : null;
     if (sweep && section && NAV.some((n) => n.id === section)) {
-      window.setTimeout(() => document.getElementById(section)?.scrollIntoView({ block: "start" }), 50);
+      window.setTimeout(() => document.getElementById(section)?.scrollIntoView({ block: "start" }), 60);
     }
   }, [route, sweep]);
-
-  const perfect = useMemo(
-    () => (sweep ? modelRows(sweep.summary).filter((r) => r.scored_runs && r.expected_met === r.scored_runs).length : 0),
-    [sweep],
-  );
 
   const [page, arg] = route.parts;
   const detail = sweep && (page === "run" || page === "scenario" || page === "model");
 
   return (
-    <>
+    <div className="frame">
       <a className="skip" href="#main" onClick={(e) => (e.preventDefault(), document.getElementById("main")?.focus())}>
         Skip to content
       </a>
       <Nav theme={theme} toggle={toggle} />
       <main id="main" tabIndex={-1}>
-        {failed && <p className="page wrap muted">Could not load results: {failed}</p>}
+        {failed && <p className="page inset muted">Could not load results: {failed}</p>}
         {detail && page === "run" && <RunPage sweep={sweep} file={arg} />}
         {detail && page === "scenario" && <ScenarioPage sweep={sweep} file={arg} model={route.params.get("model")} />}
         {detail && page === "model" && <ModelPage sweep={sweep} id={route.parts.slice(1).join("/")} />}
         {!detail && (
           <>
-            <Hero dark={theme === "dark"} />
-            <Inside />
-            <Problem />
+            <Hero />
             {sweep ? (
               <>
+                <ModelStrip sweep={sweep} />
+                <Features sweep={sweep} dark={theme === "dark"} artifacts={meta?.grader_artifacts ?? null} />
                 <Demo sweep={sweep} />
-                <Results sweep={sweep} />
-                <Engineering sweep={sweep.name} models={sweep.manifest.models} repeats={sweep.manifest.repeats} perfect={perfect} />
+                <Benchmarks sweep={sweep} />
+                <Proof />
+                <Engineering meta={meta} sweep={sweep.name} models={sweep.manifest.models} repeats={sweep.manifest.repeats} />
+                <Writing meta={meta} />
+                <Close />
               </>
             ) : (
-              !failed && <p className="page wrap muted">Loading results…</p>
+              !failed && <p className="page inset muted">Loading results…</p>
             )}
           </>
         )}
       </main>
       <Footer sweep={sweep} />
-    </>
+    </div>
   );
 }
