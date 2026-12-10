@@ -1,0 +1,12 @@
+# Only the site, the live demo function and the code it runs are deployed.
+results/
+tests/
+docs/
+schemas/results/
+web/node_modules/
+web/dist/
+.venv/
+.github/
+dist/
+*.md
+!web/public/*.md

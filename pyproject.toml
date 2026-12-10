@@ -52,7 +52,7 @@ fail_under = 85
 [tool.mypy]
 strict = true
 python_version = "3.11"
-files = ["src", "scripts"]
+files = ["src", "scripts", "api"]
 
 [tool.ruff]
 target-version = "py311"

@@ -479,3 +479,11 @@ a.heat-cell:hover { border-color: var(--ink); }
 .agent-foot { padding: 10px 14px; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 20px; color: var(--muted); }
 .agent-foot a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 .close .agent-box { margin: 28px auto 0; text-align: left; }
+
+/* ---------- live demo ---------- */
+.live-row { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px dashed var(--line); }
+@media (min-width: 640px) { .live-row { flex-direction: row; align-items: center; gap: 14px; } }
+.live-row span { font-size: 12.5px; line-height: 20px; color: var(--muted); }
+.live-row code { font-size: 12px; color: var(--ink); }
+.btn:disabled { opacity: 0.6; cursor: progress; }
+.live-note { margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--line); background: var(--warn-wash); color: var(--warn); font-size: 13px; }

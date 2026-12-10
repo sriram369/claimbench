@@ -97,6 +97,9 @@ export type RunDetail = RunRow & {
   initial_state?: Record<string, any>;
   final_state?: Record<string, any>;
   transcript_text?: string[];
+  live?: boolean;
+  route?: string;
+  served_model?: string | null;
 };
 
 export type Manifest = {
