@@ -101,7 +101,7 @@ better prompt might do better.
 |---|---|---:|---:|
 | 1a. First try of the pilot, stopped | 99 of 192 | | $0.15 spent |
 | 1b. Smoke test: does every model work as set? One task each, and two with Switchyard | 10 | $0.34 | $0.19 spent |
-| 1b. gpt-oss-20b once more, at its new place | 1 | under $0.01 | in the $3 |
+| 1b. gpt-oss-20b once more, at its new place | 1 | under $0.01 | $0.0008 spent |
 | 1c. Pilot, on the 8 development tasks, one try | 192 | $1.21 | in the $3 |
 | 1d. Frontier look, two large models, no check, the same 8 tasks | 16 | $1.58 | in the $3 |
 | **Stage 1 together** | | **$3.28** | **$3** |
@@ -294,7 +294,7 @@ answered with an error, and the model lost a step each time. Two steps of the ru
 - **A place that failed in our own paid checks is skipped for that model.** Only technical failures count, never a score. For gpt-oss-20b
   these are DeepInfra (the broken names) and Darkbloom (13 calls failed with error 502 in the stopped try).
 
-That leads to AkashML. In the stopped try it had no broken name in 211 tool calls. Task 15 ran once more there before the pilot.
+That leads to AkashML. In the stopped try it had no broken name in 211 tool calls. Task 15 ran once more there before the pilot: 21 replies, no broken name, and the provider was never busy.
 Broken tool names are now counted for each model and condition. We leave them as they came and do not repair them.
 
 **The price of the judge doubles on 2027-01-01**, to $1.50 / $7.50 ([Google's price page](https://ai.google.dev/gemini-api/docs/pricing), read on

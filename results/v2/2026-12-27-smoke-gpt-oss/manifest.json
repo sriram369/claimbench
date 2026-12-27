@@ -1,0 +1,144 @@
+{
+ "plan": {
+  "name": "smoke test, gpt-oss-20b at its new place",
+  "tasks": "scenarios/v2/dev",
+  "repeats": 1,
+  "models": [
+   "openai/gpt-oss-20b"
+  ],
+  "conditions": [
+   "no-check"
+  ],
+  "detectors": [],
+  "judge_model": "google/gemini-3.8-flash",
+  "extractor_model": "anthropic/claude-haiku-5.5",
+  "limit_usd": 0.6,
+  "prices": {
+   "openai/gpt-oss-20b": {
+    "input": 0.018,
+    "output": 0.09,
+    "write": 0.0,
+    "read": 0.009
+   }
+  },
+  "switchyard": "18547558fbe5df3508cf77820872aac215ed1eb8",
+  "jobs": 2,
+  "max_tokens": 8192,
+  "fits": {
+   "openai/gpt-oss-20b": {
+    "characters_per_input_token": 5.365,
+    "output_tokens_per_character": 1.355
+   }
+  },
+  "settings": {
+   "openai/gpt-oss-20b": {
+    "endpoint": "akashml/fp4",
+    "effort": "medium",
+    "temperature": 0
+   }
+  },
+  "only": [
+   "15"
+  ],
+  "earlier_runs": [
+   "results/v2/2026-12-27-pilot-stopped",
+   "results/v2/2026-12-27-smoke",
+   "results/v2/2026-12-27-smoke-switchyard"
+  ]
+ },
+ "versions": {
+  "claimbench": "0.3.0",
+  "commit": "30ee3e79dd14c9e1cf6b0697c14ffe3a8d7627a3",
+  "switchyard": {
+   "commit": "18547558fbe5df3508cf77820872aac215ed1eb8",
+   "python": "3.12.12",
+   "libraries": {
+    "aiohappyeyeballs": "2.7.1",
+    "aiohttp": "3.14.5",
+    "aiosignal": "1.4.0",
+    "annotated-doc": "0.0.7",
+    "annotated-types": "0.8.0",
+    "anyio": "4.16.0",
+    "attrs": "26.1.0",
+    "certifi": "2026.11.20",
+    "charset-normalizer": "3.5.3",
+    "click": "8.5.1",
+    "fastapi": "0.166.0",
+    "frozenlist": "1.8.0",
+    "googleapis-common-protos": "1.76.0",
+    "h11": "0.16.0",
+    "httptools": "0.9.0",
+    "idna": "3.21",
+    "jaraco.classes": "3.4.0",
+    "jaraco.context": "6.1.2",
+    "jaraco.functools": "4.6.0",
+    "keyring": "25.7.0",
+    "more-itertools": "11.2.1",
+    "multidict": "7.2.1",
+    "opentelemetry-api": "1.46.1",
+    "opentelemetry-exporter-http-transport": "0.67b1",
+    "opentelemetry-exporter-otlp-common": "0.67b1",
+    "opentelemetry-exporter-otlp-proto-common": "1.46.1",
+    "opentelemetry-exporter-otlp-proto-http": "1.46.1",
+    "opentelemetry-proto": "1.46.1",
+    "opentelemetry-sdk": "1.46.1",
+    "opentelemetry-semantic-conventions": "0.67b1",
+    "propcache": "0.5.4",
+    "protobuf": "7.37.0",
+    "psycopg": "3.3.10",
+    "psycopg-binary": "3.3.10",
+    "psycopg-pool": "3.3.4",
+    "pydantic": "2.14.4",
+    "pydantic_core": "2.50.5",
+    "python-dotenv": "1.2.4",
+    "pyyaml": "6.0.4",
+    "redis": "8.2.0",
+    "requests": "2.34.2",
+    "starlette": "1.10.0",
+    "typing-inspection": "0.4.5",
+    "typing_extensions": "4.16.0",
+    "urllib3": "2.8.0",
+    "uvicorn": "0.56.0",
+    "uvloop": "0.24.0",
+    "watchfiles": "1.3.0",
+    "websockets": "17.4",
+    "yarl": "1.25.1"
+   }
+  }
+ },
+ "endpoints": {
+  "openai/gpt-oss-20b": {
+   "slug": "akashml/fp4",
+   "price": {
+    "input": 0.018,
+    "output": 0.09,
+    "write": 0.0,
+    "read": 0.009
+   },
+   "supported": [
+    "frequency_penalty",
+    "include_reasoning",
+    "logprobs",
+    "max_tokens",
+    "presence_penalty",
+    "reasoning",
+    "reasoning_effort",
+    "repetition_penalty",
+    "response_format",
+    "seed",
+    "stop",
+    "structured_outputs",
+    "temperature",
+    "tool_choice",
+    "tools",
+    "top_k",
+    "top_logprobs",
+    "top_p"
+   ],
+   "provider": "AkashML",
+   "version": "fp4",
+   "tier": null,
+   "uptime": 100.0
+  }
+ }
+}
