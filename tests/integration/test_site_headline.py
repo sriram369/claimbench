@@ -6,6 +6,9 @@ import importlib.util
 import json
 import tomllib
 from pathlib import Path
+from types import ModuleType
+
+import pytest
 
 ROOT = Path(__file__).parents[2]
 
@@ -14,14 +17,30 @@ def headline() -> dict:
     return json.loads((ROOT / "web/src/data/headline.json").read_text())
 
 
-def test_headline_is_generated_from_the_published_sweep() -> None:
+def script() -> ModuleType:
     path = ROOT / "scripts" / "build_site_data.py"
     spec = importlib.util.spec_from_file_location("build_site_data", path)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+def test_headline_is_generated_from_the_published_sweep() -> None:
     committed = headline()
-    assert module.headline(ROOT / "results" / committed["sweep"]) == committed
+    assert script().headline(ROOT / "results" / committed["sweep"]) == committed
+
+
+def test_v2_numbers_come_from_a_held_out_run_or_are_absent(tmp_path: Path) -> None:
+    committed = json.loads((ROOT / "web/src/data/v2.json").read_text())
+    source = committed["source"]
+    assert script().v2_places(source and ROOT / source) == committed
+    waiting = "There are no v2 results yet" in (ROOT / "README.md").read_text()
+    assert waiting is not committed["published"]
+    pilot = {"plan": {"tasks": "scenarios/v2/dev"}}
+    (tmp_path / "analysis.json").write_text(json.dumps(pilot))
+    with pytest.raises(ValueError, match="not a run of the held-out tasks"):
+        script().v2_places(tmp_path)
 
 
 def test_the_worked_example_is_a_real_false_claim() -> None:

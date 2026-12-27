@@ -1,6 +1,8 @@
 import headline from "@/data/headline.json";
 import { ArrowUpRight } from "@phosphor-icons/react";
 import { tree } from "@/lib/site";
+import { v2 } from "@/lib/v2";
+import { V2Results } from "@/sections/V2Results";
 
 /** Why there is a second version. Only changes that exist today are written as done. */
 export function Story() {
@@ -9,7 +11,7 @@ export function Story() {
     {
       wrong: "The tasks were too easy, and one rule had a gap",
       evidence: `${h.perfect_models} of ${h.models} models got everything right, and our rule missed a false claim.`,
-      now: "32 longer tasks, meant to be harder, are built, and the rule now covers the case it missed. There are no v2 results yet.",
+      now: `32 longer tasks, meant to be harder, are built, and the rule now covers the case it missed.${v2.published ? "" : " There are no v2 results yet."}`,
     },
     {
       wrong: "The page was hard to understand",
@@ -55,9 +57,11 @@ export function Story() {
           </li>
         ))}
       </ul>
+      <V2Results />
       <p className="method">
-        The results on this page are v1 results. When v2 has its own, both will be shown side by side. The tasks will have
-        changed, so the scores will not be directly comparable.
+        {v2.published
+          ? "All other results on this page are v1 results. The tasks have changed, so the scores of v1 and v2 are not directly comparable."
+          : "The results on this page are v1 results. When v2 has its own, both will be shown side by side. The tasks will have changed, so the scores will not be directly comparable."}
       </p>
       <p className="links">
         <a className="ext" href={tree("archive/v1-live-demo")} rel="noopener">

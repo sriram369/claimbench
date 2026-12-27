@@ -509,3 +509,24 @@ a.heat-cell:hover { border-color: var(--ink); }
 .try .ui-seg { align-self: flex-start; max-width: 100%; }
 .try .cmd { width: 100%; }
 .try-note { font-size: 12.5px; line-height: 20px; color: var(--muted); }
+.try-page { margin: 32px 0 0; max-width: 762px; }
+.try-page img { display: block; width: 100%; height: auto; border: 1px solid var(--line-strong); }
+.try-page figcaption { margin-top: 8px; max-width: 640px; font-size: 13px; line-height: 20px; color: var(--muted); }
+:root:not([data-theme="dark"]) .only-dark, :root[data-theme="dark"] .only-light { display: none; }
+
+/* ---------- v2 results ---------- */
+.v2-results { margin-top: 32px; }
+.v2-results h3 { font-size: 17px; font-weight: 500; letter-spacing: -0.02em; color: var(--ink); }
+.v2-results caption { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; font-size: 14px; line-height: 22px; color: var(--ink-2); }
+.v2-results tbody th { font-weight: 400; color: var(--ink); }
+@media (max-width: 639px) {
+  /* All numbers fit on a phone, so nobody has to find out that a table scrolls. */
+  .v2-table .results-table { min-width: 0; }
+  .v2-results .v2-table :is(caption, th, td) { padding-inline: 10px; }
+  .v2-table :is(th, td) { white-space: normal; }
+  .v2-table thead th { vertical-align: bottom; line-height: 1.4; }
+  .v2-table .num:is(td) { white-space: nowrap; }
+}
+.v2-table { margin-top: 16px; border: 1px solid var(--line); background: var(--surface); }
+.v2-results ul { margin: 20px 0 0; padding-left: 18px; font-size: 14px; line-height: 22px; color: var(--ink-2); }
+.v2-results li + li { margin-top: 6px; }

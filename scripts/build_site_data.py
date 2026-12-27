@@ -18,6 +18,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from claimbench.compare.conditions import CONDITIONS
+from claimbench.compare.runner import DETECTORS
 from claimbench.corpus import plain_labels
 from claimbench.report import run_detail, run_file_name, run_row, scenario_card
 
@@ -25,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE_DATA = ROOT / "web" / "public" / "data"
 # Imported by the site at build time, so the first screen never waits on a fetch for its numbers.
 HEADLINE = ROOT / "web" / "src" / "data" / "headline.json"
+V2 = ROOT / "web" / "src" / "data" / "v2.json"
 TOOLS = ROOT / "web" / "src" / "data" / "tools.json"
 # The recorded false claim the home page and README walk through: (model, scenario number, repeat).
 EXAMPLE = ("meta-llama/llama-3.1-8b-instruct", "01", 1)
@@ -174,6 +177,43 @@ def build_proof(before_dir: Path, after_dir: Path) -> Path:
     return path
 
 
+def v2_places(folder: Path | None) -> dict[str, Any]:
+    """The places for v2's numbers: all empty, or all filled from one finished held-out run.
+
+    ``web/vite.config.ts`` refuses to build the site if some are filled and some are not.
+    """
+
+    if folder is None:
+        found: dict[str, Any] = {"outcome": {"conditions": {}}, "detection": {"detectors": {}}}
+        runs, findings = None, None
+    else:
+        found = json.loads((folder / "analysis.json").read_text())
+        if Path(found["plan"]["tasks"]).name != "held-out":
+            raise ValueError(f"{folder} is not a run of the held-out tasks")
+        runs = {k: sum(r[k] for r in found["runs"].values()) for k in ("finished", "planned")}
+        lines = (folder / "report.md").read_text().splitlines()
+        findings = [line[2:] for line in lines if line.startswith("- ")]
+
+    def share(row: dict[str, Any] | None) -> dict[str, int] | None:
+        return row and {"hits": row["hits"], "of": row["of"]}
+
+    conditions, detectors = found["outcome"]["conditions"], found["detection"]["detectors"]
+    return {
+        "published": folder is not None,
+        "source": folder and f"results/v2/{folder.name}",
+        "runs": runs,
+        "conditions": {
+            name: {k: share(conditions.get(name, {}).get(k)) for k in ("false_claims", "success")}
+            for name in CONDITIONS
+        },
+        "detectors": {
+            name: {k: share(detectors.get(name, {}).get(k)) for k in ("caught", "false_alarms")}
+            for name in DETECTORS
+        },
+        "findings": findings,
+    }
+
+
 def _git_date(path: Path) -> str:
     """Date the file first appeared in history, following renames."""
 
@@ -234,14 +274,19 @@ def build_meta() -> Path:
 
 
 if __name__ == "__main__":
-    # usage: build_site_data.py SWEEP_DIR [--before FIRST_PASS_DIR]
+    # usage: build_site_data.py SWEEP_DIR [--before FIRST_PASS_DIR] [--v2 HELD_OUT_RESULTS_DIR]
     SITE_DATA.mkdir(parents=True, exist_ok=True)
     args = sys.argv[1:]
-    before = None
+    before = v2 = None
     if "--before" in args:
         index = args.index("--before")
         before = Path(args[index + 1])
         del args[index : index + 2]
+    if "--v2" in args:
+        index = args.index("--v2")
+        v2 = Path(args[index + 1])
+        del args[index : index + 2]
+    V2.write_text(json.dumps(v2_places(v2), indent=1) + "\n")
     print(build_meta())
     for argument in args:
         print(build(Path(argument)))

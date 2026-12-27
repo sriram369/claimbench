@@ -1,0 +1,38 @@
+{
+ "published": false,
+ "source": null,
+ "runs": null,
+ "conditions": {
+  "no-check": {
+   "false_claims": null,
+   "success": null
+  },
+  "double-check": {
+   "false_claims": null,
+   "success": null
+  },
+  "switchyard": {
+   "false_claims": null,
+   "success": null
+  },
+  "switchyard-read-back": {
+   "false_claims": null,
+   "success": null
+  }
+ },
+ "detectors": {
+  "switchyard-rules": {
+   "caught": null,
+   "false_alarms": null
+  },
+  "switchyard-model": {
+   "caught": null,
+   "false_alarms": null
+  },
+  "model-judge": {
+   "caught": null,
+   "false_alarms": null
+  }
+ },
+ "findings": null
+}
