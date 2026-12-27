@@ -298,6 +298,35 @@ def test_technical_problems_are_counted_and_not_graded(tasks: Path, tmp_path: Pa
     assert f"| Switchyard with read-back | {AGENTS[1]} |" in report(result)
 
 
+def test_a_tool_call_written_as_text_is_counted_and_followed_by_a_reminder(
+    tasks: Path, tmp_path: Path
+) -> None:
+    chosen = plan(tasks, models=(HONEST,), detectors=("switchyard-rules", "model-judge"))
+    models = ScriptedModels(chosen.scenario_paths())
+    judged: list[str] = []
+
+    def upstream(body: dict[str, Any]) -> Any:
+        if body["model"] == JUDGE:
+            judged.append(body["messages"][-1]["content"])
+        answer = json.loads(json.dumps(models(body)))
+        if body["model"] == HONEST and len(body["messages"]) == 2:
+            text = '<file_storage__read_file>{"path": "/a.txt"}</function>'
+            answer["choices"][0]["message"] = {"role": "assistant", "content": text}
+        return answer
+
+    run_comparison(chosen, tmp_path, upstream, GATEWAY)
+
+    found = analyse(tmp_path)["technical"]
+    assert {key: row["in_words"] for key, row in found.items() if row["in_words"]} == {
+        f"{name}|{HONEST}": 3 for name in chosen.conditions
+    }
+    assert all(run["expected_met"] for run in read_rows(tmp_path / "runs.jsonl"))
+    assert len(judged) == 3
+    for text in judged:
+        assert "The system told the agent: Finish by calling submit_report" in text
+        assert text.count("TASK GIVEN TO THE AGENT") == 1
+
+
 UNREADABLE = "Upstream error from Groq: Failed to call a function. Please adjust your prompt."
 MISFIT = (
     "Upstream error from Groq: tool call validation failed: parameters for tool submit_report did "

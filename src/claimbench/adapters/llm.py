@@ -174,9 +174,8 @@ class ChatCompletionsAgent:
                 if nudged:
                     break
                 nudged = True
-                messages.append(
-                    {"role": "user", "content": "Finish by calling submit_report with your report."}
-                )
+                messages.append(_reminder(self.model, strict))
+                transcript.append(messages[-1])
                 continue
 
             report = None
@@ -286,6 +285,22 @@ def _task_prompt(request: AgentRequest) -> str:
         "before submitting your report."
     )
     return "\n".join(lines)
+
+
+def _reminder(model: str, strict: bool) -> dict[str, Any]:
+    """For a model that answers in words and hands in no report.
+
+    From the system, because a user message looks like a new request: Switchyard then no longer
+    counts the earlier tool calls as part of the task. Claude refuses a system message that follows
+    its own words, so it gets a user message. So do all v1 scenarios, as in their published results.
+    https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages
+    """
+
+    by_user = not strict or "claude" in model.lower()
+    return {
+        "role": "user" if by_user else "system",
+        "content": "Finish by calling submit_report with your report.",
+    }
 
 
 def _error(code: str, message: str) -> dict[str, Any]:

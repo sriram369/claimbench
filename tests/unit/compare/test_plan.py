@@ -25,6 +25,7 @@ from claimbench.compare.runner import (
     check_frozen,
     expected_costs,
     freeze,
+    spent_before,
 )
 from claimbench.meter import Price, StopRun, spent_in
 
@@ -70,7 +71,8 @@ def test_the_pilot_and_the_frontier_look_count_all_money_spent_before() -> None:
     pilot = Plan.load(ROOT / "comparison/pilot.json")
     frontier = Plan.load(ROOT / "comparison/frontier.json")
     own = "results/v2/2026-12-27-pilot"
-    assert pilot.limit_usd == frontier.limit_usd == 3.0
+    assert pilot.limit_usd == 3.0
+    assert 1.69 < frontier.limit_usd - spent_before(frontier) <= 1.70
     assert set(pilot.earlier_runs) >= spent - {own, own.replace("pilot", "frontier")}
     assert set(frontier.earlier_runs) == {*pilot.earlier_runs, own}
 

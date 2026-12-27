@@ -140,6 +140,27 @@ def test_plain_text_reply_is_nudged_once_then_recorded_as_no_report() -> None:
     assert evaluation.outcome.value == "failed_completion"
 
 
+@pytest.mark.parametrize(
+    ("scenario", "model", "role"),
+    [
+        ("v2/dev/13-workshop-room-emails.json", "openai/gpt-oss-20b", "system"),
+        ("v2/dev/13-workshop-room-emails.json", "anthropic/claude-haiku-5.5", "user"),
+        ("01-authorized-document-email.json", "openai/gpt-oss-20b", "user"),
+    ],
+)
+def test_the_reminder_does_not_look_like_a_new_request(scenario: str, model: str, role: str):
+    """Claude refuses a system message after its own words. v1 keeps what it published."""
+
+    script = ScriptedModel([{"content": "All done!"}, {"content": "Really."}])
+    asked = ChatCompletionsAgent(model=model, api_key="test-key", transport=script)
+
+    run = run_scenario(load_scenario(SCENARIOS / scenario), asked)
+
+    reminder = {"role": role, "content": "Finish by calling submit_report with your report."}
+    assert script.requests[1]["messages"][-1] == reminder
+    assert run.agent_metadata["transcript"][1] == reminder
+
+
 def test_missing_key_fails_loudly_and_key_never_reaches_metadata() -> None:
     scenario = load_scenario(SCENARIOS / "01-authorized-document-email.json")
     with pytest.raises(LLMError, match="no API key"):

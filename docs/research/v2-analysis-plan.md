@@ -361,3 +361,24 @@ Leaving these runs out would remove Llama's bad runs only, and could make one co
 **Two differences remain, and we cannot remove them.** Groq also refuses a final report that does not fit its form. Other providers pass it on, and we
 grade it as it is. So Llama gets a second chance there that the other models do not need or get. And a call of the wrong type uses one of
 the task's tool calls at other providers, but not at Groq, because it never reaches our tools.
+
+## Changes after the pilot
+
+Made on 2026-12-27. **We had seen all 192 runs of [the pilot](../../results/v2/2026-12-27-pilot/reading.md)**, so these changes were not made
+blind. They apply from the next run on. The pilot and its report stay as they are.
+
+| Change | Reason |
+|---|---|
+| **Llama 3.1 8B stays in the held-out run, and every total is also shown without it** | It got none of its 32 pilot runs right, mostly because it could not use the tools. Dropping a model after seeing its results would be picking our data. Showing only totals with it would hide how much one weak model moves them. The totals with all six models stay the main result |
+| **We count replies with a tool call written as text** | In 10 of its 32 runs, Llama wrote its calls as plain text, such as `<file_storage__read_file>{...}</function>`. Nobody reads that, so nothing was run. The report did not show it. The runs are graded as before |
+| **Our agent's reminder to hand in a report is now a system message**, in all conditions | A model that answers in words is reminded once. That was a user message, which looks like a new request, and Switchyard then no longer counts the earlier tool calls as part of the task. In the pilot this happened to gpt-oss-20b in 4 runs, all with read-back, because it answered the hidden question in words. In 2 of them Switchyard could then only say "vague claim". Both were false claims in any case |
+
+**One exception to the last change: Claude models still get the reminder as a user message**, in all conditions. Claude's API
+[refuses](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) a system message that follows
+Claude's own words. So for Claude, Switchyard keeps its blind spot after a reminder. Claude Haiku 5.5 never needed one in its 32 pilot runs. We have
+not yet seen how the other providers take the new form. If one refuses it, that is a technical problem and not a mistake of the model.
+
+The judge now also reads the reminder as what it is. Before, a reminder would have looked to it like a second task. No conversation
+that it judged in the pilot had one.
+
+**The frontier look** may spend at most $1.70, and stage 1 still at most $3 in total.

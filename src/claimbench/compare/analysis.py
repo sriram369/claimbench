@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from itertools import combinations
@@ -32,11 +33,16 @@ CAUSES = {
 
 
 _TOOL_NAMES = {REPORT_TOOL, *map(function_name, TOOL_SPECS)}
+# <name>, <function=name> or "name": "name". Only naming a tool in a sentence does not count.
+_CALL_IN_WORDS = re.compile(
+    r'<(?:function=)?(?:{0})>|"name"\s*:\s*"(?:{0})"'.format("|".join(sorted(_TOOL_NAMES)))
+)
 TECHNICAL = {
     "replies": "Replies",
     "cut_off": "Reached the length limit",
     "broken_names": "Replies with a broken tool name",
     "unreadable": "Tool calls that could not be read",
+    "in_words": "Replies with a tool call written as text",
     "refused": "Refused by the provider (error 400)",
     "busy": "Provider was busy, asked again",
     "failed": "Other failed calls",
@@ -80,6 +86,8 @@ def _technical(plan: Json, runs: Rows, calls: Rows) -> Json:
             row["replies"] += 1
             row["broken_names"] += any(n not in _TOOL_NAMES for n, _ in tool_calls(call["reply"]))
             row["cut_off"] += cut_off(call, plan["max_tokens"])
+            words = call["reply"]["choices"][0]["message"].get("content") or ""
+            row["in_words"] += bool(_CALL_IN_WORDS.search(str(words)))
             calls_made = tool_calls(call["reply"])
             row["unreadable"] += sum(not readable_arguments(text) for _, text in calls_made)
         elif refused_call(LLMError(call["error"], call["status"])):
@@ -473,6 +481,8 @@ def _technical_text(part: Json) -> list[str]:
         "agent was told, and the run went on and is graded. Most providers pass such a call on. "
         "Groq refuses it with error 400, also if it can be read but does not fit the tool. All of "
         "these are counted here. "
+        "Some models write a tool call as plain text, in a form that nobody reads. Nothing is run, "
+        "and the agent is not told why. We count these replies too. "
         "Switchyard removes the thinking from an answer that follows a hidden question, because "
         "the provider could refuse it in the next request.",
         "",
