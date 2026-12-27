@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -198,3 +199,20 @@ def test_the_local_address_is_secret_and_reports_errors(tmp_path: Path) -> None:
     assert len(seen) == 2 and "user" not in seen[0]
     assert under_test.calls("a|b")[0]["step"] == 7
     assert under_test.spent_on("a|") == pytest.approx(0.001)
+
+
+def test_a_rush_of_calls_is_not_refused(tmp_path: Path) -> None:
+    together = threading.Barrier(60)
+
+    def post(number: int) -> int:
+        body = json.dumps({**BODY, "user": f"run {number}#0"}).encode()
+        together.wait()
+        request = urllib.request.Request(f"{address}/chat/completions", body, method="POST")
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return int(response.status)
+
+    with (
+        serve(meter(tmp_path, lambda _: reply(), limit=1000.0)) as address,
+        ThreadPoolExecutor(max_workers=60) as pool,
+    ):
+        assert list(pool.map(post, range(60))) == [200] * 60

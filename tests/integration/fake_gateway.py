@@ -94,4 +94,5 @@ if __name__ == "__main__":
     parser.add_argument("--host")
     parser.add_argument("--port", type=int)
     options = parser.parse_args()
+    ThreadingHTTPServer.request_queue_size = 128  # With the usual 5, a small rush is refused.
     ThreadingHTTPServer((options.host, options.port), Handler).serve_forever()

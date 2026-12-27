@@ -329,6 +329,12 @@ def openrouter(
     return call
 
 
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True
+    # How many calls may wait to be picked up. With the usual 5, a small rush is refused.
+    request_queue_size = 128
+
+
 @contextmanager
 def serve(meter: Meter) -> Iterator[str]:
     """A local address that behaves like a model provider. Requests name their run in ``user``."""
@@ -363,8 +369,7 @@ def serve(meter: Meter) -> Iterator[str]:
         def log_message(self, format: str, *args: Any) -> None:
             del format, args
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    server.daemon_threads = True
+    server = _Server(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         yield f"http://127.0.0.1:{server.server_address[1]}{path}"
