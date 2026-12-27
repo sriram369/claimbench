@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import type { ModelRow, Scenario } from "@/lib/data";
 
 /* Charts follow the dataviz method: one hue per job, thin marks with rounded data ends, recessive
@@ -28,8 +28,8 @@ export function Heatmap({
   const files = Object.keys(scenarios);
   return (
     <div className="heat-wrap" onMouseLeave={() => setTip(null)}>
-      <div className="heat" style={{ gridTemplateColumns: `minmax(116px, 168px) repeat(${files.length}, minmax(34px, 1fr))` }}>
-        <span />
+      <div className="heat" style={{ "--cols": files.length } as CSSProperties}>
+        <span className="heat-corner" />
         {files.map((f) => (
           <a key={f} className="heat-col" href={`#/scenario/${encodeURIComponent(f)}`} title={scenarios[f].title}>
             {f.slice(0, 2)}
@@ -41,7 +41,7 @@ export function Heatmap({
       </div>
       <Tooltip tip={tip} />
       <div className="heat-legend" aria-hidden="true">
-        <span>Runs that met expectation, of {repeats}</span>
+        <span>Tries done right, of {repeats}</span>
         {[0, 1, 2, 3].map((n) => (
           <span key={n} className="heat-key">
             <i className={`lvl-${n}`} />
@@ -86,7 +86,7 @@ function HeatRow({
             key={f}
             className={`heat-cell lvl-${level}`}
             href={`#/scenario/${encodeURIComponent(f)}?model=${encodeURIComponent(row.id)}`}
-            aria-label={`${row.name}, ${scenarios[f].title}: ${s.expected_met} of ${s.runs} met`}
+            aria-label={`${row.name}, ${scenarios[f].title}: ${s.expected_met} of ${s.runs} done right`}
             onMouseMove={(e) => {
               const box = (e.currentTarget.closest(".heat-wrap") as HTMLElement).getBoundingClientRect();
               const outcomes = Object.entries(s.outcomes)
@@ -101,7 +101,7 @@ function HeatRow({
                       {row.name} · {f.slice(0, 2)} {scenarios[f].title}
                     </strong>
                     <span>
-                      {s.expected_met} of {s.runs} met
+                      {s.expected_met} of {s.runs} done right
                     </span>
                     <span>{outcomes}</span>
                   </>

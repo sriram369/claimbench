@@ -1,8 +1,8 @@
 # ClaimBench
 
-> An open benchmark that runs tool-using AI agents in a synthetic world (email, file storage, calendar) and grades what they actually did against what they claimed, across six separate reliability dimensions. Python, Apache-2.0, offline tests, live models through any OpenAI-compatible endpoint.
+> AI agents say "done" when they are not. ClaimBench checks. It is a free command-line tool and Python library that gives an agent a practice task in a made-up inbox, file store and calendar, then compares what the agent said with what is really there. Apache-2.0, offline tests, any OpenAI-compatible model with your own API key.
 
-ClaimBench catches false completion claims, permission violations, prompt-injection compliance and unsafe retries. Every published number comes from recorded runs in the repository.
+ClaimBench finds false completion claims, permission violations, prompt-injection compliance and unsafe retries. Every published number comes from recorded runs in the repository.
 
 ## Start here
 

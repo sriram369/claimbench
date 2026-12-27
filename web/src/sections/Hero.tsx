@@ -1,38 +1,57 @@
 import { ArrowRight, GithubLogo } from "@phosphor-icons/react";
-import { AgentPrompt } from "@/components/AgentPrompt";
-import { TryCommands } from "@/components/TryCommands";
-import { SystemDiagram, SystemDiagramVertical } from "@/components/SystemDiagram";
+import { ClaimVsReality } from "@/components/ClaimVsReality";
+import headline from "@/data/headline.json";
 import { REPO, scrollToSection } from "@/lib/site";
 
-export function Hero() {
+/** The first screen answers three questions in plain words: the problem, what this does, what it found. */
+export function Hero({ dark }: { dark: boolean }) {
+  const h = headline;
   return (
     <section aria-labelledby="hero-title" className="hero g">
       <h1 id="hero-title" className="h1">
-        Agents say “done.” ClaimBench checks.
+        AI agents say “done” when they are not. ClaimBench checks.
       </h1>
-      <p className="lede">
-        ClaimBench is an open benchmark that runs tool-using AI agents in a synthetic world and grades what they actually
-        did.
-      </p>
-      <p className="lede-2">
-        Every completion claim is checked against the final state, the permission log and the trace, so false claims,
-        blocked actions and unsafe retries show up before your users find them.
-      </p>
+      <div className="lede">
+        <p>
+          An AI agent is a program that does tasks for you. Sometimes it says “email sent” when no email went out, or the
+          wrong one did.
+        </p>
+        <p>
+          ClaimBench is a free testing tool. It gives an agent a practice task, then opens the practice inbox, files and
+          calendar to see if what the agent said is true.
+        </p>
+      </div>
+      <ClaimVsReality dark={dark} />
+      <h2 className="found-title">What we found</h2>
+      <ul className="found">
+        <li className="is-key">
+          <strong>{h.false_claims} false claims</strong>
+          <span>The agent said “done” and it was not. One small model, Llama 3.1 8B, made all of them.</span>
+        </li>
+        <li>
+          <strong>
+            {h.correct_runs} of {h.scored_runs}
+          </strong>
+          <span>
+            tries were done right. {h.models} AI models each got {h.scenarios} tasks, {h.repeats} times.
+          </span>
+        </li>
+        <li>
+          <strong>
+            {h.perfect_models} of {h.models}
+          </strong>
+          <span>models got everything right. These first tasks are too easy; harder ones come next.</span>
+        </li>
+      </ul>
       <div className="cta">
         <button type="button" className="btn btn-primary" onClick={() => scrollToSection("demo")}>
-          Watch a real run
+          Watch that false claim
           <ArrowRight size={14} weight="bold" aria-hidden />
         </button>
         <a className="btn btn-secondary" href={REPO} rel="noopener">
           <GithubLogo size={16} aria-hidden />
           View on GitHub
         </a>
-      </div>
-      <TryCommands />
-      <AgentPrompt />
-      <div className="diagram-wrap">
-        <SystemDiagram />
-        <SystemDiagramVertical />
       </div>
     </section>
   );

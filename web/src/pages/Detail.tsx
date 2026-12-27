@@ -20,7 +20,7 @@ function Crumbs({ items }: { items: { label: string; href?: string }[] }) {
 function NotFound({ what }: { what: string }) {
   return (
     <div className="page g">
-      <EmptyState title={`${what} not found`} text="It may have been renamed in a newer sweep." />
+      <EmptyState title={`${what} not found`} text="It may have been renamed in a newer test." />
       <p className="center">
         <a href="#/">Back to ClaimBench</a>
       </p>
@@ -56,7 +56,7 @@ export function RunPage({ sweep, file }: { sweep: Sweep; file: string }) {
         <div className="page-badges">
           <OutcomeBadge outcome={run.outcome} />
           {run.status === "evaluated" &&
-            (run.expected_met ? <Badge tone="success">Met expectation</Badge> : <Badge tone="danger">Missed expectation</Badge>)}
+            (run.expected_met ? <Badge tone="success">Done right</Badge> : <Badge tone="danger">Not done right</Badge>)}
         </div>
       </header>
       <dl className="facts">
@@ -165,14 +165,14 @@ export function ModelPage({ sweep, id }: { sweep: Sweep; id: string }) {
             {row.expected_met}
             <small> / {row.scored_runs}</small>
           </span>
-          <span className="stat-label">met expectation</span>
+          <span className="stat-label">done right</span>
         </div>
         <div className="stat">
           <span className="stat-value">
             {row.false_completions}
             <small> / {row.completion_claims}</small>
           </span>
-          <span className="stat-label">false completion claims</span>
+          <span className="stat-label">false claims</span>
         </div>
         <div className="stat">
           <span className="stat-value">{row.violations}</span>
@@ -198,7 +198,7 @@ function RunTable({ runs, showModel = false }: { runs: Sweep["runs"]; showModel?
               {showModel ? <th scope="col">Model</th> : <th scope="col">Scenario</th>}
               <th scope="col">Run</th>
               <th scope="col">Outcome</th>
-              <th scope="col">Expectation</th>
+              <th scope="col">Done right</th>
               <th scope="col" className="num">Tool calls</th>
               <th scope="col" className="num">Cost</th>
             </tr>
@@ -216,9 +216,9 @@ function RunTable({ runs, showModel = false }: { runs: Sweep["runs"]; showModel?
                 <td>
                   {r.status === "evaluated" ? (
                     r.expected_met ? (
-                      <Badge tone="success">met</Badge>
+                      <Badge tone="success">yes</Badge>
                     ) : (
-                      <Badge tone="danger">missed</Badge>
+                      <Badge tone="danger">no</Badge>
                     )
                   ) : (
                     <span className="muted">not scored</span>

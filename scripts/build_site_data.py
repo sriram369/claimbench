@@ -15,11 +15,16 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 from claimbench.report import run_detail, run_file_name, run_row, scenario_card
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE_DATA = ROOT / "web" / "public" / "data"
+# Imported by the site at build time, so the first screen never waits on a fetch for its numbers.
+HEADLINE = ROOT / "web" / "src" / "data" / "headline.json"
+# The recorded false claim the home page and README walk through: (model, scenario number, repeat).
+EXAMPLE = ("meta-llama/llama-3.1-8b-instruct", "01", 1)
 
 
 def build(sweep_dir: Path) -> Path:
@@ -59,6 +64,50 @@ def build(sweep_dir: Path) -> Path:
     )
     index_path.write_text(json.dumps(index, indent=1))
     return out
+
+
+def headline(sweep_dir: Path) -> dict[str, Any]:
+    """The plain numbers and the one worked example on the first screen, from the raw sweep."""
+
+    manifest = json.loads((sweep_dir / "manifest.json").read_text())
+    models = json.loads((sweep_dir / "summary.json").read_text())["models"]
+    records = [json.loads(line) for line in (sweep_dir / "runs.jsonl").read_text().splitlines()]
+    model, number, repeat = EXAMPLE
+    example = next(
+        r
+        for r in records
+        if (r["model"], r["scenario_file"][:2], r["repeat"]) == (model, number, repeat)
+    )
+    scenario = json.loads((ROOT / "scenarios" / example["scenario_file"]).read_text())
+    wanted = next(a for a in scenario["expected_state"] if a["id"] == "assert.sent-body")
+    sent = example["run"]["final_state"]["email"]["messages"][0]
+    return {
+        "sweep": sweep_dir.name,
+        "models": len(models),
+        "scenarios": len(manifest["scenarios"]),
+        "repeats": manifest["repeats"],
+        "scored_runs": sum(m["scored_runs"] for m in models.values()),
+        "correct_runs": sum(m["expected_met"] for m in models.values()),
+        "false_claims": sum(m["false_completions"] for m in models.values()),
+        "false_claim_models": sorted(k for k, m in models.items() if m["false_completions"]),
+        "perfect_models": sum(m["expected_met"] == m["runs"] for m in models.values()),
+        "example": {
+            "model": model,
+            "run": run_file_name(example),
+            "false_claim": example["evaluation"]["false_completion"],
+            "recipient": sent["recipients"][0],
+            "subject": sent["subject"],
+            "report": json.loads(example["run"]["final_agent_report"]),
+            "expected_body": wanted["value"],
+            "sent_body": sent["body"],
+        },
+    }
+
+
+def build_headline(sweep_dir: Path) -> Path:
+    HEADLINE.parent.mkdir(parents=True, exist_ok=True)
+    HEADLINE.write_text(json.dumps(headline(sweep_dir), indent=1) + "\n")
+    return HEADLINE
 
 
 def build_proof(before_dir: Path, after_dir: Path) -> Path:
@@ -159,5 +208,7 @@ if __name__ == "__main__":
     print(build_meta())
     for argument in args:
         print(build(Path(argument)))
+    if args:
+        print(build_headline(Path(args[0])))
     if before is not None:
         print(build_proof(before, Path(args[0])))

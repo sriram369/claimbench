@@ -1,26 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ArrowUpRight } from "@phosphor-icons/react";
 import { Cmd } from "@/components/Cmd";
-import { load } from "@/lib/data";
+import type { Meta } from "@/lib/meta";
 import { code, REPO, tree } from "@/lib/site";
-
-export type Meta = {
-  commit: string;
-  tests: number;
-  scenarios: number;
-  schema_version: string;
-  adrs: { path: string; title: string }[];
-  research: { path: string; title: string; date: string }[];
-  grader_artifacts: number;
-};
-
-export function useMeta() {
-  const [meta, setMeta] = useState<Meta | null>(null);
-  useEffect(() => {
-    load<Meta>("meta.json").then(setMeta).catch(() => setMeta(null));
-  }, []);
-  return meta;
-}
 
 function Ext({ href, children }: { href: string; children: ReactNode }) {
   return (

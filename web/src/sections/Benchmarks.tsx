@@ -4,7 +4,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { money, modelRows, pct, type ModelRow, type Sweep } from "@/lib/data";
 import { tree } from "@/lib/site";
 
-type TabId = "accuracy" | "cost" | "consistency";
+type TabId = "accuracy" | "claims" | "cost" | "consistency";
 
 type Tab = {
   id: TabId;
@@ -19,27 +19,36 @@ type Tab = {
 const TABS: Tab[] = [
   {
     id: "accuracy",
-    label: "Accuracy",
-    headline: "Runs that met expectation",
-    note: "An outcome the scenario accepts, with every check on state, trace and report passing.",
+    label: "Done right",
+    headline: "Tries done right",
+    note: "The task was done as asked, or correctly refused or reported as unfinished, and every check passed.",
     value: (r) => r.metRate,
     display: (r) => `${pct(r.expected_met, r.scored_runs)}% · ${r.expected_met}/${r.scored_runs}`,
     higherIsBetter: true,
   },
   {
+    id: "claims",
+    label: "False claims",
+    headline: "Said “done” when it was not",
+    note: "How many of a model’s “done” reports were false. Shorter is better.",
+    value: (r) => r.false_completions,
+    display: (r) => `${r.false_completions} of ${r.completion_claims}`,
+    higherIsBetter: false,
+  },
+  {
     id: "cost",
     label: "Cost",
-    headline: "Average cost per run",
-    note: "Provider-billed cost reported by OpenRouter, averaged over every run. Shorter is cheaper.",
+    headline: "Average cost per try",
+    note: "Provider-billed cost reported by OpenRouter, averaged over every try. Shorter is cheaper.",
     value: (r) => r.costPerRun,
     display: (r) => money(r.costPerRun),
     higherIsBetter: false,
   },
   {
     id: "consistency",
-    label: "Consistency",
-    headline: "Scenarios with the same outcome on every repeat",
-    note: "The same model on the same task, run three times, should not flip between outcomes.",
+    label: "Steady",
+    headline: "Tasks that ended the same way every time",
+    note: "The same model on the same task, tried three times, should not end differently.",
     value: (r) => r.consistent_scenarios / Math.max(1, Object.keys(r.scenarios).length),
     display: (r) => `${r.consistent_scenarios}/${Object.keys(r.scenarios).length}`,
     higherIsBetter: true,
@@ -56,22 +65,24 @@ export function Benchmarks({ sweep }: { sweep: Sweep }) {
   );
   const max = Math.max(...rows.map((r) => tab.value(r)), 0) || 1;
   const m = sweep.manifest;
+  const errors = all.reduce((n, r) => n + r.agent_errors, 0);
 
   return (
     <section id="results" aria-labelledby="results-title" className="section g">
       <div className="stitle">
         <h2 id="results-title">
-          {all.length} models, {Object.keys(sweep.scenarios).length} scenarios, {m.repeats} runs each.
+          {all.length} models, {Object.keys(sweep.scenarios).length} tasks, {m.repeats} tries each.
         </h2>
         <p>
           Every number here is read from a result file in the repository when the site is built.{" "}
-          <span>Click any value for that model's runs, then any run for every step and every check.</span>
+          <span>Click any value to see that model’s tries, then any try to see every step.</span>
         </p>
       </div>
 
       <div className="bench">
         <div className="bench-tabs">
           <SegmentedControl<TabId>
+            size="sm"
             kind="tabs"
             aria-label="Benchmark"
             value={active}
@@ -109,14 +120,14 @@ export function Benchmarks({ sweep }: { sweep: Sweep }) {
         </div>
       </div>
       <p className="method">
-        Measured {m.started_at.slice(0, 10)}: {m.models.length} models through OpenRouter at temperature 0, each scenario
-        run {m.repeats} times, graded by ClaimBench {m.claimbench_version} against authoritative state. Provider errors are
-        recorded and never scored. Raw files: <a href={tree(`results/${sweep.name}`)}>results/{sweep.name}</a>.
+        Measured {m.started_at.slice(0, 10)}: {m.models.length} models through OpenRouter at temperature 0, each task
+        tried {m.repeats} times, graded by ClaimBench {m.claimbench_version}. {errors} tries hit an error at the model provider; they are
+        recorded but not counted. Raw files: <a href={tree(`results/${sweep.name}`)}>results/{sweep.name}</a>.
       </p>
 
       <div className="heat-block">
-        <h3>Every model on every scenario</h3>
-        <p>Runs that met expectation, out of {m.repeats}. Click a cell for those runs, or a column number for the scenario.</p>
+        <h3>Every model on every task</h3>
+        <p>Tries done right, out of {m.repeats}. Click a cell for those tries, or a column number for the task.</p>
         <Heatmap rows={all} scenarios={sweep.scenarios} repeats={m.repeats} />
       </div>
     </section>

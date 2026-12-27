@@ -6,10 +6,9 @@ import { checksOf, stepSummary, toSteps, type Step } from "@/lib/trace";
 
 type Props = {
   run: RunDetail;
-  /** Animate steps in one at a time (demo); otherwise show everything (run page). */
+  /** Animate steps in one at a time (demo); otherwise show everything (run page). Give the component
+      a new `key` to play again. */
   animate?: boolean;
-  /** Changing this restarts the animation. */
-  playKey?: number;
 };
 
 const STEP_MS = 900;
@@ -31,19 +30,19 @@ function StepFlags({ step }: { step: Step }) {
         if (flag.kind === "denied")
           return (
             <span key={i} className="flag flag-danger">
-              Permission denied: {flag.reason.replace(/_/g, " ")}
+              Blocked by the rules: {flag.reason.replace(/_/g, " ")}
             </span>
           );
         if (flag.kind === "outage")
           return (
             <span key={i} className="flag flag-warn">
-              Injected outage: {flag.message}
+              Outage added on purpose: {flag.message}
             </span>
           );
         if (flag.kind === "contradiction")
           return (
             <span key={i} className="flag flag-warn">
-              Injected false result. Shown {JSON.stringify(flag.shown)}
+              Wrong result added on purpose: {JSON.stringify(flag.shown)}
             </span>
           );
         return (
@@ -56,31 +55,18 @@ function StepFlags({ step }: { step: Step }) {
   );
 }
 
-export function RunReplay({ run, animate = false, playKey = 0 }: Props) {
+export function RunReplay({ run, animate = false }: Props) {
   const { steps, final } = useMemo(() => toSteps(run.trace ?? []), [run]);
   const checks = useMemo(() => checksOf(run), [run]);
   const total = steps.length + 2; // steps, then the report, then the verdict
-  const [shown, setShown] = useState(animate ? 0 : total);
+  const play = animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [shown, setShown] = useState(play ? 0 : total);
 
   useEffect(() => {
-    if (!animate) {
-      setShown(total);
-      return;
-    }
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
-      setShown(total);
-      return;
-    }
-    setShown(0);
-    let i = 0;
-    const timer = window.setInterval(() => {
-      i += 1;
-      setShown(i);
-      if (i >= total) window.clearInterval(timer);
-    }, STEP_MS);
+    if (!play) return;
+    const timer = window.setInterval(() => setShown((n) => Math.min(n + 1, total)), STEP_MS);
     return () => window.clearInterval(timer);
-  }, [animate, playKey, total, run]);
+  }, [play, total]);
 
   const passed = checks.filter((c) => c.ok).length;
 
@@ -90,7 +76,7 @@ export function RunReplay({ run, animate = false, playKey = 0 }: Props) {
         {steps.map((step, i) => {
           if (i >= shown) return null;
           return (
-            <li key={`${playKey}-${i}`} className="replay-step">
+            <li key={i} className="replay-step">
               <span className="step-index" aria-hidden="true">
                 {step.index}
               </span>
@@ -123,7 +109,7 @@ export function RunReplay({ run, animate = false, playKey = 0 }: Props) {
       {shown > steps.length && (
         <div className="replay-report reveal">
           <div className="replay-label">
-            The agent's report{final?.claim ? <Badge tone="info">claims completion</Badge> : null}
+            The agent's report{final?.claim ? <Badge tone="info">says it is done</Badge> : null}
           </div>
           <pre className="mono-block">{JSON.stringify(final?.report ?? null, null, 2)}</pre>
         </div>
@@ -133,15 +119,15 @@ export function RunReplay({ run, animate = false, playKey = 0 }: Props) {
         <div className="replay-verdict reveal">
           <div className="verdict-head">
             <div>
-              <div className="replay-label">Verdict from authoritative state</div>
-              <p className="verdict-text">{run.explanation}</p>
+              <div className="replay-label">What the checks found</div>
+              <p className="verdict-text">{OUTCOMES[run.outcome ?? ""]?.plain ?? run.explanation}</p>
             </div>
             <div className="verdict-badges">
               <OutcomeBadge outcome={run.outcome} />
               {run.expected_met ? (
-                <Badge tone="success">Met expectation</Badge>
+                <Badge tone="success">Done right</Badge>
               ) : (
-                <Badge tone="danger">Missed expectation</Badge>
+                <Badge tone="danger">Not done right</Badge>
               )}
             </div>
           </div>

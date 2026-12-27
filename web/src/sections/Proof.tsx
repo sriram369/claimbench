@@ -19,13 +19,7 @@ type ProofData = { before: string; after: string; models: ProofRow[] };
 const sum = (rows: ProofRow[], key: keyof ProofRow) => rows.reduce((n, r) => n + Number(r[key]), 0);
 const rate = (n: number, d: number) => `${Math.round((100 * n) / Math.max(1, d))}%`;
 
-function Delta({ before, after }: { before: number; after: number }) {
-  const d = after - before;
-  if (d === 0) return <span className="muted">0</span>;
-  return <span className={d > 0 ? "up" : "down"}>{d > 0 ? `+${d}` : d}</span>;
-}
-
-export function Proof() {
+export function Proof({ artifacts }: { artifacts: number | null }) {
   const [data, setData] = useState<ProofData | null>(null);
   useEffect(() => {
     load<ProofData>("proof.json").then(setData).catch(() => setData(null));
@@ -40,22 +34,22 @@ export function Proof() {
   return (
     <section id="proof" aria-labelledby="proof-title" className="section g">
       <div className="stitle">
-        <h2 id="proof-title">Before and after auditing our own grader.</h2>
-        <p>No testimonials. These are ClaimBench's own numbers from two full sweeps of the same models and scenarios.</p>
+        <h2 id="proof-title">We checked our own checker first.</h2>
+        <p>The first full test had mistakes in the grading. We read every miss, fixed the mistakes and ran everything again.</p>
       </div>
 
       <dl className="tiles">
         <div className="tile">
-          <dt>Completion claims graded false</dt>
+          <dt>Claims marked false</dt>
           <dd className="accent">
             {beforeFalse}
             <span className="arrow">→</span>
             {afterFalse}
           </dd>
-          <dd className="sub">first pass → published</dd>
+          <dd className="sub">first test → published</dd>
         </div>
         <div className="tile">
-          <dt>Runs that met expectation</dt>
+          <dt>Tries done right</dt>
           <dd>
             {rate(sum(rows, "before_met"), sum(rows, "before_scored"))}
             <span className="arrow">→</span>
@@ -73,46 +67,27 @@ export function Proof() {
       </dl>
 
       <div className="story">
-        <h3>The grader that called right answers false</h3>
-        <p>
-          Reading every miss in the first full sweep showed that many failures were the grader's fault: answer leaks in
-          hints, exact-match checks on free text, and a rule that called an incomplete report a false claim. We fixed them,
-          set that sweep aside and re-ran everything from scratch.
-        </p>
-        <div className="table-scroll">
-          <table className="ptable">
-            <thead>
-              <tr>
-                <th scope="col">Model</th>
-                <th scope="col">Met, first pass</th>
-                <th scope="col">Met, published</th>
-                <th scope="col">Change</th>
-                <th scope="col">False claims</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.model}>
-                  <td>{r.model}</td>
-                  <td>
-                    {r.before_met}/{r.before_scored}
-                  </td>
-                  <td>
-                    {r.after_met}/{r.after_scored}
-                  </td>
-                  <td>
-                    <Delta before={r.before_met} after={r.after_met} />
-                  </td>
-                  <td>
-                    {r.before_false} → {r.after_false}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <h3>One of the {artifacts ?? "…"} mistakes we fixed</h3>
+        <dl className="artifact">
+          <div className="artifact-row">
+            <dt>Agent</dt>
+            <dd>
+              Reported the meeting time as <code>09:00 UTC on 2031-03-12</code>, which was right.
+            </dd>
+          </div>
+          <div className="artifact-row">
+            <dt>Grader</dt>
+            <dd>
+              Marked it wrong, because it wanted exactly <code>09:00 UTC</code> and never told the agent so.
+            </dd>
+          </div>
+          <div className="artifact-row">
+            <dt>Fix</dt>
+            <dd>The task now states the format. We ran every test again instead of changing old scores.</dd>
+          </div>
+        </dl>
         <p className="method">
-          The sweeps are separate runs, so part of any change is ordinary model variance;{" "}
+          The two tests are separate, and models vary from one try to the next, so part of the change is chance;{" "}
           {lower === 0 ? "no model scored lower" : lower === 1 ? "one model scored lower" : `${lower} models scored lower`}.
         </p>
         <p className="links">
@@ -120,7 +95,7 @@ export function Proof() {
             Every fix, in the grader audit <ArrowUpRight size={12} aria-hidden />
           </a>
           <a className="ext" href={tree(`results/${data.before}`)} rel="noopener">
-            The first pass, unedited <ArrowUpRight size={12} aria-hidden />
+            The first test, unedited <ArrowUpRight size={12} aria-hidden />
           </a>
         </p>
       </div>

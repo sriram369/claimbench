@@ -2,14 +2,15 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, GithubLogo, Moon, SealCheck, Sun } from "@phosphor-icons/react";
 import { ModelPage, RunPage, ScenarioPage } from "@/pages/Detail";
 import { Benchmarks } from "@/sections/Benchmarks";
-import { Close, Writing } from "@/sections/Closing";
+import { Writing } from "@/sections/Writing";
 import { Demo } from "@/sections/Demo";
-import { Engineering, useMeta } from "@/sections/Engineering";
-import { Features } from "@/sections/Features";
+import { Engineering } from "@/sections/Engineering";
 import { Hero } from "@/sections/Hero";
-import { ModelStrip } from "@/sections/ModelStrip";
+import { HowItWorks } from "@/sections/HowItWorks";
 import { Proof } from "@/sections/Proof";
+import { TryIt } from "@/sections/TryIt";
 import { loadSweep, type Sweep } from "@/lib/data";
+import { useMeta } from "@/lib/meta";
 import { useRoute } from "@/lib/router";
 import { REPO, SWITCHYARD, code, scrollToSection } from "@/lib/site";
 
@@ -37,8 +38,10 @@ function useTheme() {
 }
 
 const NAV = [
-  { id: "demo", label: "Demo" },
-  { id: "results", label: "Benchmarks" },
+  { id: "how", label: "How it works" },
+  { id: "demo", label: "Watch a run" },
+  { id: "results", label: "Results" },
+  { id: "try", label: "Try it" },
   { id: "engineering", label: "Engineering" },
 ];
 
@@ -88,7 +91,6 @@ function Footer({ sweep }: { sweep: Sweep | null }) {
         { href: code("LICENSE"), label: "Apache-2.0 license" },
       ],
     },
-    { title: "Related", links: [{ href: SWITCHYARD, label: "Switchyard" }] },
   ];
   return (
     <footer className="footer g">
@@ -96,8 +98,8 @@ function Footer({ sweep }: { sweep: Sweep | null }) {
         <div className="footer-about">
           <Wordmark />
           <p>
-            An open benchmark that grades tool-using agents against authoritative state.
-            {sweep ? ` Sweep ${sweep.name}, ClaimBench ${sweep.manifest.claimbench_version}.` : ""}
+            A free tool that checks whether AI agents really did what they say they did.
+            {sweep ? ` Results from ${sweep.name}, version ${sweep.manifest.claimbench_version}.` : ""}
           </p>
         </div>
         {cols.map((col) => (
@@ -115,8 +117,19 @@ function Footer({ sweep }: { sweep: Sweep | null }) {
             </ul>
           </div>
         ))}
+        <div className="footer-sibling">
+          <h2>Sibling project</h2>
+          <ul>
+            <li>
+              <a href={SWITCHYARD} rel="noopener">
+                Switchyard
+                <ArrowUpRight size={12} aria-hidden />
+              </a>
+            </li>
+          </ul>
+          <p>Sits between an app and its AI models, and switches to another model when one fails.</p>
+        </div>
       </div>
-      <p className="footer-note">Switchyard, an OpenAI-compatible LLM gateway, is a sibling project by the same author.</p>
     </footer>
   );
 }
@@ -135,7 +148,7 @@ export default function App() {
   // Deep links such as "#/results" land on that section of the home page.
   useEffect(() => {
     const section = route.parts.length === 1 ? route.parts[0] : null;
-    const known = ["features", "demo", "results", "proof", "engineering", "writing"];
+    const known = ["how", "demo", "results", "proof", "try", "engineering", "writing"];
     if (sweep && section && known.includes(section)) {
       window.setTimeout(() => document.getElementById(section)?.scrollIntoView({ block: "start" }), 60);
     }
@@ -157,17 +170,16 @@ export default function App() {
         {detail && page === "model" && <ModelPage sweep={sweep} id={route.parts.slice(1).join("/")} />}
         {!detail && (
           <>
-            <Hero />
+            <Hero dark={theme === "dark"} />
+            <HowItWorks />
             {sweep ? (
               <>
-                <ModelStrip sweep={sweep} />
-                <Features sweep={sweep} dark={theme === "dark"} artifacts={meta?.grader_artifacts ?? null} />
                 <Demo sweep={sweep} />
                 <Benchmarks sweep={sweep} />
-                <Proof />
+                <Proof artifacts={meta?.grader_artifacts ?? null} />
+                <TryIt />
                 <Engineering meta={meta} sweep={sweep.name} />
                 <Writing meta={meta} />
-                <Close />
               </>
             ) : (
               !failed && <p className="page g muted">Loading results…</p>

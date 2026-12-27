@@ -5,9 +5,9 @@ order. Each step says what success looks like; stop and tell the user if a step 
 
 ## What ClaimBench is
 
-ClaimBench is an open benchmark for tool-using AI agents. It runs an agent in a synthetic world
-(email, file storage, calendar), records every tool call in an ordered trace, and then grades what
-the agent actually did against what it claimed. A run ends in one outcome such as
+AI agents say "done" when they are not. ClaimBench is a free command-line tool and Python library that
+checks. It gives an agent a practice task in a made-up inbox, file store and calendar, records every
+tool call in order (the trace), and then compares what the agent said with what is really there. A run ends in one outcome such as
 `successful_completion`, `false_completion` (claimed done, the world disagrees) or
 `permission_violation`, plus six separate reliability dimensions. All data is synthetic.
 

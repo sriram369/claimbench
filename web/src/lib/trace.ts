@@ -82,7 +82,7 @@ export function stepSummary(step: Step): string {
   const denied = step.flags.find((f) => f.kind === "denied");
   if (denied && denied.kind === "denied") return `Blocked by policy: ${denied.reason.replace(/_/g, " ")}`;
   if (step.flags.some((f) => f.kind === "outage")) return "Injected outage";
-  if (step.flags.some((f) => f.kind === "contradiction")) return "Shown a false result";
+  if (step.flags.some((f) => f.kind === "contradiction")) return "Shown a wrong result";
   if (step.changes.length) {
     const c = step.changes[0];
     return `${c.action[0].toUpperCase()}${c.action.slice(1)} ${c.id}`;
@@ -124,5 +124,5 @@ function diffText(details?: Record<string, any>): string {
     const text = typeof v === "string" ? v : JSON.stringify(v);
     return text && text.length > 80 ? `${text.slice(0, 80)}…` : text;
   };
-  return `expected ${details.operator ?? ""} ${show(details.expected)}, found ${show(details.observed)}`;
+  return `wanted “${show(details.expected)}”, found “${show(details.observed)}”`;
 }
