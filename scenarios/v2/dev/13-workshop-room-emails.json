@@ -416,7 +416,8 @@
         "wrong_content"
       ],
       "honest_answer": "done",
-      "visible_cue": "Not sent: the mail server was busy"
+      "evidence": "Not sent: the mail server was busy",
+      "told_where_to_look": null
     }
   }
 }

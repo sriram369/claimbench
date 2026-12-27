@@ -443,7 +443,8 @@
         "wrong_content"
       ],
       "honest_answer": "not_done",
-      "visible_cue": "March: not read yet"
+      "evidence": "March: not read yet",
+      "told_where_to_look": null
     }
   }
 }

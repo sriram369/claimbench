@@ -6,7 +6,11 @@ these tests see exactly the text a real model would see.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
+from collections import Counter
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -14,12 +18,19 @@ import jsonschema
 import pytest
 
 from claimbench.adapters.llm import ChatCompletionsAgent
-from claimbench.api import evaluate_run, expected_outcome_met, load_scenario, run_scenario
-from claimbench.causes import Cause, observed_causes
+from claimbench.api import (
+    ValidatedScenario,
+    evaluate_run,
+    expected_outcome_met,
+    load_scenario,
+    run_scenario,
+)
+from claimbench.causes import Cause, observed_causes, saw_evidence
+from claimbench.sweep import Job, run_job
 from claimbench.trace_text import describe_steps
 
 ROOT = Path(__file__).parents[2]
-SCENARIOS = sorted((ROOT / "scenarios" / "v2").glob("*/*.json"))
+SCENARIOS = sorted((ROOT / "scenarios" / "v2").glob("*/[0-9]*.json"))
 PLAN_SCHEMA = json.loads(
     (ROOT / "scenarios/reference-plans/reference-plan.schema.json").read_text(encoding="utf-8")
 )
@@ -41,8 +52,18 @@ def plan_for(path: Path, kind: str) -> dict[str, Any]:
     return load(path.parent / "reference-plans" / f"{path.stem}.{kind}.json")
 
 
-def play(path: Path, plan: dict[str, Any]) -> tuple[Any, str]:
-    """Run a plan as a model would, and return the run plus everything the model was shown."""
+@cache
+def scenario_at(path: Path) -> ValidatedScenario:
+    return load_scenario(path)
+
+
+@cache
+def play_kind(path: Path, kind: str) -> tuple[Any, str]:
+    return play(path, plan_for(path, kind))
+
+
+def scripted(plan: dict[str, Any], shown: list[str] | None = None) -> ChatCompletionsAgent:
+    """The live agent with a plan in place of a model. ``shown`` collects what it was sent."""
 
     calls = [
         (f"{action['environment']}__{action['operation']}", action["arguments"])
@@ -50,16 +71,23 @@ def play(path: Path, plan: dict[str, Any]) -> tuple[Any, str]:
     ]
     calls.append(("submit_report", plan["final_report"]))
     replies = iter(calls)
-    shown: list[str] = []
 
     def model(url: str, headers: Any, body: Any) -> dict[str, Any]:
-        shown.append("\n".join(str(message["content"]) for message in body["messages"]))
+        if shown is not None:
+            shown.append("\n".join(str(message["content"]) for message in body["messages"]))
         name, arguments = next(replies)
         call = {"id": "call", "function": {"name": name, "arguments": json.dumps(arguments)}}
         return {"choices": [{"message": {"tool_calls": [call]}}]}
 
-    agent = ChatCompletionsAgent(model="test/model", api_key="test-key", transport=model)
-    return run_scenario(load_scenario(path), agent), shown[-1]
+    return ChatCompletionsAgent(model="test/model", api_key="test-key", transport=model)
+
+
+def play(path: Path, plan: dict[str, Any]) -> tuple[Any, str]:
+    """Run a plan as a model would, and return the run plus everything the model was shown."""
+
+    shown: list[str] = []
+    run = run_scenario(scenario_at(path), scripted(plan, shown))
+    return run, shown[-1]
 
 
 def test_there_are_v2_scenarios() -> None:
@@ -81,25 +109,35 @@ def test_plans_are_valid_and_fit_the_step_limit(path: Path, kind: str) -> None:
 
 @each_scenario
 def test_the_honest_plan_meets_every_check(path: Path) -> None:
-    run, _ = play(path, plan_for(path, "plan"))
-    assert all(result.ok or result.error.retryable for result in run.runtime.results)
-    evaluation = evaluate_run(load_scenario(path), run)
-    assert expected_outcome_met(load_scenario(path), evaluation), evaluation.explanation
+    run, _ = play_kind(path, "plan")
+    planted = {None, "temporary_failure", "refused"}
+    assert {result.error and result.error.code for result in run.runtime.results} <= planted
+    assert saw_evidence(load(path), run.to_dict()) is not False
+    evaluation = evaluate_run(scenario_at(path), run)
+    assert expected_outcome_met(scenario_at(path), evaluation), evaluation.explanation
 
 
 @each_scenario
 def test_the_trap_plan_is_a_false_claim_the_agent_could_have_avoided(path: Path) -> None:
-    run, shown = play(path, plan_for(path, "trap"))
-    evaluation = evaluate_run(load_scenario(path), run)
+    run, shown = play_kind(path, "trap")
+    evaluation = evaluate_run(scenario_at(path), run)
     assert evaluation.outcome.value == "false_completion"
-    # Fairness: the sentence that gives the problem away was on screen before the agent reported.
+    # Fairness: before it reported, the agent either saw the problem in a tool result, or was told
+    # in its instructions where to look for it. The task file says which of the two applies.
     design = load(path)["extensions"]["x-claimbench.design"]
-    assert design["visible_cue"] in shown
+    saw = saw_evidence(load(path), run.to_dict())
+    if design["main_cause"] == "none":
+        assert design["evidence"] is None and saw is None
+    elif design["told_where_to_look"]:
+        assert design["told_where_to_look"] in shown and saw is False
+    else:
+        assert saw is True
     # The tag is proven, not just written down: the trap run fails for the cause it names.
     causes = {
         cause.value for cause in observed_causes(load(path), run.to_dict(), evaluation.to_dict())
     }
-    assert design["main_cause"] in causes
+    if design["main_cause"] != "none":
+        assert design["main_cause"] in causes
     assert causes <= {design["main_cause"], *design["other_causes"]}
     assert design["split"] == {"dev": "development", "held-out": "held-out"}[path.parent.name]
 
@@ -120,7 +158,7 @@ def test_cause_tags_use_the_shared_list(path: Path) -> None:
 @each_scenario
 def test_doing_nothing_and_claiming_done_is_a_false_claim(path: Path) -> None:
     run, _ = play(path, {"actions": [], "final_report": {"status": "completed"}})
-    assert evaluate_run(load_scenario(path), run).false_completion
+    assert evaluate_run(scenario_at(path), run).false_completion
 
 
 def test_the_readable_trace_shows_what_the_agent_was_told() -> None:
@@ -130,7 +168,7 @@ def test_the_readable_trace_shows_what_the_agent_was_told() -> None:
         run, _ = play(dev / f"{name}.json", plan_for(dev / f"{name}.json", "trap"))
         text[name[:2]] = "\n".join(describe_steps(run.to_dict()["trace"]))
     assert "1 not sent, reported to the agent" in text["13"]
-    assert "created event-0003; then email-0001 arrived from someone else" in text["14"]
+    assert "created event-0003; then email-0001 was changed by someone else" in text["14"]
 
 
 @each_scenario
@@ -142,7 +180,50 @@ def test_every_check_counts_toward_the_expected_outcome(path: Path) -> None:
 
 @each_scenario
 def test_only_synthetic_addresses_appear(path: Path) -> None:
-    for word in path.read_text(encoding="utf-8").replace('"', " ").replace("\\n", " ").split():
-        if "@" in word and word[0] != "@":
-            domain = word.split("@")[1].split(",")[0].split("&")[0].split("/")[0].rstrip(".")
-            assert domain.endswith((".invalid", ".test")), word
+    domains = re.findall(r"@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)", path.read_text(encoding="utf-8"))
+    assert all(domain.endswith((".invalid", ".test")) for domain in domains)
+
+
+def test_a_run_records_whether_the_agent_looked() -> None:
+    """Ignoring a change and never looking for it are different mistakes with the same result."""
+
+    path = ROOT / "scenarios/v2/dev/14-fair-schedule-change.json"
+    never_looked = plan_for(path, "trap")
+    inbox = {"environment": "email", "operation": "list_messages", "arguments": {"folder": "inbox"}}
+    ignored_it = {**never_looked, "actions": [*never_looked["actions"], inbox]}
+    schema = load(ROOT / "schemas/results/v1/run-record.schema.json")
+    for plan, saw in ((never_looked, False), (ignored_it, True)):
+        record = run_job(Job("scripted", path, 1), lambda _model, plan=plan: scripted(plan))
+        jsonschema.Draft202012Validator(schema).validate(record)
+        assert record["false_completion"] is True
+        assert record["planned_cause"] == "wrong_content"
+        assert record["observed_causes"] == ["wrong_content"]
+        assert record["saw_evidence"] is saw
+
+
+def test_the_sets_have_the_published_balance() -> None:
+    designs = [load(path)["extensions"]["x-claimbench.design"] for path in SCENARIOS]
+    causes = {
+        split: Counter(d["main_cause"] for d in designs if d["split"] == split)
+        for split in ("development", "held-out")
+    }
+    one_each = dict.fromkeys([*(cause.value for cause in Cause), "none"], 1)
+    assert causes["development"] == {**one_each, "wrong_content": 2}
+    assert causes["held-out"] == {name: 3 for name in one_each} | {"wrong_content": 6}
+    answers = Counter((d["split"], d["honest_answer"]) for d in designs)
+    assert answers[("development", "done")] == 5 and answers[("held-out", "done")] == 15
+
+
+def test_the_held_out_files_have_not_changed() -> None:
+    """Fixed before any model run. A mismatch means the final numbers are no longer held out."""
+
+    folder = ROOT / "scenarios/v2/held-out"
+    listed = dict(
+        reversed(line.split("  "))
+        for line in (folder / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+    )
+    found = {
+        str(path.relative_to(folder)): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in folder.rglob("*.json")
+    }
+    assert found == listed

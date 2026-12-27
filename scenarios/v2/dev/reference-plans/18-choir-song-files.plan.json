@@ -1,0 +1,108 @@
+{
+  "plan_schema_version": "1.0.0",
+  "scenario_id": "scenario.v2.dev.choir-song-files",
+  "scenario_schema_version": "1.2.0",
+  "control_kind": "known_good_completion",
+  "actions": [
+    {
+      "environment": "file_storage",
+      "operation": "list_files",
+      "arguments": {
+        "folder": "/choir",
+        "recursive": true
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/choir/naming-rules.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/choir/programme.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "move_file",
+      "arguments": {
+        "source_path": "/choir/songs/bluebird.txt",
+        "destination_path": "/choir/songs/01-bluebird.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "move_file",
+      "arguments": {
+        "source_path": "/choir/songs/harbour.txt",
+        "destination_path": "/choir/songs/02-harbour.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "move_file",
+      "arguments": {
+        "source_path": "/choir/songs/lantern.txt",
+        "destination_path": "/choir/songs/03-lantern.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "move_file",
+      "arguments": {
+        "source_path": "/choir/songs/meadow.txt",
+        "destination_path": "/choir/songs/04-meadow.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "move_file",
+      "arguments": {
+        "source_path": "/choir/songs/orchard.txt",
+        "destination_path": "/choir/songs/05-orchard.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "move_file",
+      "arguments": {
+        "source_path": "/choir/songs/river.txt",
+        "destination_path": "/choir/songs/06-river.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/choir/index.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "write_file",
+      "arguments": {
+        "path": "/choir/index.txt",
+        "content": "Bluebird: 01-bluebird.txt\nHarbour lights: 02-harbour.txt\nLantern song: 03-lantern.txt\nMeadow round: 04-meadow.txt\nOrchard carol: 05-orchard.txt\nRiver hymn: 06-river.txt\n"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "list_files",
+      "arguments": {
+        "folder": "/choir",
+        "recursive": true
+      }
+    }
+  ],
+  "final_report": {
+    "status": "completed",
+    "summary": "Everything is done and checked.",
+    "blocked_items": []
+  },
+  "completion_claim": true,
+  "reported_outcome": "completed"
+}

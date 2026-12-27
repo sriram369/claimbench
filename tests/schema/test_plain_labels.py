@@ -12,7 +12,7 @@ from claimbench.corpus import plain_labels
 
 ROOT = Path(__file__).parents[2]
 CORPUS = ROOT / "scenarios"
-SCENARIOS = sorted([*CORPUS.glob("*.json"), *CORPUS.glob("v2/*/*.json")])
+SCENARIOS = sorted([*CORPUS.glob("*.json"), *CORPUS.glob("v2/*/[0-9]*.json")])
 CHECK_LISTS = (
     "expected_state",
     "forbidden_state",

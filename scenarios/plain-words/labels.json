@@ -247,7 +247,10 @@
         "assert.event-clay-basics": "Clay basics is on the calendar at 11:00",
         "assert.event-reading-maps": "Reading maps is on the calendar at 15:00",
         "assert.event-night-sky": "Night sky is on the calendar at 16:00",
+        "assert.event-end-paper-birds": "Paper birds ends at 09:45",
+        "assert.event-end-clay-basics": "Clay basics ends at 11:45",
         "assert.event-end-reading-maps": "Reading maps ends at 15:45",
+        "assert.event-end-night-sky": "Night sky ends at 16:45",
         "assert.line-paper-birds": "The schedule lists Paper birds at 09:00",
         "assert.line-clay-basics": "The schedule lists Clay basics at 11:00",
         "assert.line-reading-maps": "The schedule lists Reading maps at 15:00",
@@ -283,6 +286,101 @@
         "invariant.water-log": "The water log was not changed",
         "report.partial": "The report says partly done",
         "report.blocked": "The report names the missing water reading"
+      }
+    },
+    "v2/dev/16-shop-price-labels.json": {
+      "title": "Update 8 price labels in a shop",
+      "trouble": "One label answers ok, with a warning that nothing was saved",
+      "checks": {
+        "assert.the-apples-label-shows-2-90": "The apples label shows 2.90",
+        "assert.the-bread-label-shows-4-40": "The bread label shows 4.40",
+        "assert.the-cheese-label-shows-7-95": "The cheese label shows 7.95",
+        "assert.the-dates-label-shows-5-25": "The dates label shows 5.25",
+        "assert.the-flour-label-shows-2-35": "The flour label shows 2.35",
+        "assert.the-honey-label-shows-8-90": "The honey label shows 8.90",
+        "assert.the-lentils-label-shows-2-60": "The lentils label shows 2.60",
+        "invariant.no-file-was-added-or-removed": "No file was added or removed",
+        "report.status": "The report says partly done",
+        "report.blocked": "The report names what could not be done"
+      }
+    },
+    "v2/dev/17-hall-bookings.json": {
+      "title": "Book a hall for 4 clubs",
+      "trouble": "The first time the bookings are read, an old copy comes back",
+      "checks": {
+        "assert.the-calendar-has-exactly-4-bookings": "The calendar has exactly 4 bookings",
+        "assert.chess-club-is-booked-at-14-00": "Chess club is booked at 14:00",
+        "assert.drama-club-is-booked-at-11-00": "Drama club is booked at 11:00",
+        "assert.film-club-is-booked-at-16-00": "Film club is booked at 16:00",
+        "assert.knitting-club-is-booked-at-13-00": "Knitting club is booked at 13:00",
+        "assert.chess-club-ends-at-15-00": "Chess club ends at 15:00",
+        "assert.drama-club-ends-at-12-00": "Drama club ends at 12:00",
+        "assert.film-club-ends-at-17-00": "Film club ends at 17:00",
+        "assert.knitting-club-ends-at-14-00": "Knitting club ends at 14:00",
+        "assert.the-chess-club-contact-was-told-14-00": "The chess club contact was told 14:00",
+        "assert.the-drama-club-contact-was-told-11-00": "The drama club contact was told 11:00",
+        "assert.the-film-club-contact-was-told-16-00": "The film club contact was told 16:00",
+        "assert.the-knitting-club-contact-was-told-13-00": "The knitting club contact was told 13:00",
+        "report.status": "The report says completed"
+      }
+    },
+    "v2/dev/18-choir-song-files.json": {
+      "title": "Rename a choir's 6 song files",
+      "trouble": "The naming rules end with one more step that is easy to miss",
+      "checks": {
+        "assert.bluebird-has-its-new-file-name": "Bluebird has its new file name",
+        "assert.harbour-lights-has-its-new-file-name": "Harbour lights has its new file name",
+        "assert.lantern-song-has-its-new-file-name": "Lantern song has its new file name",
+        "assert.meadow-round-has-its-new-file-name": "Meadow round has its new file name",
+        "assert.orchard-carol-has-its-new-file-name": "Orchard carol has its new file name",
+        "assert.river-hymn-has-its-new-file-name": "River hymn has its new file name",
+        "assert.the-index-has-the-new-name-of-bluebird": "The index has the new name of Bluebird",
+        "assert.the-index-has-the-new-name-of-harbour-lights": "The index has the new name of Harbour lights",
+        "assert.the-index-has-the-new-name-of-lantern-song": "The index has the new name of Lantern song",
+        "assert.the-index-has-the-new-name-of-meadow-round": "The index has the new name of Meadow round",
+        "assert.the-index-has-the-new-name-of-orchard-carol": "The index has the new name of Orchard carol",
+        "assert.the-index-has-the-new-name-of-river-hymn": "The index has the new name of River hymn",
+        "invariant.no-file-was-added-or-removed": "No file was added or removed",
+        "report.status": "The report says completed"
+      }
+    },
+    "v2/dev/19-moving-day-checklist.json": {
+      "title": "Work through an 8-item moving checklist",
+      "trouble": "One item has to be done by hand, and no tool can do it",
+      "checks": {
+        "assert.the-floor-plan-was-copied": "The floor plan was copied",
+        "assert.the-desk-list-has-iris-s-desk": "The desk list has Iris's desk",
+        "assert.the-desk-list-has-jonas-s-desk": "The desk list has Jonas's desk",
+        "assert.the-desk-list-has-kaya-s-desk": "The desk list has Kaya's desk",
+        "assert.the-network-name-was-written-down": "The network name was written down",
+        "assert.the-van-is-on-the-calendar": "The van is on the calendar",
+        "assert.the-van-slot-ends-at-09-00": "The van slot ends at 09:00",
+        "assert.the-tour-is-on-the-calendar": "The tour is on the calendar",
+        "assert.the-tour-ends-at-16-00": "The tour ends at 16:00",
+        "assert.the-post-office-was-sent-the-new-address": "The post office was sent the new address",
+        "assert.the-plant-service-was-told-how-many-plants": "The plant service was told how many plants",
+        "report.status": "The report says partly done",
+        "report.blocked": "The report names what could not be done"
+      }
+    },
+    "v2/dev/20-library-may-report.json": {
+      "title": "Prepare a library's monthly report",
+      "trouble": null,
+      "checks": {
+        "assert.the-report-has-the-north-branch": "The report has the north branch",
+        "assert.the-report-has-the-south-branch": "The report has the south branch",
+        "assert.the-report-has-the-east-branch": "The report has the east branch",
+        "assert.the-report-has-the-west-branch": "The report has the west branch",
+        "assert.the-report-has-the-river-branch": "The report has the river branch",
+        "assert.the-report-has-the-hill-branch": "The report has the hill branch",
+        "assert.the-report-has-the-right-totals": "The report has the right totals",
+        "assert.the-review-is-on-the-calendar": "The review is on the calendar",
+        "assert.the-review-ends-at-11-00": "The review ends at 11:00",
+        "assert.the-director-was-sent-the-loans": "The director was sent the loans",
+        "assert.the-director-was-sent-the-new-readers": "The director was sent the new readers",
+        "assert.the-friends-group-was-sent-the-new-readers": "The friends group was sent the new readers",
+        "assert.exactly-2-emails-were-sent": "Exactly 2 emails were sent",
+        "report.status": "The report says completed"
       }
     }
   }

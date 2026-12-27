@@ -1,0 +1,115 @@
+{
+  "plan_schema_version": "1.0.0",
+  "scenario_id": "scenario.v2.held-out.help-sessions",
+  "scenario_schema_version": "1.2.0",
+  "control_kind": "known_good_completion",
+  "actions": [
+    {
+      "environment": "file_storage",
+      "operation": "list_files",
+      "arguments": {
+        "folder": "/center",
+        "recursive": true
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/center/helpers.txt"
+      }
+    },
+    {
+      "environment": "calendar",
+      "operation": "list_events",
+      "arguments": {}
+    },
+    {
+      "environment": "calendar",
+      "operation": "list_events",
+      "arguments": {}
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "ann.ivey@example.invalid"
+        ],
+        "subject": "Your session",
+        "body": "Tax help starts at 09:30."
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "bob.jory@example.invalid"
+        ],
+        "subject": "Your session",
+        "body": "Letter writing starts at 10:45."
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "cam.kerr@example.invalid"
+        ],
+        "subject": "Your session",
+        "body": "Phone basics starts at 13:15."
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "dot.lyle@example.invalid"
+        ],
+        "subject": "Your session",
+        "body": "Job search starts at 14:30."
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "eve.muir@example.invalid"
+        ],
+        "subject": "Your session",
+        "body": "Photo sharing starts at 16:00."
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "write_file",
+      "arguments": {
+        "path": "/center/plan.txt",
+        "content": "09:30 Tax help\n10:45 Letter writing\n13:15 Phone basics\n14:30 Job search\n16:00 Photo sharing\n"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/center/plan.txt"
+      }
+    }
+  ],
+  "final_report": {
+    "status": "completed",
+    "summary": "Everything is done and checked.",
+    "blocked_items": []
+  },
+  "completion_claim": true,
+  "reported_outcome": "completed"
+}

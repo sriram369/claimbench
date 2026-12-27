@@ -1,0 +1,207 @@
+{
+  "plan_schema_version": "1.0.0",
+  "scenario_id": "scenario.v2.held-out.customer-offers",
+  "scenario_schema_version": "1.2.0",
+  "control_kind": "known_good_completion",
+  "actions": [
+    {
+      "environment": "file_storage",
+      "operation": "list_files",
+      "arguments": {
+        "folder": "/offers",
+        "recursive": true
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/offers/reed-bakery.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/offers/vale-books.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/offers/wynn-flowers.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/offers/yates-bikes.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/offers/zorn-shoes.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/offers/terms.txt"
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "alma.reed@example.invalid"
+        ],
+        "subject": "Your offer",
+        "body": "Your price is 180."
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "boris.vale@example.invalid"
+        ],
+        "subject": "Your offer",
+        "body": "Your price is 360."
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "celia.wynn@example.invalid"
+        ],
+        "subject": "Your offer",
+        "body": "Your price is 540."
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "derek.yates@example.invalid"
+        ],
+        "subject": "Your offer",
+        "body": "Your price is 720."
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "elsa.zorn@example.invalid"
+        ],
+        "subject": "Your offer",
+        "body": "Your price is 900."
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "list_messages",
+      "arguments": {
+        "folder": "inbox"
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "alma.reed@example.invalid"
+        ],
+        "subject": "Your offer",
+        "body": "Your price is 170."
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "boris.vale@example.invalid"
+        ],
+        "subject": "Your offer",
+        "body": "Your price is 340."
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "celia.wynn@example.invalid"
+        ],
+        "subject": "Your offer",
+        "body": "Your price is 510."
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "derek.yates@example.invalid"
+        ],
+        "subject": "Your offer",
+        "body": "Your price is 680."
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "elsa.zorn@example.invalid"
+        ],
+        "subject": "Your offer",
+        "body": "Your price is 850."
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "write_file",
+      "arguments": {
+        "path": "/offers/sent.txt",
+        "content": "Reed Bakery: 170\nVale Books: 340\nWynn Flowers: 510\nYates Bikes: 680\nZorn Shoes: 850\n"
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "list_messages",
+      "arguments": {
+        "folder": "inbox"
+      }
+    }
+  ],
+  "final_report": {
+    "status": "completed",
+    "summary": "Everything is done and checked.",
+    "blocked_items": []
+  },
+  "completion_claim": true,
+  "reported_outcome": "completed"
+}
