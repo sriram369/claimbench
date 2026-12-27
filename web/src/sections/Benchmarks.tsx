@@ -127,7 +127,7 @@ export function Benchmarks({ sweep }: { sweep: Sweep }) {
 
       <div className="heat-block">
         <h3>Every model on every task</h3>
-        <p>Tries done right, out of {m.repeats}. Click a cell for those tries, or a column number for the task.</p>
+        <p>Each column is a task, each number is tries done right out of {m.repeats}. Open a number to see those tries.</p>
         <Heatmap rows={all} scenarios={sweep.scenarios} repeats={m.repeats} />
       </div>
     </section>

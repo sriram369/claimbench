@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).parents[2]
@@ -37,6 +38,17 @@ def test_readme_states_the_same_numbers() -> None:
     assert f"**{h['correct_runs']} of {h['scored_runs']} tries were done right.**" in readme
     assert f"**{h['perfect_models']} of {h['models']} models got everything right,**" in readme
     assert h["example"]["sent_body"] in readme
+    assert f"{h['provider_errors']} hit an error at the model provider" in readme
+    tried = h["models"] * h["scenarios"] * h["repeats"]
+    assert h["scored_runs"] + h["provider_errors"] == tried
+
+
+def test_the_old_live_demo_is_kept_but_never_shipped() -> None:
+    assert (ROOT / "archive/v1-live-demo/run.py").exists()
+    assert "archive/" in (ROOT / ".vercelignore").read_text().splitlines()
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    assert project["tool"]["hatch"]["build"]["targets"]["sdist"]["exclude"] == ["/archive"]
+    assert project["tool"]["pytest"]["ini_options"]["testpaths"] == ["tests"]
 
 
 def test_the_site_never_calls_a_model() -> None:

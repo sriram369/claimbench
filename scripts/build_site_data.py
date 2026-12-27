@@ -17,12 +17,14 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from claimbench.corpus import plain_labels
 from claimbench.report import run_detail, run_file_name, run_row, scenario_card
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE_DATA = ROOT / "web" / "public" / "data"
 # Imported by the site at build time, so the first screen never waits on a fetch for its numbers.
 HEADLINE = ROOT / "web" / "src" / "data" / "headline.json"
+TOOLS = ROOT / "web" / "src" / "data" / "tools.json"
 # The recorded false claim the home page and README walk through: (model, scenario number, repeat).
 EXAMPLE = ("meta-llama/llama-3.1-8b-instruct", "01", 1)
 
@@ -36,8 +38,12 @@ def build(sweep_dir: Path) -> Path:
 
     summary = json.loads((sweep_dir / "summary.json").read_text())
     manifest = json.loads((sweep_dir / "manifest.json").read_text())
+    labels = plain_labels()["scenarios"]
     scenarios = {
-        file_name: scenario_card(json.loads((ROOT / "scenarios" / file_name).read_text()))
+        file_name: {
+            **scenario_card(json.loads((ROOT / "scenarios" / file_name).read_text())),
+            "plain": labels[file_name],
+        }
         for file_name in summary["scenarios"]
     }
 
@@ -86,6 +92,7 @@ def headline(sweep_dir: Path) -> dict[str, Any]:
         "models": len(models),
         "scenarios": len(manifest["scenarios"]),
         "repeats": manifest["repeats"],
+        "provider_errors": sum(m["agent_errors"] for m in models.values()),
         "scored_runs": sum(m["scored_runs"] for m in models.values()),
         "correct_runs": sum(m["expected_met"] for m in models.values()),
         "false_claims": sum(m["false_completions"] for m in models.values()),
@@ -107,6 +114,7 @@ def headline(sweep_dir: Path) -> dict[str, Any]:
 def build_headline(sweep_dir: Path) -> Path:
     HEADLINE.parent.mkdir(parents=True, exist_ok=True)
     HEADLINE.write_text(json.dumps(headline(sweep_dir), indent=1) + "\n")
+    TOOLS.write_text(json.dumps(plain_labels()["tools"], indent=1) + "\n")
     return HEADLINE
 
 

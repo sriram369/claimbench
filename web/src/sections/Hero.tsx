@@ -13,8 +13,8 @@ export function Hero({ dark }: { dark: boolean }) {
       </h1>
       <div className="lede">
         <p>
-          An AI agent is a program that does tasks for you. Sometimes it says “email sent” when no email went out, or the
-          wrong one did.
+          An AI agent is a program that does tasks for you. Sometimes it says the job is finished when it is
+          not.
         </p>
         <p>
           ClaimBench is a free testing tool. It gives an agent a practice task, then opens the practice inbox, files and
@@ -33,7 +33,9 @@ export function Hero({ dark }: { dark: boolean }) {
             {h.correct_runs} of {h.scored_runs}
           </strong>
           <span>
-            tries were done right. {h.models} AI models each got {h.scenarios} tasks, {h.repeats} times.
+            tries were done right. {h.models} AI models each got {h.scenarios} tasks, {h.repeats} times:{" "}
+            {h.models * h.scenarios * h.repeats} tries. {h.provider_errors} hit an error at the model provider and were not
+            counted.
           </span>
         </li>
         <li>

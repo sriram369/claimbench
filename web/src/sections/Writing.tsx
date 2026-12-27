@@ -2,11 +2,24 @@ import { ArrowUpRight } from "@phosphor-icons/react";
 import type { Meta } from "@/lib/meta";
 import { code } from "@/lib/site";
 
-const SUMMARIES: Record<string, string> = {
-  "docs/research/grader-artifacts.md": "Sixteen ways the benchmark itself was wrong before publishing, and how each was fixed.",
-  "docs/research/landscape.md": "How ClaimBench compares with similar benchmarks, and the question it tries to answer.",
-  "docs/research/oracle-audit/hypothesis.md": "Can a benchmark prove that its own grader rejects wrong answers?",
-  "docs/research/oracle-audit/methodology.md": "Testing the grader by planting mistakes and counting how many it catches.",
+/** Titles and one-line summaries a newcomer understands. The files keep their own technical titles. */
+const NOTES: Record<string, { title: string; summary: string }> = {
+  "docs/research/grader-artifacts.md": {
+    title: "The mistakes we found in our own grading",
+    summary: "Sixteen ways the test itself was wrong before we published, and how each was fixed.",
+  },
+  "docs/research/landscape.md": {
+    title: "How ClaimBench compares with similar projects",
+    summary: "What others already measure, and the question left to answer.",
+  },
+  "docs/research/oracle-audit/hypothesis.md": {
+    title: "Can we prove the grader catches wrong answers?",
+    summary: "The idea: plant a mistake in a correct run and see if the grader notices. A plan, not a result.",
+  },
+  "docs/research/oracle-audit/methodology.md": {
+    title: "How we plant mistakes to test the grader",
+    summary: "The kinds of mistakes, how each is planted, and what counts as caught.",
+  },
 };
 
 export function Writing({ meta }: { meta: Meta | null }) {
@@ -16,7 +29,9 @@ export function Writing({ meta }: { meta: Meta | null }) {
     <section id="writing" aria-labelledby="writing-title" className="section g">
       <div className="stitle">
         <h2 id="writing-title">Writing</h2>
-        <p>Research notes and the grader audit, as they are in the repository.</p>
+        <p>
+          For engineers and researchers. <span>Longer notes on how the test was designed and checked.</span>
+        </p>
       </div>
       <ul className="posts">
         {notes.map((note) => (
@@ -24,8 +39,8 @@ export function Writing({ meta }: { meta: Meta | null }) {
             <a href={code(note.path)} rel="noopener">
               <time dateTime={note.date}>{note.date}</time>
               <span>
-                <span className="title">{note.title}</span>
-                {SUMMARIES[note.path] && <span className="summary">{SUMMARIES[note.path]}</span>}
+                <span className="title">{NOTES[note.path]?.title ?? note.title}</span>
+                {NOTES[note.path] && <span className="summary">{NOTES[note.path].summary}</span>}
               </span>
               <ArrowUpRight size={16} aria-hidden />
             </a>

@@ -29,8 +29,8 @@
 
 ## The problem
 
-An AI agent is a program that does tasks for you, like sending an email. Sometimes it says “email
-sent” when no email went out, or the wrong one did.
+An AI agent is a program that does tasks for you, like sending an email. Sometimes it says
+the job is finished when it is not.
 
 This one happened in our test. The task was to email a project brief to Casey:
 
@@ -237,6 +237,27 @@ every fix is listed in the [grader audit](https://github.com/sriram369/claimbenc
 
 ---
 
+## From v1 to v2
+
+**v1** is what was published before this work: release 0.3.0, kept under the git tag `v1`. **v2** is the work happening
+now, planned as release 2.0.0. We kept v1 so you can see what changed and why.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/sriram369/claimbench/main/docs/images/v1-to-v2.png" alt="The v1 first screen showed commands to copy. The v2 first screen shows what the agent said next to what it really sent." width="820" />
+</p>
+
+| What was wrong with v1 | How we know | What v2 does |
+|---|---|---|
+| The tasks were too easy | 4 of 10 models got everything right, and one small model made all 12 false claims | Harder, longer tasks are being built. **There are no v2 results yet** |
+| The page was hard to understand | The first screen showed commands to copy, not a false claim | It starts with a real false claim, and every task and check has a plain name |
+| The live demo ran on the author's key | Each visitor's run was paid for by one person, held down only by daily limits | The site only replays recordings. To test a model, you use your own key |
+
+Every result above is a v1 result. When v2 has its own, both will be shown side by side. The tasks will have
+changed, so the scores will not be directly comparable. The old demo is in
+[`archive/v1-live-demo`](https://github.com/sriram369/claimbench/tree/main/archive/v1-live-demo).
+
+---
+
 ## Engineering
 
 - **Design records:** [foundation](https://github.com/sriram369/claimbench/blob/main/docs/architecture/0001-foundation.md),
@@ -271,8 +292,8 @@ every fix is listed in the [grader audit](https://github.com/sriram369/claimbenc
 ## Project status
 
 The harness, grader, live adapter, sweep runner and results site are complete and tested. The main
-limitation is the corpus: twelve scenarios is small, and four models scored perfectly on it. Next: harder
-and longer scenarios, then a comparison of ways to catch a false claim before a person sees it.
+limitation is the corpus: twelve scenarios is small, and four models scored perfectly on it. Next, for v2 (planned as
+release 2.0.0): harder and longer scenarios, then a comparison of ways to catch a false claim before a person sees it.
 
 ## Development
 

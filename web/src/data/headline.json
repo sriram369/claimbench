@@ -3,6 +3,7 @@
  "models": 10,
  "scenarios": 12,
  "repeats": 3,
+ "provider_errors": 3,
  "scored_runs": 357,
  "correct_runs": 300,
  "false_claims": 12,

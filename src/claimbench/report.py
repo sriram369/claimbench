@@ -1,8 +1,4 @@
-"""Display-ready views of scenarios and sweep records, shared by the site build and the live demo.
-
-Both the static site data (scripts/build_site_data.py) and the live demo endpoint produce runs in
-this exact shape, so the site renders a recorded run and a live run with the same code.
-"""
+"""Display-ready views of scenarios and sweep records, shaped for the site and its data build."""
 
 from __future__ import annotations
 

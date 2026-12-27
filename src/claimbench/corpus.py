@@ -6,7 +6,9 @@ scenarios/ folder. Either way, callers get the same files by name.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+from typing import Any
 
 _PACKAGED = Path(__file__).parent / "data" / "scenarios"
 _CHECKOUT = Path(__file__).resolve().parents[2] / "scenarios"
@@ -31,6 +33,14 @@ def scenario_path(name: str) -> Path:
     if name not in scenario_files():
         raise KeyError(f"not a corpus scenario: {name!r}")
     return corpus_dir() / name
+
+
+def plain_labels() -> dict[str, Any]:
+    """Plain-words names for tasks, checks and tools: the one source every view uses."""
+
+    path = corpus_dir() / "plain-words" / "labels.json"
+    labels: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return labels
 
 
 def resolve(spec: str | Path) -> Path:

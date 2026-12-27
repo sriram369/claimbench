@@ -8,6 +8,7 @@ import { Engineering } from "@/sections/Engineering";
 import { Hero } from "@/sections/Hero";
 import { HowItWorks } from "@/sections/HowItWorks";
 import { Proof } from "@/sections/Proof";
+import { Story } from "@/sections/Story";
 import { TryIt } from "@/sections/TryIt";
 import { loadSweep, type Sweep } from "@/lib/data";
 import { useMeta } from "@/lib/meta";
@@ -148,7 +149,7 @@ export default function App() {
   // Deep links such as "#/results" land on that section of the home page.
   useEffect(() => {
     const section = route.parts.length === 1 ? route.parts[0] : null;
-    const known = ["how", "demo", "results", "proof", "try", "engineering", "writing"];
+    const known = ["how", "demo", "results", "proof", "story", "try", "engineering", "writing"];
     if (sweep && section && known.includes(section)) {
       window.setTimeout(() => document.getElementById(section)?.scrollIntoView({ block: "start" }), 60);
     }
@@ -177,6 +178,7 @@ export default function App() {
                 <Demo sweep={sweep} />
                 <Benchmarks sweep={sweep} />
                 <Proof artifacts={meta?.grader_artifacts ?? null} />
+                <Story />
                 <TryIt />
                 <Engineering meta={meta} sweep={sweep.name} />
                 <Writing meta={meta} />

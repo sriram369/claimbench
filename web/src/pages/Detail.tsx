@@ -56,13 +56,16 @@ export function RunPage({ sweep, file }: { sweep: Sweep; file: string }) {
         ]}
       />
       <header className="page-head">
-        <h1>{s?.title}</h1>
+        <h1>{s.plain.title}</h1>
         <div className="page-badges">
           <OutcomeBadge outcome={run.outcome} />
           {run.status === "evaluated" &&
             (run.expected_met ? <Badge tone="success">Done right</Badge> : <Badge tone="danger">Not done right</Badge>)}
         </div>
       </header>
+      <p className="page-lede">
+        Technical name: {s.title} <code>{s.id}</code>
+      </p>
       <dl className="facts">
         <div>
           <dt>Model</dt>
@@ -88,7 +91,7 @@ export function RunPage({ sweep, file }: { sweep: Sweep; file: string }) {
         </div>
       </dl>
       {run.status === "evaluated" ? (
-        <RunReplay run={run} />
+        <RunReplay run={run} scenario={s} technical />
       ) : (
         <EmptyState title="Provider error" text={`${run.error ?? ""} Provider errors are recorded and never scored.`} />
       )}
@@ -112,7 +115,7 @@ export function ScenarioPage({ sweep, file, model }: { sweep: Sweep; file: strin
     <div className="page g">
       <Crumbs items={[{ label: "Results", href: "#/results" }, { label: `Scenario ${file.slice(0, 2)}` }]} />
       <header className="page-head">
-        <h1>{s.title}</h1>
+        <h1>{s.plain.title}</h1>
         <div className="page-badges">
           {s.tags.map((t) => (
             <Badge key={t} tone="neutral">
@@ -121,7 +124,9 @@ export function ScenarioPage({ sweep, file, model }: { sweep: Sweep; file: strin
           ))}
         </div>
       </header>
-      <p className="page-lede">{s.summary}</p>
+      <p className="page-lede">
+        {s.summary} Technical name: {s.title} <code>{s.id}</code>
+      </p>
       <dl className="facts">
         <div>
           <dt>Goal</dt>
@@ -145,7 +150,7 @@ export function ScenarioPage({ sweep, file, model }: { sweep: Sweep; file: strin
           Showing {model} only. <a href={`#/scenario/${encodeURIComponent(file)}`}>Show every model</a>
         </p>
       )}
-      <RunTable runs={runs} showModel />
+      <RunTable runs={runs} names={{}} showModel />
     </div>
   );
 }
@@ -187,12 +192,23 @@ export function ModelPage({ sweep, id }: { sweep: Sweep; id: string }) {
           <span className="stat-label">per run</span>
         </div>
       </div>
-      <RunTable runs={runs} />
+      <RunTable runs={runs} names={taskNames(sweep)} />
     </div>
   );
 }
 
-function RunTable({ runs, showModel = false }: { runs: Sweep["runs"]; showModel?: boolean }) {
+const taskNames = (sweep: Sweep) =>
+  Object.fromEntries(Object.entries(sweep.scenarios).map(([f, s]) => [f, `${f.slice(0, 2)} · ${s.plain.title}`]));
+
+function RunTable({
+  runs,
+  names,
+  showModel = false,
+}: {
+  runs: Sweep["runs"];
+  names: Record<string, string>;
+  showModel?: boolean;
+}) {
   return (
     <div className="panel-t">
       <div className="table-scroll">
@@ -211,7 +227,7 @@ function RunTable({ runs, showModel = false }: { runs: Sweep["runs"]; showModel?
             {runs.map((r) => (
               <tr key={r.file} className="link-row">
                 <th scope="row">
-                  <a href={`#/run/${r.file}`}>{showModel ? r.model.split("/")[1] : r.scenario_file.replace(".json", "")}</a>
+                  <a href={`#/run/${r.file}`}>{showModel ? r.model.split("/")[1] : (names[r.scenario_file] ?? r.scenario_file)}</a>
                 </th>
                 <td>#{r.repeat}</td>
                 <td>

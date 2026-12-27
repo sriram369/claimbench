@@ -82,7 +82,7 @@ export function Demo({ sweep }: { sweep: Sweep }) {
               <select value={pick.scenario} onChange={(e) => setPick({ ...pick, scenario: e.target.value })}>
                 {files.map((f) => (
                   <option key={f} value={f}>
-                    {f.slice(0, 2)} · {sweep.scenarios[f].title}
+                    {f.slice(0, 2)} · {sweep.scenarios[f].plain.title}
                   </option>
                 ))}
               </select>
@@ -116,7 +116,8 @@ export function Demo({ sweep }: { sweep: Sweep }) {
 
         <div className="demo-brief">
           <Badge tone="neutral">Recorded {sweep.name}, not live</Badge>
-          <h3>{s?.title}</h3>
+          <h3>{s?.plain.title}</h3>
+          <p className="demo-told">What the agent was told</p>
           <p className="demo-goal">{s?.goal}</p>
           {s?.constraints.length ? (
             <ul className="demo-constraints">
@@ -126,10 +127,8 @@ export function Demo({ sweep }: { sweep: Sweep }) {
             </ul>
           ) : null}
           <p className="demo-meta">
-            {s?.injected_failures.length
-              ? `trouble added on purpose: ${s.injected_failures.join(", ").replace(/_/g, " ")}`
-              : "no trouble added"}
-            {" · "}up to {s?.max_steps} tool calls
+            {s?.plain.trouble && <>The catch: {s.plain.trouble}. </>}
+            The agent may use its tools up to {s?.max_steps} times.
           </p>
           <a className="demo-open" href={`#/run/${file}`}>
             Open the full run <ArrowRight size={12} aria-hidden />
@@ -140,7 +139,9 @@ export function Demo({ sweep }: { sweep: Sweep }) {
           {run && run.status !== "evaluated" && (
             <p className="muted">This try hit a provider error, which is recorded and never counted.</p>
           )}
-          {run && run.status === "evaluated" && started && <RunReplay key={`${file}-${playKey}`} run={run} animate />}
+          {run && run.status === "evaluated" && (
+            <RunReplay key={`${file}-${playKey}`} run={run} scenario={s} animate paused={!started} />
+          )}
         </div>
         <p className="demo-note">
           These are recordings from our published test. Nothing runs live on this page. To test a model yourself, install

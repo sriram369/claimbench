@@ -31,7 +31,10 @@ export function Engineering({ meta, sweep }: { meta: Meta | null; sweep: string 
     <section id="engineering" aria-labelledby="engineering-title" className="section g">
       <div className="stitle">
         <h2 id="engineering-title">Built to be checked.</h2>
-        <p>The design, the tests and the results are in the repository, and so is everything this page claims.</p>
+        <p>
+          For engineers.{" "}
+          <span>The design, the tests and the results are in the repository, and so is everything this page claims.</span>
+        </p>
       </div>
       <ol className="numbered">
         <Numbered

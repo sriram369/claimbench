@@ -26,8 +26,9 @@ export default tseslint.config(
     },
   },
   {
-    // Vendored AffectUI components, kept as shipped. They read refs while rendering on purpose,
-    // which the React Compiler rules forbid; this site does not use the compiler.
+    // Vendored AffectUI components, kept as shipped. These rules are switched off here, not fixed:
+    // most of the ESLint errors the site once had were in this folder and are still in the code.
+    // Most are React Compiler rules (reading refs while rendering); this site does not use the compiler.
     files: ['src/components/ui/**'],
     rules: {
       'react-hooks/refs': 'off',

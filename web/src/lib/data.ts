@@ -51,6 +51,8 @@ export type Scenario = {
   acceptable_statuses: string[];
   injected_failures: string[];
   max_steps: number;
+  /** Plain-words names from scenarios/plain-words/labels.json. A check label is true when the check passes. */
+  plain: { title: string; trouble: string | null; checks: Record<string, string> };
 };
 
 export type RunRow = {
