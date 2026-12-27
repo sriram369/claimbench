@@ -31,7 +31,7 @@ from claimbench.compare.runner import (
     freeze,
     run_comparison,
 )
-from claimbench.meter import Price
+from claimbench.meter import Price, dollars
 
 
 def add_parser(subcommands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -88,7 +88,7 @@ def compare(args: argparse.Namespace, outside: Outside | None = None) -> int:
     gateway = Gateway.at_commit(args.switchyard, plan.switchyard, args.out / "gw")
     key = get_key(outside)
     if not args.yes:
-        answer = outside.ask(f"Start, and spend up to ${plan.limit_usd:.2f}? [y/N] ")
+        answer = outside.ask(f"Start, and spend up to {dollars(plan.limit_usd)}? [y/N] ")
         if answer.strip().lower() not in ("y", "yes"):
             say("Nothing was run and nothing was spent.")
             return 0
