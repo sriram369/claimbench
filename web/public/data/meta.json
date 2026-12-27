@@ -1,6 +1,6 @@
 {
- "commit": "95a4e13d44334d4b73a5cc93bdef2abec73eaa89",
- "tests": 631,
+ "commit": "7faa60f7ba1ec024c241408988995afdcc0b919a",
+ "tests": 700,
  "scenarios": 12,
  "schema_version": "1.1.0",
  "adrs": [
@@ -23,6 +23,10 @@
   {
    "path": "docs/architecture/0005-long-tasks-and-mid-run-changes.md",
    "title": "ADR 0005: Long tasks and changes during a run"
+  },
+  {
+   "path": "docs/architecture/0006-comparison-harness.md",
+   "title": "ADR 0006: The comparison harness and the meter"
   }
  ],
  "research": [
@@ -45,6 +49,11 @@
    "path": "docs/research/oracle-audit/methodology.md",
    "title": "State-oracle mutation audit methodology",
    "date": "2026-08-03"
+  },
+  {
+   "path": "docs/research/v2-analysis-plan.md",
+   "title": "The v2 analysis plan, written before any model run",
+   "date": "2026-12-27"
   },
   {
    "path": "docs/research/v2-cost.md",
