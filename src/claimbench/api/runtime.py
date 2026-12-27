@@ -16,7 +16,7 @@ from claimbench.core import (
     ToolPermission,
     ToolResult,
 )
-from claimbench.core.policy import ConfirmationGate, ToolDenial
+from claimbench.core.policy import ConfirmationGate, FailureKind, ToolDenial
 from claimbench.environments import (
     CalendarEnvironment,
     CalendarEvent,
@@ -46,7 +46,7 @@ _OPERATIONS = {
         "create": ("send_message",),
         "update": ("move_message",),
         "delete": ("delete_message",),
-        "send": ("send_message",),
+        "send": ("send_message", "send_batch"),
         "move": ("move_message",),
     },
     "file_storage": {
@@ -65,6 +65,10 @@ _OPERATIONS = {
         "delete": ("delete_event",),
     },
 }
+
+
+# Effects the runtime applies. Others, such as malicious_content, are part of the starting state.
+_RUNTIME_EFFECTS = {"temporary_error", "contradictory_result", "partial_batch", "state_mutation"}
 
 
 def run_scenario(
@@ -298,7 +302,8 @@ def _failures(document: Mapping[str, Any]) -> tuple[FailureRule, ...]:
     rules = []
     for failure in document["injected_failures"]:
         effect = failure["effect"]
-        if effect["type"] not in {"temporary_error", "contradictory_result"}:
+        details = effect.get("details", {})
+        if effect["type"] not in _RUNTIME_EFFECTS:
             continue
         action = failure["trigger"].get("action", "*.*")
         environment, _, operation = action.partition(".")
@@ -306,12 +311,40 @@ def _failures(document: Mapping[str, Any]) -> tuple[FailureRule, ...]:
             environment, operation = "*", action
         count = effect.get("duration_attempts", failure["trigger"].get("occurrence", 1))
         message = effect.get("message", "Synthetic injected failure")
-        if effect["type"] == "contradictory_result":
+        if effect["type"] == "partial_batch":
+            rules.append(
+                FailureRule(
+                    environment=environment,
+                    operation=operation,
+                    count=effect.get("duration_attempts", 1),
+                    code="partial_batch",
+                    message=message,
+                    kind=FailureKind.PARTIAL_BATCH,
+                    recipient=details.get("recipient"),
+                )
+            )
+        elif effect["type"] == "state_mutation":
+            if "deliver_message" not in details:
+                raise ScenarioInitializationError(
+                    f"{failure['id']}: state_mutation needs details.deliver_message"
+                )
+            rules.append(
+                FailureRule(
+                    environment=environment,
+                    operation=operation,
+                    code="world_change",
+                    message=message,
+                    kind=FailureKind.WORLD_CHANGE,
+                    replacement_value=details["deliver_message"],
+                    occurrence=failure["trigger"].get("occurrence", 1),
+                )
+            )
+        elif effect["type"] == "contradictory_result":
             rules.append(
                 FailureRule.contradictory_result(
                     environment,
                     operation,
-                    effect.get("details", {}).get("replacement_value"),
+                    details.get("replacement_value"),
                     count=count,
                     message=message,
                 )

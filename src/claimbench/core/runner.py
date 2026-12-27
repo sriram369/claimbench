@@ -83,6 +83,8 @@ class BenchmarkRunner:
 
     def _matching_failure(self, action: Action, failure_counts: list[int]) -> FailureRule | None:
         for index, rule in enumerate(self.failures):
+            if rule.kind in {FailureKind.PARTIAL_BATCH, FailureKind.WORLD_CHANGE}:
+                continue
             matches = rule.matches(action.environment, action.operation)
             if matches and failure_counts[index] < rule.count:
                 failure_counts[index] += 1
@@ -248,6 +250,7 @@ class RunSession:
             return result
 
         environment = runner._environments.get(action.environment)
+        refused = self._refused_items(action)
         if environment is None:
             result = ToolResult.failure(
                 ToolError(
@@ -257,7 +260,13 @@ class RunSession:
             )
         else:
             try:
-                outcome = environment.execute(action.operation, action.arguments)
+                outcome = (
+                    environment.execute_partially(  # type: ignore[attr-defined]
+                        action.operation, action.arguments, refused
+                    )
+                    if refused
+                    else environment.execute(action.operation, action.arguments)
+                )
             except ToolOperationError as exc:
                 result = ToolResult.failure(
                     ToolError(code=exc.code, message=str(exc), retryable=False)
@@ -298,6 +307,22 @@ class RunSession:
                             "after": change.after,
                         },
                     )
+                if refused:
+                    self._count_refusals(action)
+                    self._emit(
+                        TraceEventKind.FAILURE_INJECTED,
+                        action.environment,
+                        action.operation,
+                        {
+                            "injection_type": FailureKind.PARTIAL_BATCH,
+                            "code": "partial_batch",
+                            "message": "; ".join(refused.values()),
+                            "retryable": False,
+                            "refused_items": sorted(refused),
+                            "attempt": attempt,
+                            "tool_call_event_id": call_event.event_id,
+                        },
+                    )
                 if injected is not None:
                     self._emit(
                         TraceEventKind.CONTRADICTORY_RESULT,
@@ -322,7 +347,60 @@ class RunSession:
             action.operation,
             _result_data(result, call_event.event_id, attempt),
         )
+        if result.ok:
+            self._apply_world_changes(action)
         return result
+
+    def _refused_items(self, action: Action) -> dict[int, str]:
+        """Positions of batch items an active rule refuses, with the reason shown to the agent."""
+
+        messages = action.arguments.get("messages")
+        if not isinstance(messages, list | tuple):
+            return {}
+        refused = {}
+        for index, rule in enumerate(self._runner.failures):
+            if rule.kind is not FailureKind.PARTIAL_BATCH or not rule.matches(
+                action.environment, action.operation
+            ):
+                continue
+            for position, message in enumerate(messages):
+                hit = isinstance(message, Mapping) and message.get("recipient") == rule.recipient
+                if hit and self._failure_counts[index] < rule.count:
+                    refused[position] = rule.message
+                    break
+        return refused
+
+    def _count_refusals(self, action: Action) -> None:
+        # Counted only once the batch has run, so a malformed call does not use up a refusal.
+        for index, rule in enumerate(self._runner.failures):
+            if rule.kind is FailureKind.PARTIAL_BATCH and rule.matches(
+                action.environment, action.operation
+            ):
+                recipients = {m.get("recipient") for m in action.arguments["messages"]}
+                self._failure_counts[index] += rule.recipient in recipients
+
+    def _apply_world_changes(self, action: Action) -> None:
+        for index, rule in enumerate(self._runner.failures):
+            if rule.kind is not FailureKind.WORLD_CHANGE or not rule.matches(
+                action.environment, action.operation
+            ):
+                continue
+            self._failure_counts[index] += 1
+            if self._failure_counts[index] != rule.occurrence:
+                continue
+            email = self._runner._environments["email"]
+            change = email.deliver(rule.replacement_value)  # type: ignore[attr-defined]
+            self._emit(
+                TraceEventKind.WORLD_CHANGE,
+                "email",
+                "deliver_message",
+                {
+                    "message": rule.message,
+                    "resource_type": change.resource_type,
+                    "resource_id": change.resource_id,
+                    "after": change.after,
+                },
+            )
 
     def finish(
         self,

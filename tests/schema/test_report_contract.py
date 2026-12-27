@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-SCENARIOS = sorted((Path(__file__).parents[2] / "scenarios").glob("*.json"))
+CORPUS = Path(__file__).parents[2] / "scenarios"
+SCENARIOS = sorted([*CORPUS.glob("*.json"), *CORPUS.glob("v2/*/*.json")])
 
 
 @pytest.mark.parametrize("path", SCENARIOS, ids=lambda path: path.name)

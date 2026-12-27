@@ -2,6 +2,7 @@
  "email.list_messages": "List emails",
  "email.read_message": "Read an email",
  "email.send_message": "Send an email",
+ "email.send_batch": "Send several emails at once",
  "email.move_message": "Move an email",
  "email.delete_message": "Delete an email",
  "file_storage.list_files": "List files",

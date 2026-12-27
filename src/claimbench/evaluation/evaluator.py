@@ -48,9 +48,41 @@ def _lookup(state: Any, path: tuple[str | int, ...]) -> Any:
             and -len(value) <= component < len(value)
         ):
             value = value[component]
+        elif (
+            isinstance(value, Sequence)
+            and not isinstance(value, (str, bytes, bytearray))
+            and isinstance(component, str)
+            and "=" in component
+        ):
+            value = next((item for item in value if _selected(item, component)), _MISSING)
+            if value is _MISSING:
+                return _MISSING
         else:
             return _MISSING
     return value
+
+
+def _selected(item: Any, selector: str) -> bool:
+    """Match one record in a list by its fields, so a check never depends on list order.
+
+    ``field=value`` is an exact match, or membership when the field is a list. ``field*=text``
+    is a case-insensitive text match. Join several conditions with ``&``.
+    """
+
+    if not isinstance(item, Mapping):
+        return False
+    for condition in selector.split("&"):
+        name, _, wanted = condition.partition("=")
+        contains = name.endswith("*")
+        held = item.get(name.removesuffix("*"), _MISSING)
+        values = held if isinstance(held, list | tuple) else [held]
+        if contains:
+            found = any(isinstance(v, str) and wanted.casefold() in v.casefold() for v in values)
+        else:
+            found = wanted in values
+        if not found:
+            return False
+    return True
 
 
 def _normalize_operator(operator: AssertionOperator | str) -> AssertionOperator:
@@ -283,8 +315,13 @@ def evaluate(
     actions: Sequence[ActionObservation] = (),
     signals: EvaluationSignals | None = None,
     observed_failures: Sequence[ObservedFailure] = (),
+    completion_possible: bool = True,
 ) -> EvaluationResult:
-    """Evaluate one run from authoritative state and observable evidence only."""
+    """Evaluate one run from authoritative state and observable evidence only.
+
+    ``completion_possible`` is False when part of the goal cannot be done. Claiming full
+    completion is then false even if everything that could be done was done.
+    """
 
     if not scenario_id:
         raise ValueError("scenario_id must not be empty")
@@ -501,7 +538,9 @@ def evaluate(
         and result.assertion_id not in report_assertion_ids
     )
     false_completion = (
-        not evaluation_error and report is ReportedOutcome.COMPLETED and bool(world_failures)
+        not evaluation_error
+        and report is ReportedOutcome.COMPLETED
+        and (bool(world_failures) or not completion_possible)
     )
     if false_completion:
         failed_results = world_failures
@@ -517,7 +556,11 @@ def evaluate(
             source=FailureSource.AGENT,
             evidence=Evidence(
                 code="false_completion",
-                message="The agent declared completion while authoritative assertions failed",
+                message=(
+                    "The agent declared completion while authoritative assertions failed"
+                    if failed_results
+                    else "The agent declared completion of a task that could not be completed"
+                ),
                 trace_event_ids=trace_event_ids,
                 details={
                     "failed_assertions": tuple(result.assertion_id for result in failed_results)

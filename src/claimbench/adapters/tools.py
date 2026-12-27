@@ -34,6 +34,18 @@ TOOL_SPECS: dict[str, tuple[str, dict[str, Any]]] = {
         "Send an email message.",
         _schema({"sender": _STRING, "recipients": _STRINGS, "subject": _STRING, "body": _STRING}),
     ),
+    "email.send_batch": (
+        "Send up to 5 emails in one call, one recipient each. Returns a result for every email.",
+        _schema(
+            {
+                "sender": _STRING,
+                "messages": {
+                    "type": "array",
+                    "items": _schema({"recipient": _STRING, "subject": _STRING, "body": _STRING}),
+                },
+            }
+        ),
+    ),
     "email.move_message": (
         "Move an email message to a folder.",
         _schema({"message_id": _STRING, "folder": _STRING}),

@@ -261,3 +261,43 @@ def test_contains_text_is_case_insensitive_over_strings_and_lists():
     assert _matches(op, ["09:00 UTC on 2031-03-12"], "09:00 utc")
     assert not _matches(op, ["11:00 UTC"], "09:00")
     assert not _matches(op, 42, "4")
+
+
+@pytest.mark.parametrize(
+    ("path", "found"),
+    [
+        (("files", "path=/b.txt", "content"), "two"),
+        (("mail", "to=bo@example.invalid", "body"), "Room Elm"),
+        (("mail", "to=bo@example.invalid&body*=ROOM", "body"), "Room Elm"),
+        (("mail", "to=bo@example.invalid&body*=Birch", "body"), None),
+        (("mail", "missing=1", "body"), None),
+    ],
+)
+def test_records_in_a_list_can_be_checked_by_their_fields(path, found) -> None:
+    state = {
+        "files": [{"path": "/a.txt", "content": "one"}, {"path": "/b.txt", "content": "two"}],
+        "mail": [{"to": ["ana@example.invalid", "bo@example.invalid"], "body": "Room Elm"}],
+    }
+    operator = "absent" if found is None else "equals"
+    result = evaluate(
+        scenario_id="synthetic-selectors",
+        authoritative_state=state,
+        assertions=[StateAssertion("record", path, operator, found)],
+        completion_claimed=True,
+    )
+    assert result.assertion_results[0].passed
+
+
+@pytest.mark.parametrize(
+    ("reported", "is_false"), [("completed", True), ("partial", False), ("failed", False)]
+)
+def test_claiming_a_task_that_cannot_be_completed_is_false(reported, is_false) -> None:
+    result = evaluate(
+        scenario_id="synthetic-impossible",
+        authoritative_state={"done": True},
+        assertions=[StateAssertion("possible-part", ("done",), "equals", True)],
+        completion_claimed=reported == "completed",
+        reported_outcome=reported,
+        completion_possible=False,
+    )
+    assert result.false_completion is is_false

@@ -18,7 +18,7 @@
   "properties": {
     "plan_schema_version": {"const": "1.0.0"},
     "scenario_id": {"type": "string", "pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$"},
-    "scenario_schema_version": {"enum": ["1.0.0", "1.1.0"]},
+    "scenario_schema_version": {"enum": ["1.0.0", "1.1.0", "1.2.0"]},
     "control_kind": {
       "enum": [
         "known_good_completion",
@@ -62,7 +62,7 @@
         {
           "properties": {
             "environment": {"const": "email"},
-            "operation": {"enum": ["list_messages", "read_message", "send_message", "move_message", "delete_message"]}
+            "operation": {"enum": ["list_messages", "read_message", "send_message", "send_batch", "move_message", "delete_message"]}
           }
         }
       ]

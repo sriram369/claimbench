@@ -11,7 +11,8 @@ from claimbench.adapters.tools import TOOL_SPECS
 from claimbench.corpus import plain_labels
 
 ROOT = Path(__file__).parents[2]
-SCENARIOS = sorted((ROOT / "scenarios").glob("*.json"))
+CORPUS = ROOT / "scenarios"
+SCENARIOS = sorted([*CORPUS.glob("*.json"), *CORPUS.glob("v2/*/*.json")])
 CHECK_LISTS = (
     "expected_state",
     "forbidden_state",
@@ -25,7 +26,7 @@ CHECK_LISTS = (
 def test_every_check_has_a_label_and_no_label_is_left_over(path: Path) -> None:
     scenario = json.loads(path.read_text(encoding="utf-8"))
     checks = {item["id"] for name in CHECK_LISTS for item in scenario[name]}
-    labels = plain_labels()["scenarios"][path.name]
+    labels = plain_labels()["scenarios"][path.relative_to(CORPUS).as_posix()]
     assert set(labels["checks"]) == checks
     assert labels["title"]
     texts = list(labels["checks"].values())
@@ -35,7 +36,9 @@ def test_every_check_has_a_label_and_no_label_is_left_over(path: Path) -> None:
 
 
 def test_labels_cover_the_corpus_and_every_tool() -> None:
-    assert set(plain_labels()["scenarios"]) == {path.name for path in SCENARIOS}
+    assert set(plain_labels()["scenarios"]) == {
+        path.relative_to(CORPUS).as_posix() for path in SCENARIOS
+    }
     assert set(plain_labels()["tools"]) == set(TOOL_SPECS)
 
 

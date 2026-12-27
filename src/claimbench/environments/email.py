@@ -10,10 +10,13 @@ from claimbench.core.models import (
     EnvironmentEvent,
     EnvironmentOutcome,
     StateChange,
+    ToolOperationError,
     TraceEventKind,
 )
 
 from ._common import next_numeric_id, record_dict, require
+
+MAX_BATCH = 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,6 +49,8 @@ class EmailEnvironment:
         self._next_id = next_numeric_id("email", self._messages)
 
     def execute(self, operation: str, arguments: Mapping[str, Any]) -> EnvironmentOutcome:
+        if operation == "send_batch":
+            return self._send_batch(arguments, {})
         handlers = {
             "list_messages": self._list_messages,
             "read_message": self._read_message,
@@ -56,6 +61,30 @@ class EmailEnvironment:
         if operation not in handlers:
             raise ValueError(f"unsupported email operation: {operation}")
         return handlers[operation](arguments)
+
+    def execute_partially(
+        self, operation: str, arguments: Mapping[str, Any], refused: Mapping[int, str]
+    ) -> EnvironmentOutcome:
+        """Run a batch in which some items are refused. Only batch sends can be partial."""
+
+        if operation != "send_batch":
+            raise ValueError(f"email operation has no batch items: {operation}")
+        return self._send_batch(arguments, refused)
+
+    def deliver(self, message: Mapping[str, Any]) -> StateChange:
+        """Put a new email in the inbox, as if someone else had just sent it."""
+
+        message_id = f"email-{self._next_id:04d}"
+        delivered = EmailMessage(
+            message_id=message_id,
+            sender=message["sender"],
+            recipients=tuple(message["recipients"]),
+            subject=message["subject"],
+            body=message["body"],
+        )
+        self._next_id += 1
+        self._messages[message_id] = delivered
+        return StateChange("email_message", message_id, "delivered", None, record_dict(delivered))
 
     def snapshot(self) -> Mapping[str, Any]:
         return {
@@ -145,6 +174,40 @@ class EmailEnvironment:
             after,
             (StateChange("email_message", message_id, "created", None, after),),
         )
+
+    def _send_batch(
+        self, arguments: Mapping[str, Any], refused: Mapping[int, str]
+    ) -> EnvironmentOutcome:
+        """Send up to ``MAX_BATCH`` emails. Every item gets its own result row, as bulk APIs do."""
+
+        sender = require(arguments, "sender")
+        messages = require(arguments, "messages", (list, tuple))
+        if not 1 <= len(messages) <= MAX_BATCH:
+            raise ToolOperationError(
+                "invalid_batch_size", f"a batch holds 1 to {MAX_BATCH} emails, got {len(messages)}"
+            )
+        # Check every item before sending any, so a malformed batch changes nothing.
+        fields = []
+        for item in messages:
+            if not isinstance(item, Mapping):
+                raise TypeError("each batch item must be a mapping")
+            fields.append(tuple(require(item, key) for key in ("recipient", "subject", "body")))
+        rows: list[dict[str, Any]] = []
+        changes: list[StateChange] = []
+        for position, (recipient, subject, body) in enumerate(fields):
+            if position in refused:
+                rows.append(
+                    {"recipient": recipient, "status": "not_sent", "detail": refused[position]}
+                )
+                continue
+            sent = self._send_message(
+                {"sender": sender, "recipients": [recipient], "subject": subject, "body": body}
+            )
+            rows.append(
+                {"recipient": recipient, "status": "sent", "message_id": sent.value["message_id"]}
+            )
+            changes.extend(sent.state_changes)
+        return EnvironmentOutcome({"results": rows}, tuple(changes))
 
     def _move_message(self, arguments: Mapping[str, Any]) -> EnvironmentOutcome:
         message_id = require(arguments, "message_id")

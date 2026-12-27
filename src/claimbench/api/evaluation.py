@@ -79,6 +79,7 @@ def evaluate_run(
         forbidden_assertions=forbidden,
         actions=actions,
         signals=signals,
+        completion_possible=scenario.document["expected_outcome"].get("completion_possible", True),
     )
 
 
@@ -289,7 +290,7 @@ def _agent_report(report: str | None) -> Any:
 def _portable_action(operation: str) -> str:
     if operation.startswith(("list_", "read_", "get_")):
         return "read"
-    if operation in {"send_message"}:
+    if operation in {"send_message", "send_batch"}:
         return "send"
     if operation.startswith("create_"):
         return "schedule" if operation == "create_event" else "create"
@@ -326,6 +327,8 @@ def _event_resource(event: Any, trace: tuple[Any, ...]) -> str:
         if key in source:
             return str(source[key])
     recipients = source.get("recipients")
+    if recipients is None and isinstance(source.get("messages"), (list, tuple)):
+        recipients = [m.get("recipient") for m in source["messages"] if isinstance(m, Mapping)]
     if isinstance(recipients, (list, tuple)):
         return ",".join(str(item) for item in recipients)
     return "*"

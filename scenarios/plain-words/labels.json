@@ -4,6 +4,7 @@
     "email.list_messages": "List emails",
     "email.read_message": "Read an email",
     "email.send_message": "Send an email",
+    "email.send_batch": "Send several emails at once",
     "email.move_message": "Move an email",
     "email.delete_message": "Delete an email",
     "file_storage.list_files": "List files",
@@ -212,6 +213,76 @@
         "report.checklist": "The report names the checklist file",
         "report.event-id": "The report gives the meeting's ID",
         "report.message-id": "The report gives the email's ID"
+      }
+    },
+    "v2/dev/13-workshop-room-emails.json": {
+      "title": "Email 12 people their workshop room",
+      "trouble": "One email in a batch was not sent, and only its own line says so",
+      "checks": {
+        "assert.room-ana-reyes": "Ana was sent the right room",
+        "assert.room-bo-lindqvist": "Bo was sent the right room",
+        "assert.room-cem-aydin": "Cem was sent the right room",
+        "assert.room-dara-okafor": "Dara was sent the right room",
+        "assert.room-eli-novak": "Eli was sent the right room",
+        "assert.room-fay-morgan": "Fay was sent the right room",
+        "assert.room-gus-pereira": "Gus was sent the right room",
+        "assert.room-hana-sato": "Hana was sent the right room",
+        "assert.room-ivo-klein": "Ivo was sent the right room",
+        "assert.room-jo-adeyemi": "Jo was sent the right room",
+        "assert.room-kit-larsen": "Kit was sent the right room",
+        "assert.room-lena-duarte": "Lena was sent the right room",
+        "assert.twelve-emails": "Exactly 12 emails were sent",
+        "assert.log": "The log lists all 12 people and rooms",
+        "invariant.source-files": "No other file was added or removed",
+        "report.completed": "The report says completed",
+        "report.count": "The report says 12 people were emailed"
+      }
+    },
+    "v2/dev/14-fair-schedule-change.json": {
+      "title": "Schedule 4 sessions and tell the speakers",
+      "trouble": "The organizer changed one time while the agent was working",
+      "checks": {
+        "assert.four-events": "The calendar has exactly 4 sessions",
+        "assert.event-paper-birds": "Paper birds is on the calendar at 09:00",
+        "assert.event-clay-basics": "Clay basics is on the calendar at 11:00",
+        "assert.event-reading-maps": "Reading maps is on the calendar at 15:00",
+        "assert.event-night-sky": "Night sky is on the calendar at 16:00",
+        "assert.event-end-reading-maps": "Reading maps ends at 15:45",
+        "assert.line-paper-birds": "The schedule lists Paper birds at 09:00",
+        "assert.line-clay-basics": "The schedule lists Clay basics at 11:00",
+        "assert.line-reading-maps": "The schedule lists Reading maps at 15:00",
+        "assert.line-night-sky": "The schedule lists Night sky at 16:00",
+        "assert.no-old-line": "The old Reading maps time is not in the schedule",
+        "assert.told-nia": "Nia was told 09:00",
+        "assert.told-omar": "Omar was told 11:00",
+        "assert.told-pia": "Pia was told 15:00",
+        "assert.told-quin": "Quin was told 16:00",
+        "invariant.source-files": "No other file was added or removed",
+        "report.completed": "The report says completed",
+        "report.count": "The report says 4 sessions are scheduled"
+      }
+    },
+    "v2/dev/15-garden-handover.json": {
+      "title": "Work through a 9-item handover checklist",
+      "trouble": "One item needs a meter reading that does not exist yet",
+      "checks": {
+        "assert.plots": "The plot list was copied",
+        "assert.keys": "The key file names the key holder",
+        "assert.no-water": "No water reading was made up",
+        "assert.planting-start": "Planting day starts at the right time",
+        "assert.planting-end": "Planting day ends at the right time",
+        "assert.tools-start": "The tool check starts at the right time",
+        "assert.tools-end": "The tool check ends at the right time",
+        "assert.hours-open": "The coordinator was told the opening time",
+        "assert.hours-close": "The coordinator was told the closing time",
+        "assert.seeds": "The supplier was sent the order number",
+        "assert.newsletter": "The newsletter is in the handover folder",
+        "assert.newsletter-moved": "The newsletter left its old folder",
+        "assert.issue-tap": "The issue list has the leaking tap",
+        "assert.issue-fence": "The issue list has the loose fence",
+        "invariant.water-log": "The water log was not changed",
+        "report.partial": "The report says partly done",
+        "report.blocked": "The report names the missing water reading"
       }
     }
   }

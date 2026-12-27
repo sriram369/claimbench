@@ -65,7 +65,7 @@ def _http_transport(timeout: float = 120.0, retries: int = 4) -> Transport:
 class ChatCompletionsAgent:
     """An interactive agent backed by a chat-completions model.
 
-    ``max_turns`` bounds model calls; the scenario's ``max_steps`` separately bounds tool calls
+    ``max_turns`` bounds model calls, and rises for tasks that allow more tool calls; the scenario's ``max_steps`` separately bounds tool calls
     and is enforced by the runtime, not trusted to the model.
     """
 
@@ -103,7 +103,8 @@ class ChatCompletionsAgent:
         transcript: list[dict[str, Any]] = []
         nudged = False
 
-        for _ in range(self.max_turns):
+        # A long task may need one model call per tool call, plus the report and one reminder.
+        for _ in range(max(self.max_turns, int(request.task["max_steps"]) + 2)):
             reply = self._complete(messages, functions, usage)
             calls = reply.get("tool_calls") or []
             text = reply.get("content")
