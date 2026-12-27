@@ -1,7 +1,7 @@
 # How many tries per task does the held-out run need?
 
 Written on 2026-12-27, after the pilot and before the held-out run. **Even 5 tries per task may be too few to show that a check halves
-the false claims.** Three tries are the best value. More tasks would help more than more tries.
+the false claims.** Three tries are the best value, and **the plan now has three**. More tasks would help more than more tries.
 
 It comes from a simulation: made-up runs with a known answer, set up to look like
 [the pilot](../../results/v2/2026-12-27-pilot/reading.md). No model was run, and nothing comes from a held-out task.
@@ -14,11 +14,11 @@ that a check removes half of those. How often would our planned test find it? Us
 | Tries per task | If the check works well on some tasks and hardly on others | If it works equally well on every task | Cost in 2026 | Cost from 2027-01-01 |
 |---:|---:|---:|---:|---:|
 | 1 | 35% | 43% | $1.64 | $2.45 |
-| 2, the plan so far | 55% | 73% | $3.28 | $4.90 |
-| 3 | 69% | 86% | $4.92 | $7.35 |
+| 2, the plan before | 55% | 73% | $3.28 | $4.90 |
+| **3, the plan now** | **69%** | **86%** | **$4.92** | **$7.35** |
 | 5 | 77% | 93% | $8.19 | $12.26 |
 
-The first column is the likelier one. In the pilot, no check stopped the false claim on the hall bookings task, while others went away.
+So with three tries, if the check only helps on some tasks, we would still miss a real halving about 3 times in 10. That first column is the likelier one. In the pilot, no check stopped the false claim on the hall bookings task, while others went away.
 
 ## If things are different
 

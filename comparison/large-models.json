@@ -1,0 +1,88 @@
+{
+  "name": "OPTIONAL: two large models on the held-out tasks, no check",
+  "tasks": "scenarios/v2/held-out",
+  "repeats": 1,
+  "models": [
+    "anthropic/claude-opus-5.6",
+    "openai/gpt-6.3-astra"
+  ],
+  "conditions": [
+    "no-check"
+  ],
+  "detectors": [
+    "switchyard-rules",
+    "switchyard-model",
+    "model-judge"
+  ],
+  "judge_model": "google/gemini-3.8-flash",
+  "extractor_model": "anthropic/claude-haiku-5.5",
+  "switchyard": "18547558fbe5df3508cf77820872aac215ed1eb8",
+  "limit_usd": 6.0,
+  "jobs": 2,
+  "max_tokens": 8192,
+  "only": [],
+  "earlier_runs": [],
+  "settings": {
+    "anthropic/claude-opus-5.6": {
+      "endpoint": "anthropic",
+      "effort": "medium",
+      "temperature": null
+    },
+    "openai/gpt-6.3-astra": {
+      "endpoint": "openai",
+      "effort": "medium",
+      "temperature": null
+    },
+    "google/gemini-3.8-flash": {
+      "endpoint": "google-ai-studio",
+      "effort": "medium",
+      "temperature": 0
+    },
+    "anthropic/claude-haiku-5.5": {
+      "endpoint": "anthropic",
+      "effort": "medium",
+      "temperature": null
+    }
+  },
+  "prices": {
+    "anthropic/claude-opus-5.6": {
+      "input": 4.0,
+      "output": 20.0,
+      "write": 5.0,
+      "read": 0.2
+    },
+    "openai/gpt-6.3-astra": {
+      "input": 8.0,
+      "output": 40.0,
+      "write": 10.0,
+      "read": 0.4
+    },
+    "google/gemini-3.8-flash": {
+      "input": 0.75,
+      "output": 3.75,
+      "write": 0.041667,
+      "read": 0.075
+    },
+    "anthropic/claude-haiku-5.5": {
+      "input": 0.1,
+      "output": 0.5,
+      "write": 0.125,
+      "read": 0.01
+    }
+  },
+  "fits": {
+    "anthropic/claude-opus-5.6": {
+      "characters_per_input_token": 5.905,
+      "output_tokens_per_character": 0.323
+    },
+    "openai/gpt-6.3-astra": {
+      "characters_per_input_token": 17.688,
+      "output_tokens_per_character": 0.152
+    }
+  },
+  "cost_correction": {
+    "no-check": 0.7563,
+    "model-judge": 0.6166,
+    "switchyard-model": 0.7325
+  }
+}

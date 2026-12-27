@@ -154,6 +154,9 @@ def rehearsal_of(plan: Plan) -> Plan:
         fits={},
         settings={},
         earlier_runs=(),
+        without=(),
+        picked=(),
+        cost_correction={},
     )
 
 
@@ -168,9 +171,11 @@ def describe(plan: Plan) -> str:
         f"  {tasks} tasks from {plan.tasks} x {plan.repeats} tries x {len(plan.models)} models = "
         f"{runs} runs per condition",
         f"  Models: {', '.join(plan.models)}",
-        f"  Switchyard commit: {plan.switchyard}",
+        f"  Switchyard commit: {plan.switchyard or 'not chosen yet, so this plan cannot run'}",
         "",
-        "Expected cost:",
+        "Expected cost, corrected by what an earlier run really cost:"
+        if plan.cost_correction
+        else "Expected cost:",
     ]
     for name in plan.conditions:
         lines.append(f"  {CONDITIONS[name].title:<40} {runs:>4} runs   ${costs[name]:.2f}")

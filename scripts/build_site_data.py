@@ -191,7 +191,9 @@ def v2_places(folder: Path | None) -> dict[str, Any]:
         if Path(found["plan"]["tasks"]).name != "held-out":
             raise ValueError(f"{folder} is not a run of the held-out tasks")
         runs = {k: sum(r[k] for r in found["runs"].values()) for k in ("finished", "planned")}
-        lines = (folder / "report.md").read_text().splitlines()
+        # The main result only, not the same sentences again for fewer models.
+        main = (folder / "report.md").read_text().split("\n# The same totals without")[0]
+        lines = main.splitlines()
         findings = [line[2:] for line in lines if line.startswith("- ")]
 
     def share(row: dict[str, Any] | None) -> dict[str, int] | None:

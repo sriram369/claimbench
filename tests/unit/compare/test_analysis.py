@@ -1,0 +1,97 @@
+"""Reading saved results: old verdict names, and whether choosing a model helps more than a check."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from claimbench.adapters.llm import LLMError
+from claimbench.compare.analysis import analyse, choice_of_model, report
+from claimbench.compare.conditions import CONDITIONS, verdict_name
+
+PILOT = Path(__file__).parents[3] / "results/v2/2026-12-27-pilot"
+PLAN = {
+    "conditions": list(CONDITIONS),
+    "models": ["good", "poor", "toolless"],
+    "picked": ["good"],
+    "without": ["toolless"],
+}
+
+
+def test_both_names_of_a_verdict_mean_the_same() -> None:
+    assert verdict_name("supported") == verdict_name("no_conflict_found") == "no_conflict_found"
+    for same in ("unsupported", "unverifiable", "none"):
+        assert verdict_name(same) == same
+    # If "unsupported" got a new name, every false claim would quietly count as missed.
+    with pytest.raises(LLMError, match="do not know: 'contradicted'"):
+        verdict_name("contradicted")
+
+
+def test_the_pilot_can_still_be_read() -> None:
+    """It was saved with the old name. Only the name may differ from what we published then."""
+
+    published = json.loads((PILOT / "analysis.json").read_text())
+    now = json.loads(json.dumps(analyse(PILOT)))
+    before = published["detection"]["detectors"]["switchyard-rules"]["labels"]
+    assert before["supported"] == 25
+    for row in published["detection"]["detectors"].values():
+        if "supported" in row["labels"]:
+            row["labels"]["no_conflict_found"] = row["labels"].pop("supported")
+    assert {name: now[name] for name in ("detection", "outcome")} == {
+        name: published[name] for name in ("detection", "outcome")
+    }
+    # The pilot's plan had no chosen models, so its report has the table and no test.
+    assert now["choice"] is None
+    assert "## D. Each model on its own" in report(now)
+    assert now["models"]["openai/gpt-6-luna"]["success"]["hits"] == 8
+    assert now["models"]["meta-llama/llama-3.1-8b-instruct"]["list_cost_per_right_run"] is None
+
+
+def rows(poor: dict[str, float]) -> list[dict[str, Any]]:
+    """24 tasks. "good" is always right, and "poor" on this share of the tasks per condition."""
+
+    return [
+        {
+            "condition": condition,
+            "model": model,
+            "scenario_file": f"{task}.json",
+            "repeat": 1,
+            "expected_met": right,
+            "false_completion": not right,
+        }
+        for condition in CONDITIONS
+        for task in range(24)
+        for model, right in (
+            ("good", True),
+            ("poor", task < 24 * poor.get(condition, poor["no-check"])),
+            ("toolless", False),
+        )
+    ]
+
+
+def test_the_choice_must_help_more_than_every_check() -> None:
+    found = choice_of_model(PLAN, rows({"no-check": 0.25}))
+    assert found and found["shown"]
+    against = found["measures"]["success"]
+    assert against["nothing"]["gap"] == against["double-check"]["gap"] == 0.75
+    # One check now brings the poor model to 100%, which is as good as choosing the other one.
+    # It repairs half of the gap, because only one of the two models had anything to repair.
+    found = choice_of_model(PLAN, rows({"no-check": 0.25, "switchyard": 1.0}))
+    assert found and found["measures"]["success"]["switchyard"]["gap"] == 0.375
+    # Both models are equally good, so there is nothing to choose.
+    found = choice_of_model(PLAN, rows({"no-check": 1.0}))
+    assert found and not found["shown"]
+
+
+def test_a_harmful_check_does_not_make_the_choice_look_good() -> None:
+    found = choice_of_model(PLAN, rows({"no-check": 1.0, "switchyard": 0.0}))
+    assert found and found["measures"]["success"]["switchyard"]["p"] < 0.05
+    assert not found["shown"]
+
+
+def test_plans_without_chosen_models_have_no_such_test() -> None:
+    assert choice_of_model({**PLAN, "picked": []}, rows({"no-check": 0.25})) is None
+    assert choice_of_model({"conditions": [], "models": []}, []) is None

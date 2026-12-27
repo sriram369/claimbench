@@ -11,6 +11,8 @@ from claimbench.adapters.llm import LLMError
 from claimbench.adapters.tools import STATUS_GUIDE
 from claimbench.meter import REPORT_TOOL, Meter, tool_calls
 
+from .conditions import verdict_name
+
 Json = dict[str, Any]
 
 
@@ -124,9 +126,10 @@ class SwitchyardObserve:
         self._meter.can(key, {**reply, "usage": free})
         body = {**request, "max_tokens": 1, "user": f"{key}#0"}
         _, headers = self._post(self._url, {"x-switchyard-verify": "observe"}, body)
-        label = headers.get("x-switchyard-claim")
-        if label is None:
+        said = headers.get("x-switchyard-claim")
+        if said is None:
             raise LLMError("the gateway did not check the claim: no x-switchyard-claim header")
+        label = verdict_name(said)
         cost = float(headers.get("x-switchyard-cost-usd") or 0)
         return Finding(
             flagged=label == "unsupported",

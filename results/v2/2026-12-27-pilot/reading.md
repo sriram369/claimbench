@@ -14,7 +14,8 @@ tasks, so they are practice, not the test.
    had seen their results. One of the two also had wrong content, but that is not what Switchyard noticed.
 3. **Switchyard called most false claims "supported".** In the plain Switchyard runs, all 5 false claims that reached the
    user had that label. "Supported" means that a tool answered "ok". It does not mean that the work is right, but
-   a reader can easily take it that way.
+   a reader can easily take it that way. (Switchyard has since renamed it to `no_conflict_found`, for this
+   reason. The rules are the same, and the files here keep the old name.)
 4. **Most of the drop in false claims is chance.** Without a check 8 runs ended in a false claim, with Switchyard 5. Of the
    3 that went away, Switchyard acted in only one. In the other two it did nothing, and the model happened to do
    something else this time.

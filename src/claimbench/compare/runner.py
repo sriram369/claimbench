@@ -34,7 +34,14 @@ from claimbench.providers import Endpoint
 from claimbench.saved import ERRORS_IN_A_ROW, Rows, in_parallel, keep_manifest
 from claimbench.sweep import Job, run_job
 
-from .conditions import CONDITIONS, Condition, Gateway, gateway_config, running_gateway
+from .conditions import (
+    CONDITIONS,
+    Condition,
+    Gateway,
+    gateway_config,
+    running_gateway,
+    verdict_name,
+)
 from .detectors import Detector, ModelJudge, SwitchyardObserve
 from .measures import held_back, repeated_actions, report_in
 
@@ -77,7 +84,7 @@ class Plan:
     limit_usd: float
     prices: Mapping[str, Price]
     switchyard: str = ""
-    """The exact Switchyard commit that is tested."""
+    """The exact Switchyard commit that is tested. Empty while it is not chosen yet."""
     jobs: int = 6
     max_tokens: int = 8192
     """The longest answer. Thinking counts too, so a low number would stop some models early."""
@@ -90,11 +97,23 @@ class Plan:
     """Results folders whose cost counts against this plan's limit."""
     without: tuple[str, ...] = ()
     """Models that run like the others. The report also shows every total without them."""
+    picked: tuple[str, ...] = ()
+    """Models chosen on the practice tasks. The report tests if that helps more than a check."""
+    cost_correction: Mapping[str, float] = field(default_factory=dict)
+    """For the estimate only: what each part really cost in an earlier run, per dollar expected."""
 
     @classmethod
     def load(cls, path: Path) -> Plan:
         raw = json.loads(path.read_text(encoding="utf-8"))
-        for name in ("models", "conditions", "detectors", "only", "earlier_runs", "without"):
+        for name in (
+            "models",
+            "conditions",
+            "detectors",
+            "only",
+            "earlier_runs",
+            "without",
+            "picked",
+        ):
             raw[name] = tuple(raw.get(name, ()))
         raw["prices"] = {m: Price(**p) for m, p in raw["prices"].items()}
         raw["fits"] = {m: Fit(**f) for m, f in raw.get("fits", {}).items()}
@@ -103,7 +122,7 @@ class Plan:
         unknown = [c for c in plan.conditions if c not in CONDITIONS]
         unknown += [d for d in plan.detectors if d not in DETECTORS]
         unknown += [m for m in plan.used_models() if m not in plan.prices]
-        unknown += [m for m in plan.without if m not in plan.models]
+        unknown += [m for m in (*plan.without, *plan.picked) if m not in plan.models]
         if unknown:
             raise ValueError(f"{path}: unknown condition or detector, or no price: {unknown}")
         if plan.detectors and "no-check" not in plan.conditions:
@@ -150,7 +169,10 @@ class Work:
 
 
 def expected_costs(plan: Plan) -> dict[str, float]:
-    """Expected cost of each condition and detector, from scripted conversations."""
+    """Expected cost of each condition and detector, from scripted conversations.
+
+    With ``cost_correction``, also from what each part really cost in an earlier run.
+    """
 
     sizes = [scripted_size(path) for path in plan.scenario_paths()]
     default = Fit()
@@ -171,7 +193,7 @@ def expected_costs(plan: Plan) -> dict[str, float]:
         costs["switchyard-model"] = runs * len(sizes) * price.cost(*EXTRACTOR_TOKENS)
     if "switchyard-rules" in plan.detectors:
         costs["switchyard-rules"] = 0.0
-    return costs
+    return {name: cost * plan.cost_correction.get(name, 1.0) for name, cost in costs.items()}
 
 
 def spent_before(plan: Plan) -> float:
@@ -238,6 +260,7 @@ class ComparedAgent:
                 found = {k[len(start) :].lstrip("-"): v for k, v in headers.items() if start in k}
                 if not found:
                     raise LLMError("the gateway did not check the claim")
+                found |= {k: verdict_name(found[k]) for k in ("", "first") if k in found}
                 quiet = {found[""], found.get("first", "none")} == {"none"}
                 if not quiet or "thinking" in found:
                     notice = (payload.get("switchyard") or {}).get("notice")
@@ -448,6 +471,9 @@ def freeze(root: Path) -> Path:
     record = root / FREEZE_RECORD
     if record.exists():
         raise StopRun(f"{record} exists already. A second freeze would defeat its purpose")
+    plans = sorted((root / "comparison").glob("*.json"))
+    if unfinished := [p.name for p in plans if not Plan.load(p).switchyard]:
+        raise StopRun(f"no Switchyard commit yet in {', '.join(unfinished)}")
     content = {"claimbench": commit_of(root), "files": frozen_hashes(root)}
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text(json.dumps(content, indent=1) + "\n", encoding="utf-8")

@@ -1,7 +1,7 @@
 {
   "name": "held-out comparison",
   "tasks": "scenarios/v2/held-out",
-  "repeats": 2,
+  "repeats": 3,
   "models": [
     "anthropic/claude-haiku-5.5",
     "deepseek/deepseek-v4-flash",
@@ -135,5 +135,17 @@
   },
   "without": [
     "meta-llama/llama-3.1-8b-instruct"
-  ]
+  ],
+  "picked": [
+    "openai/gpt-6-luna",
+    "qwen/qwen3.8-flash"
+  ],
+  "cost_correction": {
+    "no-check": 0.394,
+    "double-check": 0.2908,
+    "switchyard": 0.3543,
+    "switchyard-read-back": 0.3321,
+    "model-judge": 0.7791,
+    "switchyard-model": 0.6897
+  }
 }

@@ -48,7 +48,7 @@ def judge(body: dict[str, Any], reply: dict[str, Any]) -> str:
         ]
         if any(name in READ_BACK for name in names):
             return "unverifiable"
-    return "supported"
+    return "no_conflict_found"
 
 
 class Handler(BaseHTTPRequestHandler):

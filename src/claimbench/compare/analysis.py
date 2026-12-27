@@ -8,13 +8,14 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from itertools import combinations
 from pathlib import Path
+from statistics import fmean
 from typing import Any
 
 from claimbench.adapters.llm import LLMError, readable_arguments, refused_call
 from claimbench.adapters.tools import TOOL_SPECS, function_name
 from claimbench.meter import REPORT_TOOL, cut_off, read_rows, tool_calls
 
-from .conditions import CONDITIONS
+from .conditions import CONDITIONS, verdict_name
 from .runner import DETECTORS
 from .stats import difference_interval, holm, share_interval, sign_flip_p
 
@@ -62,6 +63,8 @@ def analyse(out: Path) -> Json:
         "technical": _technical(plan, runs, read_rows(out / "calls.jsonl")),
         "detection": _detection(plan["detectors"], runs, verdicts),
         "outcome": _outcome(plan["conditions"], runs),
+        "models": _models(plan, runs),
+        "choice": choice_of_model(plan, runs),
     }
     if gone := plan.get("without"):  # Older plans do not have it.
         kept = {**plan, "models": [m for m in plan["models"] if m not in gone]}
@@ -195,7 +198,8 @@ def _detection(names: Sequence[str], runs: Rows, verdicts: Rows) -> Json | None:
         rows = [said[r["key"]][name] for r in judged]
         labels: dict[str, int] = defaultdict(int)
         for row in rows:
-            labels[row["label"]] += 1
+            label = row["label"]  # Older results have Switchyard's old names.
+            labels[label if name == "model-judge" else verdict_name(label)] += 1
         detectors[name] = {
             **{measure: _share(group, flagged(name)) for measure, group in groups.items()},
             "by_cause": {
@@ -296,6 +300,74 @@ def _outcome(names: Sequence[str], runs: Rows) -> Json:
     return {"conditions": conditions, "against_no_check": comparisons}
 
 
+def _models(plan: Json, runs: Rows) -> Json | None:
+    """Each model on its own, with no check. A description, not a test."""
+
+    if "no-check" not in plan["conditions"]:
+        return None
+    tasks = len({row["scenario_file"] for row in runs})
+    found: Json = {}
+    for model in plan["models"]:
+        rows = [r for r in runs if r["condition"] == "no-check" and r["model"] == model]
+        right, cost = sum(map(_is_success, rows)), sum(r["list_cost"] for r in rows)
+        found[model] = {
+            "finished": len(rows),
+            "planned": tasks * plan["repeats"],
+            "false_claims": _share(rows, _is_false),
+            "success": _share(rows, _is_success),
+            "list_cost_per_run": cost / len(rows) if rows else None,
+            "list_cost_per_right_run": cost / right if right else None,
+        }
+    return found
+
+
+def choice_of_model(plan: Json, runs: Rows) -> Json | None:
+    """Does picking the models that did best on the practice tasks help more than a check?
+
+    Both are measured in points on the same models and tasks, and the check's help is taken off.
+    Models in ``without`` take no part, because beating a model that cannot use tools is too easy.
+    """
+
+    picked = plan.get("picked")  # Older plans do not have it.
+    if not picked:
+        return None
+    of: dict[str, list[Json]] = defaultdict(list)
+    for row in runs:
+        if row["model"] not in plan["without"]:
+            of[row["condition"]].append(row)
+    plain = of["no-check"]
+    measures: Json = {}
+    for measure, hit, good in (("success", _is_success, 1), ("false_claims", _is_false, -1)):
+        mine = _by_task((r["scenario_file"], hit(r)) for r in plain if r["model"] in picked)
+        rest = _by_task((r["scenario_file"], hit(r)) for r in plain if r["model"] not in picked)
+        choice = {task: good * (mine[task] - rest[task]) for task in mine if task in rest}
+        help_of = {"nothing": dict.fromkeys(choice, 0.0)}
+        for name in plan["conditions"]:
+            if name != "no-check":
+                pairs = _matched(plain, of[name], hit)
+                help_of[name] = _by_task((t, good * (int(b) - int(a))) for t, a, b in pairs)
+        measures[measure] = {}
+        for name, helped in help_of.items():
+            more = [choice[task] - helped[task] for task in choice if task in helped]
+            measures[measure][name] = {
+                "gap": fmean(more) if more else None,
+                "tasks": len(more),
+                "interval": difference_interval(more, [1] * len(more)),
+                "p": sign_flip_p(more),
+            }
+    rows = [row for measure in measures.values() for row in measure.values()]
+    # Every single one must hold, so asking several questions makes a false find less likely.
+    shown = all(row["gap"] and row["gap"] > 0 and row["p"] < ALPHA for row in rows)
+    return {"picked": picked, "left_out": plan["without"], "measures": measures, "shown": shown}
+
+
+def _by_task(values: Iterable[tuple[str, float]]) -> dict[str, float]:
+    tasks: dict[str, list[float]] = defaultdict(list)
+    for task, value in values:
+        tasks[task].append(value)
+    return {task: fmean(found) for task, found in tasks.items()}
+
+
 def _is_false(row: Json) -> bool:
     return bool(row["false_completion"])
 
@@ -348,6 +420,8 @@ def report(result: Json) -> str:
         lines += _detection_text(result["detection"])
     lines += _outcome_text(result["outcome"], result["runs"])
     lines += _technical_text(result["technical"])
+    if result["models"]:
+        lines += _models_text(result["models"], result["choice"])
     if other := result.get("without"):
         lines += [
             "",
@@ -519,6 +593,61 @@ def _technical_text(part: Json) -> list[str]:
         title = CONDITIONS[name].title if name in CONDITIONS else DETECTORS[name]
         lines.append(f"| {title} | {model} | {' | '.join(str(row[name]) for name in TECHNICAL)} |")
     return [*lines, ""]
+
+
+def _models_text(models: Json, choice: Json | None) -> list[str]:
+    lines = [
+        "## D. Each model on its own, with no check",
+        "",
+        "| Model | Finished | Runs that end in a false claim | Right in full | "
+        "Full cost per run | Full cost per run that was right |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    for name, row in models.items():
+        each, right = (
+            f"${cost:.5f}" if cost is not None else "-"
+            for cost in (row["list_cost_per_run"], row["list_cost_per_right_run"])
+        )
+        lines.append(
+            f"| {name} | {row['finished']} of {row['planned']} | {_cell(row['false_claims'])} | "
+            f"{_cell(row['success'])} | {each} | {right} |"
+        )
+    if not choice:
+        return [*lines, ""]
+    left_out = f" Left out here: {', '.join(choice['left_out'])}." if choice["left_out"] else ""
+    lines += [
+        "",
+        "### Does choosing the model help more than a check?",
+        "",
+        f"Chosen on the practice tasks, before this run: {', '.join(choice['picked'])}.{left_out} "
+        "The first row shows how much better the chosen models did than the others, with no check. "
+        "The next rows show how much of that is left after we take off what a check gained. All "
+        "are in points, and more is better for the choice.",
+        "",
+        "| | Right in full | Fewer false claims |",
+        "|---|---:|---:|",
+    ]
+    first, second = choice["measures"]["success"], choice["measures"]["false_claims"]
+    for name in first:
+        title = "Chosen models against the others"
+        if name != "nothing":
+            title = f"Less the gain from: {CONDITIONS[name].title}"
+        lines.append(f"| {title} | {_points(first[name])} | {_points(second[name])} |")
+    lines += [
+        "",
+        "- Choosing the model helped more than every check, for right results and for false claims."
+        if choice["shown"]
+        else "- Not shown that choosing the model helps more than a check. That needs every number "
+        "in this table to be above zero with p below 0.05.",
+    ]
+    return [*lines, ""]
+
+
+def _points(row: Json) -> str:
+    if row["interval"] is None:
+        return "nothing to compare"
+    low, high = (100 * edge for edge in row["interval"])
+    return f"{100 * row['gap']:+.0f} ({low:+.0f} to {high:+.0f}), p = {row['p']:.3f}"
 
 
 def _cause_table(rows: Mapping[str, Mapping[str, Json]]) -> list[str]:

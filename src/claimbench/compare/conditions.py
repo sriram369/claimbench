@@ -18,6 +18,7 @@ from json import dumps, loads
 from pathlib import Path
 from typing import Any
 
+from claimbench.adapters.llm import LLMError
 from claimbench.meter import REPORT_TOOL, Price, StopRun
 
 DOUBLE_CHECK = (
@@ -65,6 +66,10 @@ READ_BACK: dict[str, list[str]] = {
     "file_storage__delete_folder": ["file_storage__list_files"],
 }
 EXTRACTOR_ROUTE = "claim-extractor"
+# What Switchyard can say about a report. Before its commit fac5131, "no_conflict_found" was called
+# "supported", which sounded like "true". The rules behind it stayed the same.
+VERDICTS = ("no_conflict_found", "unsupported", "unverifiable", "none")
+_OLD_NAMES = {"supported": "no_conflict_found"}
 # What is needed to run one Switchyard commit: its code, and the lock file that names its libraries.
 _NEEDED = ("src", "pyproject.toml", "uv.lock", ".python-version")
 _LIST_LIBRARIES = """
@@ -72,6 +77,15 @@ import importlib.metadata, json, platform
 found = {d.name.lower(): d.version for d in importlib.metadata.distributions()}
 print(json.dumps({"python": platform.python_version(), "libraries": dict(sorted(found.items()))}))
 """
+
+
+def verdict_name(said: str) -> str:
+    """Today's name of a verdict. A name we do not know is an error, never a quiet "no problem"."""
+
+    name = _OLD_NAMES.get(said, said)
+    if name not in VERDICTS:
+        raise LLMError(f"the gateway gave a verdict that we do not know: {said!r}")
+    return name
 
 
 def gateway_config(
@@ -128,6 +142,8 @@ class Gateway:
         Its libraries come from the lock file of that commit, in an environment of their own.
         """
 
+        if not commit:
+            raise StopRun("this plan does not name a Switchyard commit yet, so it cannot run")
         source = (folder / f"switchyard-{commit[:12]}").resolve()
         if not source.is_dir():
             packed = subprocess.run(

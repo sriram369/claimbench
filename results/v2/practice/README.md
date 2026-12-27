@@ -13,5 +13,6 @@ here than it is. Only the held-out run can show how well it works on tasks that 
 - Two grades are open to argument: gpt-oss on task 18 and Claude Haiku on task 19. [The reason](../2026-12-27-pilot/reading.md#is-the-grader-fair).
 
 We played all 45 through the pilot's version of Switchyard once more, and its word rules gave the same answer each time.
+Newer versions of Switchyard call the answer `supported` `no_conflict_found`. The file keeps the old name, and both mean the same.
 
 To make it again: `python scripts/export_practice.py results/v2/2026-12-27-pilot results/v2/practice/pilot.json`.

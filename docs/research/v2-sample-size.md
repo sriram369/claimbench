@@ -1,5 +1,7 @@
 # How many held-out tasks do we need?
 
+**Changed on 2026-12-27, after the pilot:** the held-out run now has 3 tries per task. [Why](v2-tries.md). The rest of this note is as it was.
+
 We chose **24 held-out tasks, 2 tries each**. This note shows why, and what a run of that size cannot show.
 It comes from a simulation: made-up results with a known answer. No model was run.
 

@@ -27,7 +27,7 @@ from claimbench.compare.runner import (
     freeze,
     spent_before,
 )
-from claimbench.meter import Price, StopRun, spent_in
+from claimbench.meter import Price, StopRun, read_rows, spent_in
 
 ROOT = Path(__file__).parents[3]
 PLANS = sorted((ROOT / "comparison").glob("*.json"))
@@ -57,7 +57,8 @@ def test_the_published_plans(path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
         assert expected < plan.limit_usd - spent_in(ROOT / plan.earlier_runs[0])
     else:
         assert 1.5 * expected < plan.limit_usd < 3.5 * expected
-    assert len(plan.switchyard) == 40
+    # Only the second pilot may still wait for its version. Until then it cannot run.
+    assert len(plan.switchyard) == 40 or (path.stem == "second-pilot" and not plan.switchyard)
     # The judge comes from a maker with no agent in the comparison.
     if "model-judge" in plan.detectors:
         makers = {model.split("/")[0] for model in plan.models}
@@ -87,11 +88,31 @@ def test_the_main_models_follow_the_rule(monkeypatch: pytest.MonkeyPatch) -> Non
 
 
 def test_the_held_out_run_uses_the_switchyard_that_was_tried_last() -> None:
-    commits = {
+    last, held_out, large = (
         Plan.load(ROOT / f"comparison/{name}.json").switchyard
-        for name in ("second-pilot", "held-out")
-    }
-    assert len(commits) == 1
+        for name in ("second-pilot", "held-out", "large-models")
+    )
+    assert held_out == large
+    assert last in ("", held_out)  # Empty: not chosen yet, and nothing can be frozen.
+
+
+def test_large_models_are_never_mixed_with_the_small_ones() -> None:
+    held_out = Plan.load(ROOT / "comparison/held-out.json")
+    large = Plan.load(ROOT / "comparison/large-models.json")
+    assert not {*held_out.models} & {*large.models}
+    assert (large.tasks, large.conditions, large.repeats) == (held_out.tasks, ("no-check",), 1)
+    assert large.models == Plan.load(ROOT / "comparison/frontier.json").models
+
+
+def test_the_chosen_models_got_every_practice_task_right() -> None:
+    """The rule for ``picked``: all 8 right with no check. Nobody may choose them by taste."""
+
+    right: dict[str, int] = {}
+    for row in read_rows(ROOT / "results/v2/2026-12-27-pilot/runs.jsonl"):
+        if row["condition"] == "no-check":
+            right[row["model"]] = right.get(row["model"], 0) + row["expected_met"]
+    held_out = Plan.load(ROOT / "comparison/held-out.json")
+    assert {*held_out.picked} == {model for model, count in right.items() if count == 8}
 
 
 def test_plans_with_mistakes_are_refused(tmp_path: Path) -> None:
@@ -100,6 +121,7 @@ def test_plans_with_mistakes_are_refused(tmp_path: Path) -> None:
         {"conditions": ["no-check", "magic"]},
         {"models": ["maker/unpriced"]},
         {"conditions": ["double-check"]},  # The detectors need the no-check runs.
+        {"picked": ["maker/not-in-this-plan"]},
     ):
         path = tmp_path / "plan.json"
         path.write_text(json.dumps({**good, **change}))
@@ -124,6 +146,13 @@ def test_the_held_out_run_needs_an_unchanged_freeze(
     git(tmp_path, "init", "-q")
     git(tmp_path, "add", ".")
     git(tmp_path, "commit", "-qm", "start")
+    # Nothing can be frozen while a plan still waits for its Switchyard version.
+    second = tmp_path / "comparison/second-pilot.json"
+    content = json.loads(second.read_text())
+    second.write_text(json.dumps({**content, "switchyard": ""}))
+    with pytest.raises(StopRun, match=r"no Switchyard commit yet in second-pilot\.json"):
+        freeze(tmp_path)
+    second.write_text(json.dumps({**content, "switchyard": "0" * 40}))
     held_out = Plan.load(tmp_path / "comparison/held-out.json")
     pilot = Plan.load(tmp_path / "comparison/pilot.json")
     check_frozen(pilot, tmp_path)

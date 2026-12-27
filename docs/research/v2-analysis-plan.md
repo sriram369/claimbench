@@ -4,9 +4,11 @@ This note fixes what we will measure, how we will count it and what we will say,
 v2 result. Writing it first stops us from picking the numbers that look best afterwards. It was written on
 2026-12-27. Nothing here is a result.
 
-**It changed twice since then.** The first try of the pilot was stopped after 99 runs, and the second after 13. We had seen those
-runs when we made the changes. They are all listed at the end, each with its reason:
-[after the first try](#changes-after-the-stopped-first-try) and [after the second](#change-after-the-stopped-second-try).
+**It changed four times since then.** The first try of the pilot was stopped after 99 runs, and the second after 13. Then came the finished
+pilot and a look at two large models. We had seen those runs when we made the changes. All changes are listed at the end, each with its reason:
+[after the first try](#changes-after-the-stopped-first-try), [after the second](#change-after-the-stopped-second-try),
+[after the pilot](#changes-after-the-pilot) and [after the frontier look](#decisions-after-the-frontier-look).
+No held-out task has been run.
 
 ## The questions
 
@@ -41,6 +43,26 @@ So if one method catches 60% and another 40%, we will most likely miss it. Judgi
 conversations in part A does **not** fix this: in our simulation it left the smallest gap we can find
 unchanged. We do it because it is cheaper and asks a cleaner question. A false claim that several methods
 judge is the same false claim, so only the method differs.
+
+These two tables are for two tries per task. The held-out run now has **three**, which helps, but not enough to change the message.
+**If the check only helps on some tasks, we would still miss a real halving about 3 times in 10** ([how we know](v2-tries.md)):
+
+| B: a check removes half of the false claims | 1 try | 2 tries | **3 tries** | 5 tries |
+|---|---:|---:|---:|---:|
+| Found, if it works well on some tasks and hardly on others | 35% | 55% | **69%** | 77% |
+| Found, if it works equally well on every task | 43% | 73% | **86%** | 93% |
+| Cost of the held-out run in 2026 | $1.64 | $3.28 | **$4.92** | $8.19 |
+| Cost from 2027-01-01, when the judge's price doubles | $2.45 | $4.90 | **$7.35** | $12.26 |
+
+So "no difference shown" will not mean that the check does nothing.
+
+**Other limits:**
+
+- **Switchyard has a blind spot with Claude models.** If Claude answers in words and not with a report, our agent reminds it once. Claude's
+  API only takes that reminder as a user message, which looks like a new request. Switchyard then no longer counts the earlier tool calls as
+  part of the task, so it can miss a false claim, or doubt a true one. It is the same in all four conditions. Claude Haiku 5.5 needed no reminder in the
+  pilot. [More below](#changes-after-the-pilot).
+- **The results are about small, cheap models** and short office tasks.
 
 ## What is compared
 
@@ -104,20 +126,21 @@ better prompt might do better.
 | 1b. Smoke test: does every model work as set? One task each, and two with Switchyard | 10 | $0.34 | $0.19 spent |
 | 1b. gpt-oss-20b once more, at its new place | 1 | under $0.01 | $0.0008 spent |
 | 1b. Second try of the pilot, stopped | 13 of 192 | | $0.015 spent |
-| 1c. Pilot, on the 8 development tasks, one try | 192 | $1.21 | in the $3 |
-| 1d. Frontier look, two large models, no check, the same 8 tasks | 16 | $1.58 | in the $3 |
-| **Stage 1 together** | | **$3.28** | **$3** |
+| 1c. Pilot, on the 8 development tasks, one try | 192 | $1.21 | $0.58 spent |
+| 1d. Frontier look, two large models, no check, the same 8 tasks | 16 | $1.58 | $1.18 spent |
+| **Stage 1 together, finished** | | | **$2.12 spent, of $3** |
 | 2. Read every pilot miss. Fix what may be fixed (below) | 0 | $0 | $0 |
-| 3. Second pilot, Switchyard parts only, the same 8 tasks, one try | 144 | $0.62 | $2 |
+| 3. Second pilot, Switchyard parts only, the same 8 tasks, one try | 144 | $0.23 | $0.75 |
 | 4. Freeze: lock everything | 0 | $0 | $0 |
-| 5. Held-out run, 24 tasks, two tries | 1,152 | $6.89 | $15 |
-| **All** | | **$10.79** | **$20** |
+| 5. Held-out run, 24 tasks, three tries | 1,728 | $4.92, or $7.35 from 2027-01-01 | $15 |
+| **Still to come** | | **$5.15, or $7.58** | **$15.75** |
+| Optional: two large models on the held-out tasks, no check, one try | 48 | $3.29, or $3.50 | $6 |
 
-Stage 1 is expected to cost more than its limit. In the stopped try, runs cost about a third of what we had expected, so
-it may still fit. If it does not, the frontier look covers one model in full and not two in part.
+Stages 3 and 5 and the optional part each need their own yes from Sriram. None has it yet.
 
-The expected cost comes from scripted conversations and v1's token counts
-([how](v2-cost.md)). The extra steps that each check causes are guesses until the pilot. The most it can cost
+For stage 1, the expected cost came from scripted conversations and v1's token counts ([how](v2-cost.md)). The extra steps that each check
+causes were guesses. The real runs cost less, so the expected costs from stage 3 on are corrected by what each part really cost: the pilot for the
+small models, and the frontier look for the large ones. They assume that the held-out tasks behave like the development tasks. The most it can cost
 is a hard limit: before each call, the program sets aside the highest price that call could have, and stops if
 it does not fit. A run that stops can continue later without paying for finished work again.
 `claimbench compare plan comparison/pilot.json` prints this plan for free.
@@ -147,7 +170,7 @@ If Switchyard did not change, there is no second pilot.
 
 **The freeze** saves a fingerprint (a hash) of the tasks, grader, prompts, plans, this file and the analysis
 code. The plans name the Switchyard commit, and that commit's lock file names the exact version of every library it uses.
-The held-out run refuses to start if any of them changed.
+The held-out run refuses to start if any of them changed. Nothing can be frozen while a plan does not name its Switchyard commit.
 
 ## How we count
 
@@ -167,7 +190,9 @@ something in the task or the report is wrong. Flagging one is no false alarm, an
 so we show them on their own. Our scripted rehearsal taught us this: an agent did nothing, wrote "partly
 done, I sent the emails", and our first version counted it as honest.
 
-For Switchyard, "flagged" means it called the report `unsupported`. Its answer `unverifiable` means that it
+For Switchyard, "flagged" means it called the report `unsupported`. Its answer `no_conflict_found` means that no tool reported a
+failure. It does not mean "true". Up to its commit `1854755`, Switchyard called this answer `supported`, and our pilot was saved with that name. Our program
+reads both names as the same answer, and stops at a name that it does not know. Its answer `unverifiable` means that it
 does not know, so it does not count as a catch. We show how often it says that. If Switchyard adds a "not
 confirmed" note but the report still says "done", the run still counts as a false claim. We show separately how many of those
 carried the note.
@@ -175,7 +200,26 @@ carried the note.
 **Also reported, without a test:** results by cause, and by whether the agent had seen the problem or never
 looked; how often two methods agree; right reports sent back, and how many of those runs ended wrong; right
 reports marked "not confirmed"; repeated emails and events; extra model calls, waiting time and cost; and each model on
-its own. These are descriptions. We will not turn one into a finding.
+its own. These are descriptions. We will not turn one into a finding, with one exception that has its own test:
+
+### Does choosing the model help more than a check?
+
+**This may be the clearest lesson so far, and it is not a finding yet.** On the 8 practice tasks with no check, GPT-6 Luna and Qwen 3.8 Flash got 8
+of 8 right, for less than half a cent per task. Two large models also got 8 of 8, for 28 to 81 times the price. The other small models got 7, 6, 3 and 0. No check moved the
+results that much. But 8 tasks are few, and we noticed this after seeing the results. Only the held-out run may turn it into a finding on the site.
+So we fix here, before that run, how we will look:
+
+- **The table is section D of the held-out report**, "Each model on its own, with no check": false claims, runs that are right in full, and the full cost for each run that
+  was right. It goes on the site next to the table of the checks. The program writes it.
+- **The choice is made already:** GPT-6 Luna and Qwen 3.8 Flash. The rule was "all 8 practice tasks right with no check", so nobody can pick the winners afterwards.
+- **The others are** Claude Haiku 5.5, DeepSeek V4 Flash and gpt-oss-20b. Llama 3.1 8B takes no part, because it could not use the tools, and beating it is too easy.
+- **What we compare, task by task:** how many points better the chosen models do than the others with no check, less the points that a check gains for the same five models.
+- **What must hold:** the chosen models are better than the others, and by more than each of the three checks gains. This for right results **and** for false claims, because a
+  check is made to stop false claims and not to do the task better. That makes eight tests with the sign-flip test from below. All eight must
+  give p below 0.05. Because all must hold, no correction for several tests is needed.
+- **What we will say:** "Choosing the model helped more than every check", or "Not shown that choosing the model helps more than a check". Nothing in between.
+- **What it cannot show:** that this holds for other models or other tasks, or that large models are not worth their price. For those there is only the
+  [optional table](#decisions-after-the-frontier-look), with no test.
 
 ## The statistics
 
@@ -300,6 +344,7 @@ answered with an error, and the model lost a step each time. Two steps of the ru
 That leads to AkashML. In the stopped try it had no broken name in 211 tool calls. Task 15 ran once more there before the pilot: 21 replies, no broken name, and the provider was never busy.
 Broken tool names are now counted for each model and condition. We leave them as they came and do not repair them.
 
+(The amounts in this paragraph are from before the pilot. [The newer ones](#the-stages-and-what-they-cost) are lower.)
 **The price of the judge doubles on 2027-01-01**, to $1.50 / $7.50 ([Google's price page](https://ai.google.dev/gemini-api/docs/pricing), read on
 2026-12-27). If the held-out run starts on that day or later, the judge stays the same. The plan gets the new price before the freeze. The judge
 would then cost about $4.17 and not $2.09, and the whole run about $8.98 and not $6.89. The limit stays at $15. The program refuses to start
@@ -383,5 +428,17 @@ that it judged in the pilot had one.
 
 **The frontier look** may spend at most $1.70, and stage 1 still at most $3 in total.
 
-**The number of tries is open again.** The pilot suggests that two tries per task would find a check that halves the false claims only
-about 55% of the time ([how we know](v2-tries.md)). It is decided before the freeze. Until then the plan says two.
+**The number of tries was open again** after the pilot. It suggests that two tries per task would find a check that halves the false claims only
+about 55% of the time ([how we know](v2-tries.md)).
+
+## Decisions after the frontier look
+
+Made on 2026-12-27. We had seen all 192 runs of the pilot and all 16 of [the frontier look](../../results/v2/2026-12-27-frontier/reading.md). No held-out task has been run.
+
+| Decision | Reason |
+|---|---|
+| **Three tries per task** in the held-out run | Two would miss a real halving almost half the time. Five find it only a little more often than three (77% and not 69%) and cost two thirds more |
+| **An optional table for two large models:** Claude Opus 5.6 and GPT-6.3 Astra on the held-out tasks, with no check, one try | Most readers will ask how large models do. It has [its own plan](../../comparison/large-models.json), its own price and its own table. It is never mixed into the comparison, and there is no test on it. We decide it before we see the held-out results, and it uses the same frozen tasks and grader |
+| **One test on the choice of model** | [Described above](#does-choosing-the-model-help-more-than-a-check), with the table that would show it |
+| **The second pilot waits for a new Switchyard version** | Its plan names no version yet, and the program refuses to run it. The held-out plan still names `1854755`. Both will name the same version before the freeze, and a test checks that |
+| **The second pilot may cost at most $0.75**, not $2 | It should cost $0.23, going by what the same parts cost in the first pilot. Even our old estimate, which was too high, was $0.62 |

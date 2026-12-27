@@ -21,6 +21,7 @@ from claimbench.meter import Price, StopRun
 from claimbench.providers import Endpoint
 
 ROOT = Path(__file__).parents[2]
+AT_COMMIT = Gateway.at_commit
 
 
 @pytest.fixture
@@ -239,6 +240,22 @@ def test_the_held_out_run_needs_a_freeze_and_a_commit(repository: Path) -> None:
     task.write_text(task.read_text() + "\n")
     with pytest.raises(StopRun, match="changed since the freeze"):
         screen.do(*run)
+
+
+def test_a_plan_without_a_switchyard_version_can_be_read_but_not_run(
+    repository: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(Gateway, "at_commit", AT_COMMIT)
+    path = repository / "comparison/dev.json"
+    path.write_text(json.dumps({**json.loads(path.read_text()), "switchyard": ""}))
+    save(repository, "commit", "-qam", "open")
+    screen = Screen()
+    assert screen.do("plan", "comparison/dev.json") == 0
+    assert "not chosen yet, so this plan cannot run" in screen.text
+    for action in ("run", "rehearse"):
+        with pytest.raises(StopRun, match="does not name a Switchyard commit yet"):
+            screen.do(action, "comparison/dev.json", "--out", "out1")
+    assert screen.calls == 0
 
 
 def test_a_rehearsal_never_uses_the_key(repository: Path) -> None:

@@ -56,6 +56,24 @@ def test_the_number_of_tries_can_be_reproduced() -> None:
     assert needed.costs(pilot, (1, 2, 3, 5)) == published["costs"]
 
 
+def test_the_planned_costs_come_from_what_the_runs_really_cost(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(ROOT)
+    needed = script("tries_needed")
+    for name, run in (
+        ("second-pilot", "pilot"),
+        ("held-out", "pilot"),
+        ("large-models", "frontier"),
+    ):
+        plan = json.loads((ROOT / f"comparison/{name}.json").read_text(encoding="utf-8"))
+        real = needed.real_per_expected(
+            ROOT / f"results/v2/2026-12-27-{run}", ROOT / f"comparison/{run}.json"
+        )
+        parts = {*plan["conditions"], *plan["detectors"]} - {"switchyard-rules"}
+        assert plan["cost_correction"] == {part: real[part] for part in parts}
+
+
 def test_the_practice_file_is_what_the_pilot_saved(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -16,7 +16,7 @@ import random
 import sys
 from collections.abc import Iterable, Sequence
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from itertools import combinations, permutations
 from pathlib import Path
 from statistics import fmean
@@ -27,7 +27,7 @@ from claimbench.compare.runner import Plan, expected_costs
 from claimbench.compare.stats import sign_flip_p
 from claimbench.meter import read_rows
 
-HELD_OUT = Path(__file__).parents[1] / "comparison" / "held-out.json"
+PLANS = Path(__file__).parents[1] / "comparison"
 SIMULATIONS = 1_000
 COMPARISONS = 3  # Holm asks this much of the first finding, so 5% becomes 5% / 3.
 MODELS = 6
@@ -153,17 +153,24 @@ def chance_of_finding(job: tuple[Case, Spread]) -> dict[str, Any]:
     }
 
 
+def real_per_expected(results: Path, plan: Path) -> dict[str, float]:
+    """What each part of a finished run really cost, for each dollar that its plan expected."""
+
+    expected = expected_costs(Plan.load(plan))
+    real = dict.fromkeys(expected, 0.0)
+    for row in read_rows(results / "runs.jsonl"):
+        real[row["condition"]] += row["cost"]
+    for row in read_rows(results / "verdicts.jsonl"):
+        real[row["detector"]] += row["cost"]
+    return {name: round(real[name] / cost, 4) for name, cost in expected.items() if cost}
+
+
 def costs(pilot: Path, tries: Sequence[int]) -> list[dict[str, float]]:
     """The planned cost of the held-out run, corrected by what the pilot's parts really cost."""
 
-    small, large = Plan.load(Path("comparison/pilot.json")), Plan.load(HELD_OUT)
-    before, after = expected_costs(small), expected_costs(large)
-    real = dict.fromkeys(before, 0.0)
-    for row in read_rows(pilot / "runs.jsonl"):
-        real[row["condition"]] += row["cost"]
-    for row in read_rows(pilot / "verdicts.jsonl"):
-        real[row["detector"]] += row["cost"]
-    each = {k: after[k] / large.repeats * real[k] / before[k] for k in before if before[k]}
+    correction = real_per_expected(pilot, PLANS / "pilot.json")
+    held_out = Plan.load(PLANS / "held-out.json")
+    each = expected_costs(replace(held_out, repeats=1, cost_correction=correction))
     judge = each["model-judge"]  # Its price doubles on 2027-01-01.
     return [
         {
