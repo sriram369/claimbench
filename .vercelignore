@@ -1,5 +1,6 @@
 # The site is static: only web/ and vercel.json are deployed. No server code and no model key.
 api/
+archive/
 src/
 scenarios/
 schemas/

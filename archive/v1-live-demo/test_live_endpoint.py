@@ -17,7 +17,9 @@ ROOT = Path(__file__).parents[2]
 
 @pytest.fixture
 def api(monkeypatch: pytest.MonkeyPatch) -> Any:
-    spec = importlib.util.spec_from_file_location("live_run", ROOT / "api" / "run.py")
+    spec = importlib.util.spec_from_file_location(
+        "live_run", ROOT / "archive" / "v1-live-demo" / "run.py"
+    )
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

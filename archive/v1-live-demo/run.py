@@ -1,4 +1,6 @@
-"""POST /api/run: run one corpus scenario live on a cheap model, routed through Switchyard.
+"""ARCHIVED, not deployed: see README.md in this folder.
+
+POST /api/run: run one corpus scenario live on a cheap model, routed through Switchyard.
 
 The Switchyard client key lives only in this function's environment; visitors never see it, and
 model calls go to Switchyard, which holds the provider key and enforces the client's spend cap.
@@ -23,7 +25,7 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from claimbench.adapters.llm import ChatCompletionsAgent, LLMError, _http_transport  # noqa: E402
