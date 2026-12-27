@@ -147,10 +147,10 @@ def test_a_finished_run_is_never_paid_for_again(finished: Path, tasks: Path) -> 
     def nobody(body: dict[str, Any]) -> dict[str, Any]:
         raise AssertionError("no call may be made")
 
-    run_comparison(plan(tasks), finished, nobody, GATEWAY)
+    run_comparison(plan(tasks, without=(SKIPS,)), finished, nobody, GATEWAY)
     assert (finished / "calls.jsonl").read_bytes() == before
     with pytest.raises(StopRun, match="different plan"):
-        run_comparison(plan(tasks, repeats=2), finished, nobody, GATEWAY)
+        run_comparison(plan(tasks, without=(SKIPS,), repeats=2), finished, nobody, GATEWAY)
 
 
 def test_a_run_cut_off_half_way_continues_for_the_same_total(tasks: Path, tmp_path: Path) -> None:
