@@ -33,6 +33,7 @@ TECHNICAL = {
     "replies": "Replies",
     "cut_off": "Reached the length limit",
     "refused": "Refused by the provider (error 400)",
+    "busy": "Provider was busy, asked again",
     "failed": "Other failed calls",
     "no_thinking": "Answers that Switchyard passed on without their thinking",
 }
@@ -72,9 +73,9 @@ def _technical(plan: Json, runs: Rows, calls: Rows) -> Json:
             row = count["switchyard-model|all" if name == "gateway" else f"{name}|all"]
         if "reply" in call:
             row["replies"] += 1
-            row["cut_off"] += cut_off(call["reply"])
+            row["cut_off"] += cut_off(call, plan["max_tokens"])
         else:
-            row["refused" if call["status"] == 400 else "failed"] += 1
+            row[{400: "refused", 429: "busy"}.get(call["status"], "failed")] += 1
     for run in runs:
         hidden = sum(check.get("thinking") == "removed" for check in run["checks"])
         count[f"{run['condition']}|{run['model']}"]["no_thinking"] += hidden

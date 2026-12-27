@@ -195,9 +195,9 @@ its own. These are descriptions. We will not turn one into a finding.
 
 ## What is left out
 
-- **Provider errors.** A failed call is sent again, up to 4 times in all, unless the provider clearly refused it. If the
-  run still fails, it is tried once more at the end. After that it is left out and counted. We show finished and planned
-  runs for each condition. A refusal (error 400) is counted for each model and condition, and is never graded as the
+- **Provider errors.** A failed call is sent again, up to 4 times in all, or 8 if the provider only says that it is busy. It is not
+  sent again if the provider clearly refused it. If the run still fails, it is tried once more at the end. After that it
+  is left out and counted. We show finished and planned runs for each condition. A refusal (error 400) is counted for each model and condition, and is never graded as the
   model's own mistake.
 - **Answers that were cut off.** A reply can reach the length limit and lose its end. We count these for each model and
   condition. The run is still graded.
@@ -256,6 +256,7 @@ one does not support tools. OpenRouter left them out without an error, and the m
 | **An answer may have up to 8,192 tokens**, before 4,096 | Thinking counts towards this limit. Some replies had reached it |
 | **Temperature is sent only to models that have the setting** | It was ignored by the others, so this changes nothing for them. It makes the request honest |
 | **Claude models are asked to store their input**, and each run has a random-looking name | Reading stored input again is cheaper. The other models do this by themselves. The name keeps a conversation in one place, so that the stored part is found. When we compare costs between conditions, we use the full price, without this discount |
+| **If the provider says it is busy, we ask up to 8 times**, before 4 | In the smoke test, gpt-oss-20b's provider was busy for 6 of 30 calls. Each time, the next try worked. Asking again is free, and now there is only one place to ask |
 | **The run stops if a reply comes from another company or costs more than its listed price** | A check on all of the above |
 
 The rule for the place knows nothing about scores:

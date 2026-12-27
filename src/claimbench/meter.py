@@ -30,9 +30,10 @@ Json = dict[str, Any]
 Upstream = Callable[[Json], Mapping[str, Any]]
 
 BAD_KEY, NO_CREDIT = 401, 402
+_BUSY = 429
 # The provider refused before any work was done, so nothing is owed.
-_FREE_ERRORS = {400, BAD_KEY, NO_CREDIT, 403, 404, 422, 429}
-_RETRY = {408, 409, 429}
+_FREE_ERRORS = {400, BAD_KEY, NO_CREDIT, 403, 404, 422, _BUSY}
+_RETRY = {408, 409, _BUSY}
 # Text a provider may add around the request, such as its own tool instructions.
 _HIDDEN_TOKENS = 1000
 REPORT_TOOL = "submit_report"
@@ -86,6 +87,7 @@ class Meter:
         limit_usd: float,
         *,
         attempts: int = 4,
+        busy_attempts: int = 8,
         sleep: Callable[[float], None] = time.sleep,
         expect: Mapping[str, str] | None = None,
     ) -> None:
@@ -93,6 +95,7 @@ class Meter:
         self._upstream = upstream
         self._prices = prices
         self._attempts = attempts
+        self._busy_attempts = max(attempts, busy_attempts)
         self._sleep = sleep
         self._expect = dict(expect or {})
         self._lock = threading.Lock()
@@ -181,7 +184,7 @@ class Meter:
         )
         if not body.get("max_tokens"):
             raise StopRun("a request without max_tokens has no highest cost")
-        for attempt in range(self._attempts):
+        for attempt in range(self._busy_attempts):
             call = self._hold(key, most)
             started = time.monotonic()
             try:
@@ -199,7 +202,9 @@ class Meter:
                         else "the account or key has no credit left"
                     )
                 retryable = status is None or status in _RETRY or status >= 500
-                if not retryable or attempt + 1 == self._attempts:
+                # "Too many requests" is free, and a model may have only one place to go. Wait longer.
+                allowed = self._busy_attempts if status == _BUSY else self._attempts
+                if not retryable or attempt + 1 >= allowed:
                     raise
                 self._sleep(min(30.0, 2.0 * 2**attempt))
                 continue
@@ -372,10 +377,14 @@ def _refuse_errors(reply: Json) -> None:
         raise LLMError(f"model error: {json.dumps(error or reply)[:300]}", status)
 
 
-def cut_off(reply: Mapping[str, Any]) -> bool:
-    """True if the answer reached the length limit, so its end is missing."""
+def cut_off(call: Mapping[str, Any], max_tokens: int) -> bool:
+    """True if a saved answer reached the length limit, so its end is missing.
 
-    return bool(reply["choices"][0].get("finish_reason") == "length")
+    A provider may say "tool_calls" instead of "length" if the end was a long list of them.
+    """
+
+    ended = call["reply"]["choices"][0].get("finish_reason")
+    return ended == "length" or int(call["tokens_out"]) >= max_tokens
 
 
 def openrouter(

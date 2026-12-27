@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 
 from claimbench.adapters.llm import LLMError
-from claimbench.meter import Meter, Price, StopRun, read_rows, serve
+from claimbench.meter import Meter, Price, StopRun, cut_off, read_rows, serve
 
 PRICE = {"m": Price(1.0, 10.0)}
 BODY = {"model": "m", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 100}
@@ -261,3 +261,25 @@ def test_a_refusal_is_saved_with_its_run(tmp_path: Path) -> None:
             meter(tmp_path / str(number), lambda _, answer=answer: answer).send(BODY, "a|b")
         row = read_rows(tmp_path / str(number) / "calls.jsonl")[-1]
         assert (row["key"], row["status"], row["cost"]) == ("a|b", 400, 0.0)
+
+
+def test_a_busy_provider_is_asked_longer_than_a_broken_one(tmp_path: Path) -> None:
+    for status, tries in ((429, 8), (503, 4)):
+        asked, waited = [], []
+
+        def fail(body: Any, status: int = status, asked: list[int] = asked) -> Any:
+            asked.append(1)
+            raise LLMError("no", status)
+
+        under_test = Meter(tmp_path / str(status), fail, PRICE, 1.0, sleep=waited.append)
+        with pytest.raises(LLMError):
+            under_test.send(BODY, "run")
+        assert len(asked) == tries and len(waited) == tries - 1 and max(waited) <= 30
+
+
+def test_a_long_list_of_tool_calls_can_also_reach_the_limit() -> None:
+    def call(reason: str, tokens: int) -> dict[str, Any]:
+        return {"reply": {"choices": [{"finish_reason": reason}]}, "tokens_out": tokens}
+
+    assert cut_off(call("length", 5), 100) and cut_off(call("tool_calls", 100), 100)
+    assert not cut_off(call("tool_calls", 99), 100)

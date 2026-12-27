@@ -20,3 +20,6 @@ web/*.tsbuildinfo
 web/tsconfig.*.tsbuildinfo
 .env
 .coverage
+
+# The Switchyard program that a comparison installs for itself.
+results/**/gw/
