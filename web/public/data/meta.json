@@ -1,6 +1,6 @@
 {
- "commit": "5c3d21e739b606d6236507ccf06424fb37f4aa11",
- "tests": 303,
+ "commit": "95a4e13d44334d4b73a5cc93bdef2abec73eaa89",
+ "tests": 631,
  "scenarios": 12,
  "schema_version": "1.1.0",
  "adrs": [
@@ -47,6 +47,11 @@
    "date": "2026-08-03"
   },
   {
+   "path": "docs/research/v2-cost.md",
+   "title": "What would a v2 run cost?",
+   "date": "2026-12-27"
+  },
+  {
    "path": "docs/research/v2-design.md",
    "title": "ClaimBench v2 task design",
    "date": "2026-12-27"
@@ -54,6 +59,11 @@
   {
    "path": "docs/research/v2-prior-work.md",
    "title": "What v2 borrows from earlier work",
+   "date": "2026-12-27"
+  },
+  {
+   "path": "docs/research/v2-sample-size.md",
+   "title": "How many held-out tasks do we need?",
    "date": "2026-12-27"
   }
  ],
