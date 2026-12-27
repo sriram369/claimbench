@@ -202,7 +202,7 @@ class Meter:
                         else "the account or key has no credit left"
                     )
                 retryable = status is None or status in _RETRY or status >= 500
-                # "Too many requests" is free, and a model may have only one place to go. Wait longer.
+                # "Too many requests" is free, and a model may have only one place to go.
                 allowed = self._busy_attempts if status == _BUSY else self._attempts
                 if not retryable or attempt + 1 >= allowed:
                     raise

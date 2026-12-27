@@ -100,7 +100,7 @@ better prompt might do better.
 | Stage | Runs | Expected | Most it can cost |
 |---|---|---:|---:|
 | 1a. First try of the pilot, stopped | 99 of 192 | | $0.15 spent |
-| 1b. Smoke test: does every model work as set? One task each, and two with Switchyard | 10 | $0.34 | in the $3 |
+| 1b. Smoke test: does every model work as set? One task each, and two with Switchyard | 10 | $0.34 | $0.19 spent |
 | 1c. Pilot, on the 8 development tasks, one try | 192 | $1.23 | in the $3 |
 | 1d. Frontier look, two large models, no check, the same 8 tasks | 16 | $1.58 | in the $3 |
 | **Stage 1 together** | | **$3.30** | **$3** |
