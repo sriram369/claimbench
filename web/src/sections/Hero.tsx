@@ -25,8 +25,11 @@ export function Hero({ dark }: { dark: boolean }) {
       <h2 className="found-title">What we found</h2>
       <ul className="found">
         <li className="is-key">
-          <strong>{h.false_claims} false claims</strong>
-          <span>The agent said “done” and it was not. One small model, Llama 3.1 8B, made all of them.</span>
+          <strong>{h.false_claims} false claims caught</strong>
+          <span>
+            The agent said “done” and the work was wrong. These {h.false_claims} all came from one small model, Llama 3.1 8B.
+            Our rule missed at least {h.missed_false_claims.length} more, by gpt-oss-20b.
+          </span>
         </li>
         <li>
           <strong>

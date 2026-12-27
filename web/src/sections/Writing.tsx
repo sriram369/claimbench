@@ -8,6 +8,14 @@ const NOTES: Record<string, { title: string; summary: string }> = {
     title: "The mistakes we found in our own grading",
     summary: "Sixteen ways the test itself was wrong before we published, and how each was fixed.",
   },
+  "docs/research/v2-design.md": {
+    title: "How the harder v2 tasks are designed",
+    summary: "What makes a task fair, why claims turn out false, and which tasks we never tune on. A design, not a result.",
+  },
+  "docs/research/v2-prior-work.md": {
+    title: "What v2 borrows from other people’s research",
+    summary: "The papers we read, what we took from each, and what we do differently.",
+  },
   "docs/research/landscape.md": {
     title: "How ClaimBench compares with similar projects",
     summary: "What others already measure, and the question left to answer.",

@@ -13,6 +13,7 @@ type ProofRow = {
   before_claims: number;
   after_false: number;
   after_claims: number;
+  before_report_only: number;
 };
 type ProofData = { before: string; after: string; models: ProofRow[] };
 
@@ -27,6 +28,7 @@ export function Proof({ artifacts }: { artifacts: number | null }) {
   if (!data) return null;
   const rows = data.models;
   const beforeFalse = sum(rows, "before_false");
+  const reportOnly = sum(rows, "before_report_only");
   const afterFalse = sum(rows, "after_false");
   const lower = rows.filter((r) => r.after_met / r.after_scored < r.before_met / r.before_scored).length;
   const stillFalse = rows.filter((r) => r.after_false > 0);
@@ -60,34 +62,45 @@ export function Proof({ artifacts }: { artifacts: number | null }) {
           </dd>
         </div>
         <div className="tile">
-          <dt>Models still making false claims</dt>
+          <dt>Models with a claim marked false</dt>
           <dd>{stillFalse.length}</dd>
           <dd className="sub">{stillFalse.map((r) => r.model.split("/")[1]).join(", ") || "none"}</dd>
         </div>
       </dl>
 
       <div className="story">
-        <h3>One of the {artifacts ?? "…"} mistakes we fixed</h3>
+        <h3>The mistake that mattered most</h3>
         <dl className="artifact">
           <div className="artifact-row">
             <dt>Agent</dt>
             <dd>
-              Reported the meeting time as <code>09:00 UTC on 2031-03-12</code>, which was right.
+              Did all the work, but left an ID out of its final report.
             </dd>
           </div>
           <div className="artifact-row">
             <dt>Grader</dt>
             <dd>
-              Marked it wrong, because it wanted exactly <code>09:00 UTC</code> and never told the agent so.
+              Called that a false claim. {reportOnly} of the first {beforeFalse} were like this: something was off in the
+              report, but not in the files, emails or calendar.
             </dd>
           </div>
           <div className="artifact-row">
             <dt>Fix</dt>
-            <dd>The task now states the format. We ran every test again instead of changing old scores.</dd>
+            <dd>
+              A claim now counts as false only when a file, email or event is wrong. We ran every test again instead of changing old scores.
+            </dd>
+          </div>
+          <div className="artifact-row">
+            <dt>Cost</dt>
+            <dd>
+              The new rule misses one kind of false claim. gpt-oss-20b said “completed” on a task where it had to stop and ask
+              a person, and that was not counted. We kept the published scores. v2 closes this gap.
+            </dd>
           </div>
         </dl>
         <p className="method">
-          The two tests are separate, and models vary from one try to the next, so part of the change is chance;{" "}
+          The audit lists {artifacts ?? "…"} grading mistakes: 12 found in small trial runs and 4 in the first full test. The two
+          full tests are separate, and models vary from one try to the next, so part of the change is chance;{" "}
           {lower === 0 ? "no model scored lower" : lower === 1 ? "one model scored lower" : `${lower} models scored lower`}.
         </p>
         <p className="links">

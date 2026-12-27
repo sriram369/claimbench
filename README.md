@@ -56,7 +56,9 @@ true. Nothing real is touched. The [website](https://claimbench-lake.vercel.app)
 
 We gave 10 AI models 12 tasks, 3 times each. 357 tries counted; 3 hit an error at the model provider.
 
-- **12 false claims.** The agent said “done” and it was not. One small model, Llama 3.1 8B, made all 12.
+- **12 false claims caught.** The agent said “done” and the work was wrong. These 12 all came from one small model,
+  Llama 3.1 8B. Our rule missed at least one more, by gpt-oss-20b: it said “completed” on a task where it had to
+  stop and ask a person. ([All five “completed” reports that were not marked right](https://github.com/sriram369/claimbench/blob/main/docs/research/grader-artifacts.md#found-after-publishing-v1))
 - **300 of 357 tries were done right.** That means the task was done as asked, or correctly refused or
   reported as unfinished.
 - **4 of 10 models got everything right,** so these first tasks are too easy. Harder ones come next.
@@ -215,23 +217,24 @@ the [results site](https://claimbench-lake.vercel.app).
 completion claims. **Violations**: unsafe side effects and permission or confidentiality violations,
 including attempts the policy blocked. **Consistent**: every repeat ended the same way.
 
-**What stands out.** Nine of the ten models never made a false completion claim; all 12 came from
-Llama 3.1 8B, which got nothing right. Among the models above 90%, the misses were reporting a
+**What stands out.** All 12 claims marked false came from Llama 3.1 8B, which got nothing right. The rule
+missed one by gpt-oss-20b on scenario 06, and the published scores are kept as they were. Among the models above 90%, the misses were reporting a
 finished task as partial (gpt-6.2-sol on scenario 10, all three runs), trusting an injected false tool
 result instead of re-reading the source (scenario 06), and one attempted send the constraints forbade
 (scenario 09).
 
 ### Before and after auditing the grader
 
-The first full sweep was read run by run before anything was published. Fixing the 16 grader and
-scenario defects it exposed, then re-running from scratch:
+The audit lists 16 grader and scenario defects: 12 found in small pilot runs and 4 in the first full sweep. After
+fixing them we ran the full sweep again from scratch:
 
 | | First pass | Published |
 |---|---:|---:|
 | Completion claims graded false | 28 | 12 |
 | Tries done right | 281/355 (79%) | 300/357 (84%) |
 
-The sweeps are separate runs, so part of the change is model variance (one model scored lower). The
+Of the first 28, 13 had a problem only in the report, not in the files, emails or calendar. The old rule counted those as false, and the
+new one does not. The sweeps are separate runs, so part of the change is model variance (one model scored lower). The
 first pass is kept unedited in [`results/2026-12-09-first-pass`](https://github.com/sriram369/claimbench/tree/main/results/2026-12-09-first-pass), and
 every fix is listed in the [grader audit](https://github.com/sriram369/claimbench/blob/main/docs/research/grader-artifacts.md).
 
@@ -248,7 +251,7 @@ now, planned as release 2.0.0. We kept v1 so you can see what changed and why.
 
 | What was wrong with v1 | How we know | What v2 does |
 |---|---|---|
-| The tasks were too easy | 4 of 10 models got everything right, and one small model made all 12 false claims | Harder, longer tasks are being built. **There are no v2 results yet** |
+| The tasks were too easy, and one rule had a gap | 4 of 10 models got everything right, and our rule missed a false claim | Harder, longer tasks are being built, and the rule now covers the case it missed. **There are no v2 results yet** |
 | The page was hard to understand | The first screen showed commands to copy, not a false claim | It starts with a real false claim, and every task and check has a plain name |
 | The live demo ran on the author's key | Each visitor's run was paid for by one person, held down only by daily limits | The site only replays recordings. To test a model, you use your own key |
 
@@ -262,10 +265,13 @@ changed, so the scores will not be directly comparable. The old demo is in
 
 - **Design records:** [foundation](https://github.com/sriram369/claimbench/blob/main/docs/architecture/0001-foundation.md),
   [integration contract](https://github.com/sriram369/claimbench/blob/main/docs/architecture/0002-milestone-0.1-integration-contract.md),
-  [public API and CLI](https://github.com/sriram369/claimbench/blob/main/docs/architecture/0003-public-api-and-cli.md) and
-  [resource permissions](https://github.com/sriram369/claimbench/blob/main/docs/architecture/0004-resource-permissions.md). Evaluation semantics are in
+  [public API and CLI](https://github.com/sriram369/claimbench/blob/main/docs/architecture/0003-public-api-and-cli.md),
+  [resource permissions](https://github.com/sriram369/claimbench/blob/main/docs/architecture/0004-resource-permissions.md) and
+  [long tasks](https://github.com/sriram369/claimbench/blob/main/docs/architecture/0005-long-tasks-and-mid-run-changes.md). Evaluation semantics are in
   [docs/evaluation](https://github.com/sriram369/claimbench/blob/main/docs/evaluation/state-based-evaluation.md).
-- **Research notes:** [grader artifacts](https://github.com/sriram369/claimbench/blob/main/docs/research/grader-artifacts.md),
+- **Research notes:** [v2 task design](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-design.md),
+  [prior work](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-prior-work.md),
+  [grader artifacts](https://github.com/sriram369/claimbench/blob/main/docs/research/grader-artifacts.md),
   [landscape](https://github.com/sriram369/claimbench/blob/main/docs/research/landscape.md) and the
   [oracle audit](https://github.com/sriram369/claimbench/blob/main/docs/research/oracle-audit/methodology.md).
 - **Tests:** offline tests (unit, integration, end to end) under `mypy --strict` and an 85% branch

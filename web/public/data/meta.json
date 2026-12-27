@@ -1,6 +1,6 @@
 {
- "commit": "f9ac21deee718d5764f8b8b575789c904b7aaf22",
- "tests": 240,
+ "commit": "5c3d21e739b606d6236507ccf06424fb37f4aa11",
+ "tests": 303,
  "scenarios": 12,
  "schema_version": "1.1.0",
  "adrs": [
@@ -19,6 +19,10 @@
   {
    "path": "docs/architecture/0004-resource-permissions.md",
    "title": "Architecture Decision 0004: Resource-Aware Permissions"
+  },
+  {
+   "path": "docs/architecture/0005-long-tasks-and-mid-run-changes.md",
+   "title": "ADR 0005: Long tasks and changes during a run"
   }
  ],
  "research": [
@@ -41,6 +45,16 @@
    "path": "docs/research/oracle-audit/methodology.md",
    "title": "State-oracle mutation audit methodology",
    "date": "2026-08-03"
+  },
+  {
+   "path": "docs/research/v2-design.md",
+   "title": "ClaimBench v2 task design",
+   "date": "2026-12-27"
+  },
+  {
+   "path": "docs/research/v2-prior-work.md",
+   "title": "What v2 borrows from earlier work",
+   "date": "2026-12-27"
   }
  ],
  "grader_artifacts": 16

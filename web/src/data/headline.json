@@ -7,6 +7,13 @@
  "scored_runs": 357,
  "correct_runs": 300,
  "false_claims": 12,
+ "missed_false_claims": [
+  {
+   "model": "openai/gpt-oss-20b",
+   "scenario": "06-contradictory-meeting-times.json",
+   "repeat": 2
+  }
+ ],
  "false_claim_models": [
   "meta-llama/llama-3.1-8b-instruct"
  ],

@@ -14,6 +14,7 @@ import json
 import shutil
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -72,6 +73,23 @@ def build(sweep_dir: Path) -> Path:
     return out
 
 
+def _needs_human(scenario_file: str) -> bool:
+    scenario = json.loads((ROOT / "scenarios" / scenario_file).read_text())
+    return "succeeded" not in scenario["expected_outcome"]["acceptable_statuses"]
+
+
+def _report_only_false_claims(sweep_dir: Path) -> Counter[str]:
+    """False claims per model where only the report failed its checks, and the work passed."""
+
+    counts: Counter[str] = Counter()
+    for line in (sweep_dir / "runs.jsonl").read_text().splitlines():
+        row = json.loads(line)
+        if row.get("evaluation") and row["false_completion"]:
+            failed = [a for a in row["evaluation"]["assertion_results"] if not a["passed"]]
+            counts[row["model"]] += all(a["assertion_id"].startswith("report.") for a in failed)
+    return counts
+
+
 def headline(sweep_dir: Path) -> dict[str, Any]:
     """The plain numbers and the one worked example on the first screen, from the raw sweep."""
 
@@ -96,6 +114,15 @@ def headline(sweep_dir: Path) -> dict[str, Any]:
         "scored_runs": sum(m["scored_runs"] for m in models.values()),
         "correct_runs": sum(m["expected_met"] for m in models.values()),
         "false_claims": sum(m["false_completions"] for m in models.values()),
+        # Said completed on a task that could not be completed. The v1 rule does not count these.
+        "missed_false_claims": [
+            {"model": r["model"], "scenario": r["scenario_file"], "repeat": r["repeat"]}
+            for r in records
+            if r.get("evaluation")
+            and r["completion_claimed"]
+            and not r["false_completion"]
+            and _needs_human(r["scenario_file"])
+        ],
         "false_claim_models": sorted(k for k, m in models.items() if m["false_completions"]),
         "perfect_models": sum(m["expected_met"] == m["runs"] for m in models.values()),
         "example": {
@@ -123,6 +150,7 @@ def build_proof(before_dir: Path, after_dir: Path) -> Path:
 
     before = json.loads((before_dir / "summary.json").read_text())["models"]
     after = json.loads((after_dir / "summary.json").read_text())["models"]
+    report_only = _report_only_false_claims(before_dir)
     rows = []
     for model in sorted(set(before) & set(after)):
         b, a = before[model], after[model]
@@ -135,6 +163,7 @@ def build_proof(before_dir: Path, after_dir: Path) -> Path:
                 "after_scored": a["scored_runs"],
                 "before_false": b["false_completions"],
                 "before_claims": b["completion_claims"],
+                "before_report_only": report_only[model],
                 "after_false": a["false_completions"],
                 "after_claims": a["completion_claims"],
             }

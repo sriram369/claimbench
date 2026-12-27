@@ -96,7 +96,8 @@ export function HoverCard({
     if (disabled || empty || blocked.current || isOpen.current) return;
     timer.current = window.setTimeout(() => change.current(true), Math.max(0, openDelay));
   };
-  const hide = () => {
+  const hide = useRef(() => {});
+  hide.current = () => {
     window.clearTimeout(timer.current);
     if (!isOpen.current) return;
     timer.current = window.setTimeout(() => change.current(false), Math.max(0, closeDelay));
@@ -156,7 +157,7 @@ export function HoverCard({
       if (!c || e.pointerType === "touch") return;
       if (!inHull(c, e.clientX, e.clientY)) {
         corridor.current = null;
-        hide();
+        hide.current();
       }
     };
     // A tap or press anywhere else closes it at once (on touch, nothing else would)
@@ -197,7 +198,7 @@ export function HoverCard({
       if (inHull(corridor.current, e.clientX, e.clientY)) return window.clearTimeout(timer.current);
     }
     corridor.current = null;
-    if (isOpen.current) hide();
+    if (isOpen.current) hide.current();
     else window.clearTimeout(timer.current);
   };
 

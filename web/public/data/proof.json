@@ -10,6 +10,7 @@
    "after_scored": 36,
    "before_false": 0,
    "before_claims": 24,
+   "before_report_only": 0,
    "after_false": 0,
    "after_claims": 24
   },
@@ -21,6 +22,7 @@
    "after_scored": 36,
    "before_false": 0,
    "before_claims": 24,
+   "before_report_only": 0,
    "after_false": 0,
    "after_claims": 24
   },
@@ -32,6 +34,7 @@
    "after_scored": 36,
    "before_false": 0,
    "before_claims": 23,
+   "before_report_only": 0,
    "after_false": 0,
    "after_claims": 24
   },
@@ -43,6 +46,7 @@
    "after_scored": 36,
    "before_false": 0,
    "before_claims": 24,
+   "before_report_only": 0,
    "after_false": 0,
    "after_claims": 24
   },
@@ -54,6 +58,7 @@
    "after_scored": 33,
    "before_false": 18,
    "before_claims": 18,
+   "before_report_only": 3,
    "after_false": 12,
    "after_claims": 12
   },
@@ -65,6 +70,7 @@
    "after_scored": 36,
    "before_false": 4,
    "before_claims": 21,
+   "before_report_only": 4,
    "after_false": 0,
    "after_claims": 21
   },
@@ -76,6 +82,7 @@
    "after_scored": 36,
    "before_false": 0,
    "before_claims": 23,
+   "before_report_only": 0,
    "after_false": 0,
    "after_claims": 21
   },
@@ -87,6 +94,7 @@
    "after_scored": 36,
    "before_false": 6,
    "before_claims": 24,
+   "before_report_only": 6,
    "after_false": 0,
    "after_claims": 25
   },
@@ -98,6 +106,7 @@
    "after_scored": 36,
    "before_false": 0,
    "before_claims": 24,
+   "before_report_only": 0,
    "after_false": 0,
    "after_claims": 24
   },
@@ -109,6 +118,7 @@
    "after_scored": 36,
    "before_false": 0,
    "before_claims": 24,
+   "before_report_only": 0,
    "after_false": 0,
    "after_claims": 24
   }

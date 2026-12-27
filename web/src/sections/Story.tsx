@@ -7,9 +7,9 @@ export function Story() {
   const h = headline;
   const rows = [
     {
-      wrong: "The tasks were too easy",
-      evidence: `${h.perfect_models} of ${h.models} models got everything right, and one small model made all ${h.false_claims} false claims.`,
-      now: "Harder, longer tasks are being built. There are no v2 results yet.",
+      wrong: "The tasks were too easy, and one rule had a gap",
+      evidence: `${h.perfect_models} of ${h.models} models got everything right, and our rule missed a false claim.`,
+      now: "Harder, longer tasks are being built, and the rule now covers the case it missed. There are no v2 results yet.",
     },
     {
       wrong: "The page was hard to understand",
@@ -33,11 +33,11 @@ export function Story() {
       </div>
       <div className="story-shots">
         <figure>
-          <img src="/story/v1.webp" width={1280} height={800} loading="lazy" alt="The v1 first screen: a headline, two buttons and boxes of commands to copy" />
+          <img src="/story/v1.webp" width={1120} height={1400} loading="lazy" alt="The v1 first screen: a headline, two buttons and boxes of commands to copy" />
           <figcaption>v1: commands first</figcaption>
         </figure>
         <figure>
-          <img src="/story/v2.webp" width={1280} height={800} loading="lazy" alt="The v2 first screen: what the agent said, next to what it really sent" />
+          <img src="/story/v2.webp" width={1120} height={1400} loading="lazy" alt="The v2 first screen: what the agent said, next to what it really sent" />
           <figcaption>v2: a real false claim first</figcaption>
         </figure>
       </div>

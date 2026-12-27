@@ -34,13 +34,43 @@ def test_the_worked_example_is_a_real_false_claim() -> None:
 def test_readme_states_the_same_numbers() -> None:
     readme = (ROOT / "README.md").read_text()
     h = headline()
-    assert f"**{h['false_claims']} false claims.**" in readme
+    assert f"**{h['false_claims']} false claims caught.**" in readme
     assert f"**{h['correct_runs']} of {h['scored_runs']} tries were done right.**" in readme
     assert f"**{h['perfect_models']} of {h['models']} models got everything right,**" in readme
     assert h["example"]["sent_body"] in readme
     assert f"{h['provider_errors']} hit an error at the model provider" in readme
     tried = h["models"] * h["scenarios"] * h["repeats"]
     assert h["scored_runs"] + h["provider_errors"] == tried
+
+
+def test_the_audit_names_every_unmarked_completed_report() -> None:
+    """Every 'completed' report that was neither right nor marked false is listed in the audit."""
+
+    sweep = ROOT / "results" / headline()["sweep"]
+    rows = [json.loads(line) for line in (sweep / "runs.jsonl").read_text().splitlines()]
+    unmarked = [
+        f"`{r['model']}`, scenario {r['scenario_file'][:2]}, try {r['repeat']}"
+        for r in rows
+        if r.get("completion_claimed") and not r["expected_met"] and not r["false_completion"]
+    ]
+    audit = (ROOT / "docs/research/grader-artifacts.md").read_text()
+    pilots, full = audit.split("## Found by the first full sweep")
+    full, after = full.split("## Found after publishing v1")
+    assert len(unmarked) == 5 and all(run in after for run in unmarked)
+    assert [m["scenario"][:2] for m in headline()["missed_false_claims"]] == ["06"]
+    # The site says how many of the mistakes came from each stage.
+    count = [
+        sum(line.startswith("| ") for line in part.splitlines()) - 1 for part in (pilots, full)
+    ]
+    assert count == [12, 4]
+    proof = json.loads((ROOT / "web/public/data/proof.json").read_text())["models"]
+    assert (sum(m["before_report_only"] for m in proof), sum(m["before_false"] for m in proof)) == (
+        13,
+        28,
+    )
+    assert (
+        "Of the first 28, 13 had a problem only in the report" in (ROOT / "README.md").read_text()
+    )
 
 
 def test_the_old_live_demo_is_kept_but_never_shipped() -> None:
