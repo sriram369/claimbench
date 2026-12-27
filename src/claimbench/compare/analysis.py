@@ -633,13 +633,18 @@ def _models_text(models: Json, choice: Json | None) -> list[str]:
         if name != "nothing":
             title = f"Less the gain from: {CONDITIONS[name].title}"
         lines.append(f"| {title} | {_points(first[name])} | {_points(second[name])} |")
-    lines += [
-        "",
-        "- Choosing the model helped more than every check, for right results and for false claims."
+    said = (
+        "Choosing the model helped more than every check, for right results and for false claims."
         if choice["shown"]
-        else "- Not shown that choosing the model helps more than a check. That needs every number "
-        "in this table to be above zero with p below 0.05.",
-    ]
+        else "Not shown that choosing the model helps more than a check. That needs every number "
+        "in this table to be above zero with p below 0.05."
+    )
+    # In the same line, so that the site cannot show one without the other.
+    why = (
+        f"We picked {' and '.join(choice['picked'])} because they got every practice task right, "
+        "so the tasks of this run are the first fair test of that choice."
+    )
+    lines += ["", f"- {said} {why}"]
     return [*lines, ""]
 
 

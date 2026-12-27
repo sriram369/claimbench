@@ -136,7 +136,7 @@ better prompt might do better.
 | **Still to come** | | **$5.15, or $7.58** | **$15.75** |
 | Optional: two large models on the held-out tasks, no check, one try | 48 | $3.29, or $3.50 | $6 |
 
-Stages 3 and 5 and the optional part each need their own yes from Sriram. None has it yet.
+Stages 3 and 5 and the optional part each need their own yes from the project's owner. None has it yet.
 
 For stage 1, the expected cost came from scripted conversations and v1's token counts ([how](v2-cost.md)). The extra steps that each check
 causes were guesses. The real runs cost less, so the expected costs from stage 3 on are corrected by what each part really cost: the pilot for the
@@ -218,6 +218,7 @@ So we fix here, before that run, how we will look:
   check is made to stop false claims and not to do the task better. That makes eight tests with the sign-flip test from below. All eight must
   give p below 0.05. Because all must hold, no correction for several tests is needed.
 - **What we will say:** "Choosing the model helped more than every check", or "Not shown that choosing the model helps more than a check". Nothing in between.
+  Next to it, always: we picked GPT-6 Luna and Qwen 3.8 Flash because of the practice tasks, so the held-out tasks are the first fair test of that choice.
 - **What it cannot show:** that this holds for other models or other tasks, or that large models are not worth their price. For those there is only the
   [optional table](#decisions-after-the-frontier-look), with no test.
 
@@ -372,7 +373,7 @@ is not the second version that the rules above speak about.
 
 ### The frontier look
 
-Sriram asked for it after the stopped try, before any large model had run. It was picked by a rule: the newest top model from
+The project's owner asked for it after the stopped try, before any large model had run. It was picked by a rule: the newest top model from
 Anthropic and from OpenAI. Google is left out because the judge is a Google model. Both run the 8 development tasks once, with no check, and
 the same methods judge them. It has its own plan ([`frontier.json`](../../comparison/frontier.json)) and its own table. **Eight tasks can
 only give an impression.** It uses what the pilot leaves of the $3.

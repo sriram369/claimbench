@@ -97,6 +97,16 @@ def test_the_choice_must_help_more_than_every_check() -> None:
     assert found and not found["shown"]
 
 
+@pytest.mark.parametrize(
+    ("poor", "sentence"), [(0.25, "Choosing the model helped"), (1.0, "Not shown that choosing")]
+)
+def test_the_report_always_says_why_the_models_were_picked(poor: float, sentence: str) -> None:
+    result = {**analyse(PILOT), "choice": choice_of_model(PLAN, rows({"no-check": poor}))}
+    (line,) = [line for line in report(result).splitlines() if line.startswith(f"- {sentence}")]
+    assert "We picked good because they got every practice task right" in line
+    assert "the first fair test of that choice" in line
+
+
 def test_a_harmful_check_does_not_make_the_choice_look_good() -> None:
     found = choice_of_model(PLAN, rows({"no-check": 1.0, "switchyard": 0.0}))
     assert found and found["measures"]["success"]["switchyard"]["p"] < 0.05
