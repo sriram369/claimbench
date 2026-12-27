@@ -9,6 +9,7 @@ from itertools import combinations
 from pathlib import Path
 from typing import Any
 
+from claimbench.adapters.llm import LLMError, readable_arguments, refused_call
 from claimbench.adapters.tools import TOOL_SPECS, function_name
 from claimbench.meter import REPORT_TOOL, cut_off, read_rows, tool_calls
 
@@ -35,6 +36,7 @@ TECHNICAL = {
     "replies": "Replies",
     "cut_off": "Reached the length limit",
     "broken_names": "Replies with a broken tool name",
+    "unreadable": "Tool calls that could not be read",
     "refused": "Refused by the provider (error 400)",
     "busy": "Provider was busy, asked again",
     "failed": "Other failed calls",
@@ -78,6 +80,10 @@ def _technical(plan: Json, runs: Rows, calls: Rows) -> Json:
             row["replies"] += 1
             row["broken_names"] += any(n not in _TOOL_NAMES for n, _ in tool_calls(call["reply"]))
             row["cut_off"] += cut_off(call, plan["max_tokens"])
+            calls_made = tool_calls(call["reply"])
+            row["unreadable"] += sum(not readable_arguments(text) for _, text in calls_made)
+        elif refused_call(LLMError(call["error"], call["status"])):
+            row["unreadable"] += 1
         else:
             row[{400: "refused", 429: "busy"}.get(call["status"], "failed")] += 1
     for run in runs:
@@ -463,6 +469,10 @@ def _technical_text(part: Json) -> list[str]:
         "and is left out if it fails again. A reply that reached the length limit lost its end. "
         "A broken tool name is one that no tool has, such as a real name with extra letters. We "
         "leave it as it came, so the agent gets an error and loses a step. "
+        "A tool call that could not be read is also the model's own mistake: it was not run, the "
+        "agent was told, and the run went on and is graded. Most providers pass such a call on. "
+        "Groq refuses it with error 400, also if it can be read but does not fit the tool. All of "
+        "these are counted here. "
         "Switchyard removes the thinking from an answer that follows a hidden question, because "
         "the provider could refuse it in the next request.",
         "",

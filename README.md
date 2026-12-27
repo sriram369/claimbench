@@ -209,9 +209,11 @@ the setting with the least chance in the answers.
 > that [unsupported settings are ignored](https://openrouter.ai/docs/api/reference/overview). We found this on 2026-12-27, after the runs.
 > The results are unchanged. For these four, read "Consistent" as three tries at the maker's own setting.
 
-> **Two more limits, found on 2026-12-27 while we prepared v2:**
+> **Three more limits, found on 2026-12-27 while we prepared v2:**
 > - In 11 of Llama 3.1 8B's 33 tries, no tool ran at all. The saved replies show that it knew the tools, but wrote its calls as plain
 >   text, in a form that the provider did not recognise. These tries count as failed, not as false claims. In all 12 false claims, its tools did run.
+> - The 3 provider errors below are Llama 3.1 8B's other tries, all on task 06. Its provider, Groq, refused its report because `event_id`
+>   was `null`. We did not score them, but the mistake was Llama's own. v2 lets such a run go on, and scores it.
 > - Some models think before they act, and expect to get that thinking back at the next step. We did not send it back. They may do better in
 >   an app that does. v2 sends it back.
 

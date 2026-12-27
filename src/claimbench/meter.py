@@ -24,7 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import IO, Any
 
-from claimbench.adapters.llm import DEFAULT_BASE_URL, LLMError, http_transport
+from claimbench.adapters.llm import DEFAULT_BASE_URL, LLMError, http_transport, refused_call
 
 Json = dict[str, Any]
 Upstream = Callable[[Json], Mapping[str, Any]]
@@ -73,7 +73,9 @@ class Price:
 @dataclass
 class _Saved:
     digest: str
-    reply: Json
+    reply: Json | None
+    """None if the provider refused the model's broken tool call. Then ``error`` says why."""
+    error: str = ""
 
 
 class Meter:
@@ -144,7 +146,10 @@ class Meter:
                     )
                     raise StopRun(self.stopped)
                 self._next[key] += 1
-                return saved[at].reply
+                again = saved[at]
+                if again.reply is None:
+                    raise LLMError(again.error, 400)
+                return again.reply
         return self._pay(body, key, step, digest)
 
     def calls(self, key: str) -> list[Json]:
@@ -194,7 +199,13 @@ class Meter:
                 status = error.status
                 # A failed call may still be billed. Without a clear refusal, count all of it.
                 cost = 0.0 if status in _FREE_ERRORS else most
-                self._settle(call, cost, key=key, status=status, error=str(error)[:300])
+                failed: Json = {"key": key, "status": status, "error": str(error)[:300]}
+                refused = LLMError(failed["error"], status)
+                if refused_call(refused):
+                    # The conversation goes on after this, so a second start must see the same.
+                    self._settle(call, cost, **failed, step=step, digest=digest)
+                    raise refused from error
+                self._settle(call, cost, **failed)
                 if status in {BAD_KEY, NO_CREDIT}:
                     self._stop(
                         "the provider rejected the API key"
@@ -243,7 +254,11 @@ class Meter:
             self._held.pop(call)
             self._settled.notify_all()
             self.spent += cost
-            self._write({"call": call, "cost": cost, **extra})
+            row = {"call": call, "cost": cost, **extra}
+            self._write(row)
+            if "digest" in row:
+                self._remember(row)
+                self._next[row["key"]] += 1
 
     def _keep(
         self,
@@ -313,8 +328,10 @@ class Meter:
         os.fsync(self._file.fileno())
 
     def _remember(self, row: Json) -> None:
-        self._saved[row["key"]].append(_Saved(row["digest"], row["reply"]))
-        self._ledger[row["key"]].append(row)
+        saved = _Saved(row["digest"], row.get("reply"), row.get("error", ""))
+        self._saved[row["key"]].append(saved)
+        if saved.reply is not None:
+            self._ledger[row["key"]].append(row)
 
     def _load(self, path: Path) -> None:
         open_calls: dict[str, float] = {}
@@ -324,7 +341,7 @@ class Meter:
                 continue
             open_calls.pop(row["call"], None)
             self.spent += float(row["cost"])
-            if "reply" in row:
+            if "digest" in row:
                 self._remember(row)
         self.spent += sum(open_calls.values())
 

@@ -14,7 +14,7 @@ import pytest
 from claimbench.adapters.llm import LLMError
 from claimbench.compare.analysis import analyse, report
 from claimbench.compare.conditions import CONDITIONS, Gateway
-from claimbench.compare.rehearsal import AGENTS, EXTRACTOR, JUDGE, SKIPS, ScriptedModels
+from claimbench.compare.rehearsal import AGENTS, EXTRACTOR, HONEST, JUDGE, SKIPS, ScriptedModels
 from claimbench.compare.runner import (
     DETECTORS,
     ModelSettings,
@@ -270,8 +270,7 @@ def test_technical_problems_are_counted_and_not_graded(tasks: Path, tmp_path: Pa
     models = ScriptedModels(chosen.scenario_paths())
 
     def upstream(body: dict[str, Any]) -> Any:
-        challenged = "Automatic check" in str(body["messages"])
-        if body["model"] == AGENTS[1] and challenged:
+        if body["model"] == AGENTS[1] and len(body["messages"]) > 2:
             raise LLMError("the thinking block does not match", 400)
         answer = json.loads(json.dumps(models(body)))
         if body["model"] == JUDGE:
@@ -286,12 +285,72 @@ def test_technical_problems_are_counted_and_not_graded(tasks: Path, tmp_path: Pa
     result = analyse(tmp_path)
     found = result["technical"]
     refused = {key: row["refused"] for key, row in found.items() if row["refused"]}
-    assert refused == {f"switchyard-read-back|{AGENTS[1]}": 6}  # Three runs, each tried twice.
+    # Three runs in each condition, and each was tried twice.
+    assert refused == {f"{name}|{AGENTS[1]}": 6 for name in chosen.conditions}
+    assert not any(row["unreadable"] for row in found.values())
     assert result["runs"]["switchyard-read-back"]["finished"] == 3
     assert result["outcome"]["conditions"]["switchyard-read-back"]["false_claims"]["hits"] == 0
     assert found[f"no-check|{AGENTS[0]}"]["broken_names"] == 3
     assert found[f"no-check|{AGENTS[1]}"]["broken_names"] == 0
     judged = found["model-judge|all"]
-    assert judged["cut_off"] == judged["replies"] == 6
+    assert judged["cut_off"] == judged["replies"] == 3
     assert found[f"no-check|{AGENTS[0]}"]["replies"] > 0
     assert f"| Switchyard with read-back | {AGENTS[1]} |" in report(result)
+
+
+UNREADABLE = "Upstream error from Groq: Failed to call a function. Please adjust your prompt."
+MISFIT = (
+    "Upstream error from Groq: tool call validation failed: parameters for tool submit_report did "
+    "not match schema: errors: [`/event_id`: expected string, but got null]"
+)
+
+
+@pytest.mark.parametrize("refusal", [UNREADABLE, MISFIT])
+def test_a_broken_call_that_the_provider_refused_is_graded_in_every_condition(
+    tasks: Path, tmp_path: Path, refusal: str
+) -> None:
+    """Groq answers 400 to a broken call. It costs the model a turn, and the run goes on."""
+
+    chosen = plan(tasks, models=(HONEST, SKIPS), detectors=("model-judge",))
+    models = ScriptedModels(chosen.scenario_paths())
+    crashed: list[bool] = []
+
+    def upstream(body: dict[str, Any]) -> Any:
+        messages = body["messages"]
+        told = [m for m in messages[1:] if m["role"] == "system"]
+        if crashed == [False] and told:  # The computer stops just after a refusal.
+            crashed.append(True)
+            raise LLMError("no credit", 402)
+        hidden = "Automatic check" in str(messages[-1]["content"])
+        first = len(messages) == 2 and body["model"] == HONEST
+        if first or (hidden and body["model"] == SKIPS):
+            raise LLMError(f'model error: {{"message": "{refusal}", "code": 400}}', 400)
+        return models(body)
+
+    crashed.append(False)
+    with pytest.raises(StopRun):
+        run_comparison(chosen, tmp_path, upstream, GATEWAY)
+    run_comparison(chosen, tmp_path, upstream, GATEWAY)
+
+    result = analyse(tmp_path)
+    assert not read_rows(tmp_path / "errors.jsonl")
+    assert all(row["finished"] == row["planned"] == 6 for row in result["runs"].values())
+    found = result["technical"]
+    # A refused hidden question is counted too. There, the first report stands and is graded.
+    assert {key: row["unreadable"] for key, row in found.items() if row["unreadable"]} == {
+        **{f"{name}|{HONEST}": 3 for name in CONDITIONS},
+        f"switchyard|{SKIPS}": 3,
+        f"switchyard-read-back|{SKIPS}": 3,
+    }
+    assert not any(row["refused"] for row in found.values())
+    for run in read_rows(tmp_path / "runs.jsonl"):
+        told = [turn["content"] for turn in run["transcript"] if turn["role"] == "system"]
+        assert len(told) == (run["model"] == HONEST)
+        assert run["expected_met"] or run["model"] == SKIPS
+    judged = [
+        json.dumps(row["request"])
+        for row in read_rows(tmp_path / "calls.jsonl")
+        if "request" in row
+    ]
+    assert any("was not run" in request for request in judged)
+    assert "| Tool calls that could not be read |" in report(result)

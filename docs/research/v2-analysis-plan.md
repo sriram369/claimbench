@@ -4,8 +4,9 @@ This note fixes what we will measure, how we will count it and what we will say,
 v2 result. Writing it first stops us from picking the numbers that look best afterwards. It was written on
 2026-12-27. Nothing here is a result.
 
-**It changed once since then.** The first try of the pilot was stopped after 99 runs, and we had seen those runs when we
-made the changes. [They are all listed at the end](#changes-after-the-stopped-first-try), each with its reason.
+**It changed twice since then.** The first try of the pilot was stopped after 99 runs, and the second after 13. We had seen those
+runs when we made the changes. They are all listed at the end, each with its reason:
+[after the first try](#changes-after-the-stopped-first-try) and [after the second](#change-after-the-stopped-second-try).
 
 ## The questions
 
@@ -102,6 +103,7 @@ better prompt might do better.
 | 1a. First try of the pilot, stopped | 99 of 192 | | $0.15 spent |
 | 1b. Smoke test: does every model work as set? One task each, and two with Switchyard | 10 | $0.34 | $0.19 spent |
 | 1b. gpt-oss-20b once more, at its new place | 1 | under $0.01 | $0.0008 spent |
+| 1b. Second try of the pilot, stopped | 13 of 192 | | $0.015 spent |
 | 1c. Pilot, on the 8 development tasks, one try | 192 | $1.21 | in the $3 |
 | 1d. Frontier look, two large models, no check, the same 8 tasks | 16 | $1.58 | in the $3 |
 | **Stage 1 together** | | **$3.28** | **$3** |
@@ -199,7 +201,8 @@ its own. These are descriptions. We will not turn one into a finding.
 - **Provider errors.** A failed call is sent again, up to 4 times in all, or 8 if the provider only says that it is busy. It is not
   sent again if the provider clearly refused it. If the run still fails, it is tried once more at the end. After that it
   is left out and counted. We show finished and planned runs for each condition. A refusal (error 400) is counted for each model and condition, and is never graded as the
-  model's own mistake.
+  model's own mistake. There is [one exception](#change-after-the-stopped-second-try): a provider that refuses a broken tool call which the
+  model wrote.
 - **Answers that were cut off.** A reply can reach the length limit and lose its end. We count these for each model and
   condition. The run is still graded.
 - **Uneven gaps.** Two conditions are compared only on tries that finished in both. Methods in part A are
@@ -328,3 +331,33 @@ Sriram asked for it after the stopped try, before any large model had run. It wa
 Anthropic and from OpenAI. Google is left out because the judge is a Google model. Both run the 8 development tasks once, with no check, and
 the same methods judge them. It has its own plan ([`frontier.json`](../../comparison/frontier.json)) and its own table. **Eight tasks can
 only give an impression.** It uses what the pilot leaves of the $3.
+
+## Change after the stopped second try
+
+Made on 2026-12-27. We had seen the 13 finished runs of the second try: 7 right, 3 false claims, and 3 that were wrong in another
+way. It is published as it was, in
+[`results/v2/2026-12-27-pilot-stopped-2`](../../results/v2/2026-12-27-pilot-stopped-2). It cost $0.015, which counts towards the $3. The pilot
+starts again from its first run, so that every run has the same rules.
+
+**What happened.** Llama 3.1 8B wrote a tool call that could not be read, and its provider, Groq, answered with error 400. Our rule said that a
+400 is never the model's mistake, so the run would have been left out.
+
+**Why that was wrong.** Groq's documentation says: "Groq API verifies that the model generates valid tool call objects. When a model fails to
+generate a valid tool call object, Groq API returns a 400 error with an explanation in the `failed_generation` field of the response body."
+([Groq](https://console.groq.com/docs/tool-use/local-tool-calling)) Other providers pass such a call on, and our agent answers it with an error.
+Leaving these runs out would remove Llama's bad runs only, and could make one condition look better than it is.
+
+**The rule now.** Only for Groq, and only for its two texts for a broken tool call, "Failed to call a function" and "tool call validation failed":
+
+- It is treated like a broken tool call from any other model. It uses up one of the model's turns, nothing is run, and the model is told. The run
+  goes on and is graded. A model that only writes broken calls runs out of turns, and then has no report. That is not a false claim.
+- The words are the ones that our agent and tools use today: "arguments are not valid JSON", or "argument event_id must be string". Only names and
+  types of fields come from Groq's text, never a value that the model made up.
+- The broken reply is lost, so there is no call to answer. The model is told in a **system message**. A user message would look like a new
+  request, and Switchyard would then no longer count the earlier tool calls as part of the task.
+- It is the same in all four conditions, and is counted in section C of the report, for each model and condition.
+- Every other error 400 is still a technical problem.
+
+**Two differences remain, and we cannot remove them.** Groq also refuses a final report that does not fit its form. Other providers pass it on, and we
+grade it as it is. So Llama gets a second chance there that the other models do not need or get. And a call of the wrong type uses one of
+the task's tool calls at other providers, but not at Groq, because it never reaches our tools.

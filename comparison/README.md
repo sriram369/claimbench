@@ -1,9 +1,11 @@
 # The v2 comparison
 
 Can an extra check stop AI agents from saying "done" when they are not? These files say exactly what will be
-run. **There are no results yet.** The first try of the pilot was stopped, because one model never received its tools. It is
-published [as it was](../results/v2/2026-12-27-pilot-stopped), and
-[the plan lists what changed after it](../docs/research/v2-analysis-plan.md#changes-after-the-stopped-first-try).
+run. **There are no results yet.** Two tries of the pilot were stopped early, and both are published as they were. In
+[the first](../results/v2/2026-12-27-pilot-stopped), one model never received its tools. In
+[the second](../results/v2/2026-12-27-pilot-stopped-2), a provider refused a broken tool call, and our rule would have left that run out. The plan
+lists [what changed after the first](../docs/research/v2-analysis-plan.md#changes-after-the-stopped-first-try) and
+[after the second](../docs/research/v2-analysis-plan.md#change-after-the-stopped-second-try).
 
 | File | What it is |
 |---|---|

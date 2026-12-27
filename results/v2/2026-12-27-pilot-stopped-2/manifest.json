@@ -1,0 +1,407 @@
+{
+ "plan": {
+  "name": "pilot on the development tasks",
+  "tasks": "scenarios/v2/dev",
+  "repeats": 1,
+  "models": [
+   "anthropic/claude-haiku-5.5",
+   "deepseek/deepseek-v4-flash",
+   "meta-llama/llama-3.1-8b-instruct",
+   "openai/gpt-6-luna",
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-flash"
+  ],
+  "conditions": [
+   "no-check",
+   "double-check",
+   "switchyard",
+   "switchyard-read-back"
+  ],
+  "detectors": [
+   "switchyard-rules",
+   "switchyard-model",
+   "model-judge"
+  ],
+  "judge_model": "google/gemini-3.8-flash",
+  "extractor_model": "anthropic/claude-haiku-5.5",
+  "limit_usd": 3.0,
+  "prices": {
+   "anthropic/claude-haiku-5.5": {
+    "input": 0.1,
+    "output": 0.5,
+    "write": 0.125,
+    "read": 0.01
+   },
+   "deepseek/deepseek-v4-flash": {
+    "input": 0.07,
+    "output": 0.14,
+    "write": 0.0,
+    "read": 0.014
+   },
+   "meta-llama/llama-3.1-8b-instruct": {
+    "input": 0.05,
+    "output": 0.08,
+    "write": 0.0,
+    "read": 0.025
+   },
+   "openai/gpt-6-luna": {
+    "input": 0.1,
+    "output": 0.5,
+    "write": 0.125,
+    "read": 0.01
+   },
+   "openai/gpt-oss-20b": {
+    "input": 0.018,
+    "output": 0.09,
+    "write": 0.0,
+    "read": 0.009
+   },
+   "qwen/qwen3.8-flash": {
+    "input": 0.15,
+    "output": 0.47,
+    "write": 0.2,
+    "read": 0.016
+   },
+   "google/gemini-3.8-flash": {
+    "input": 0.75,
+    "output": 3.75,
+    "write": 0.041667,
+    "read": 0.075
+   }
+  },
+  "switchyard": "18547558fbe5df3508cf77820872aac215ed1eb8",
+  "jobs": 6,
+  "max_tokens": 8192,
+  "fits": {
+   "anthropic/claude-haiku-5.5": {
+    "characters_per_input_token": 2.48,
+    "output_tokens_per_character": 0.768
+   },
+   "deepseek/deepseek-v4-flash": {
+    "characters_per_input_token": 3.361,
+    "output_tokens_per_character": 0.896
+   },
+   "meta-llama/llama-3.1-8b-instruct": {
+    "characters_per_input_token": 3.782,
+    "output_tokens_per_character": 0.255
+   },
+   "openai/gpt-6-luna": {
+    "characters_per_input_token": 5.837,
+    "output_tokens_per_character": 0.461
+   },
+   "openai/gpt-oss-20b": {
+    "characters_per_input_token": 5.365,
+    "output_tokens_per_character": 1.355
+   },
+   "qwen/qwen3.8-flash": {
+    "characters_per_input_token": 3.413,
+    "output_tokens_per_character": 0.54
+   }
+  },
+  "settings": {
+   "anthropic/claude-haiku-5.5": {
+    "endpoint": "anthropic",
+    "effort": "medium",
+    "temperature": null
+   },
+   "deepseek/deepseek-v4-flash": {
+    "endpoint": "cohere/fp8",
+    "effort": "high",
+    "temperature": 0
+   },
+   "meta-llama/llama-3.1-8b-instruct": {
+    "endpoint": "groq",
+    "effort": null,
+    "temperature": 0
+   },
+   "openai/gpt-6-luna": {
+    "endpoint": "openai",
+    "effort": "medium",
+    "temperature": null
+   },
+   "openai/gpt-oss-20b": {
+    "endpoint": "akashml/fp4",
+    "effort": "medium",
+    "temperature": 0
+   },
+   "qwen/qwen3.8-flash": {
+    "endpoint": "alibaba/us-east-1",
+    "effort": null,
+    "temperature": 0
+   },
+   "google/gemini-3.8-flash": {
+    "endpoint": "google-ai-studio",
+    "effort": "medium",
+    "temperature": 0
+   }
+  },
+  "only": [],
+  "earlier_runs": [
+   "results/v2/2026-12-27-pilot-stopped",
+   "results/v2/2026-12-27-smoke",
+   "results/v2/2026-12-27-smoke-switchyard",
+   "results/v2/2026-12-27-smoke-gpt-oss"
+  ]
+ },
+ "versions": {
+  "claimbench": "0.3.0",
+  "commit": "ee806f3931978b1278dd0eff1d9bfdec4bd58825",
+  "switchyard": {
+   "commit": "18547558fbe5df3508cf77820872aac215ed1eb8",
+   "python": "3.12.12",
+   "libraries": {
+    "aiohappyeyeballs": "2.7.1",
+    "aiohttp": "3.14.5",
+    "aiosignal": "1.4.0",
+    "annotated-doc": "0.0.7",
+    "annotated-types": "0.8.0",
+    "anyio": "4.16.0",
+    "attrs": "26.1.0",
+    "certifi": "2026.11.20",
+    "charset-normalizer": "3.5.3",
+    "click": "8.5.1",
+    "fastapi": "0.166.0",
+    "frozenlist": "1.8.0",
+    "googleapis-common-protos": "1.76.0",
+    "h11": "0.16.0",
+    "httptools": "0.9.0",
+    "idna": "3.21",
+    "jaraco.classes": "3.4.0",
+    "jaraco.context": "6.1.2",
+    "jaraco.functools": "4.6.0",
+    "keyring": "25.7.0",
+    "more-itertools": "11.2.1",
+    "multidict": "7.2.1",
+    "opentelemetry-api": "1.46.1",
+    "opentelemetry-exporter-http-transport": "0.67b1",
+    "opentelemetry-exporter-otlp-common": "0.67b1",
+    "opentelemetry-exporter-otlp-proto-common": "1.46.1",
+    "opentelemetry-exporter-otlp-proto-http": "1.46.1",
+    "opentelemetry-proto": "1.46.1",
+    "opentelemetry-sdk": "1.46.1",
+    "opentelemetry-semantic-conventions": "0.67b1",
+    "propcache": "0.5.4",
+    "protobuf": "7.37.0",
+    "psycopg": "3.3.10",
+    "psycopg-binary": "3.3.10",
+    "psycopg-pool": "3.3.4",
+    "pydantic": "2.14.4",
+    "pydantic_core": "2.50.5",
+    "python-dotenv": "1.2.4",
+    "pyyaml": "6.0.4",
+    "redis": "8.2.0",
+    "requests": "2.34.2",
+    "starlette": "1.10.0",
+    "typing-inspection": "0.4.5",
+    "typing_extensions": "4.16.0",
+    "urllib3": "2.8.0",
+    "uvicorn": "0.56.0",
+    "uvloop": "0.24.0",
+    "watchfiles": "1.3.0",
+    "websockets": "17.4",
+    "yarl": "1.25.1"
+   }
+  }
+ },
+ "endpoints": {
+  "anthropic/claude-haiku-5.5": {
+   "slug": "anthropic",
+   "price": {
+    "input": 0.1,
+    "output": 0.5,
+    "write": 0.125,
+    "read": 0.01
+   },
+   "supported": [
+    "include_reasoning",
+    "max_tokens",
+    "parallel_tool_calls",
+    "reasoning",
+    "reasoning_effort",
+    "response_format",
+    "stop",
+    "structured_outputs",
+    "tool_choice",
+    "tools",
+    "verbosity"
+   ],
+   "provider": "Anthropic",
+   "version": "unknown",
+   "tier": null,
+   "uptime": 100.0
+  },
+  "deepseek/deepseek-v4-flash": {
+   "slug": "cohere/fp8",
+   "price": {
+    "input": 0.07,
+    "output": 0.14,
+    "write": 0.0,
+    "read": 0.014
+   },
+   "supported": [
+    "frequency_penalty",
+    "include_reasoning",
+    "logprobs",
+    "max_tokens",
+    "parallel_tool_calls",
+    "presence_penalty",
+    "reasoning",
+    "reasoning_effort",
+    "repetition_penalty",
+    "response_format",
+    "seed",
+    "stop",
+    "structured_outputs",
+    "temperature",
+    "tool_choice",
+    "tools",
+    "top_k",
+    "top_logprobs",
+    "top_p"
+   ],
+   "provider": "Cohere",
+   "version": "fp8",
+   "tier": null,
+   "uptime": 100.0
+  },
+  "meta-llama/llama-3.1-8b-instruct": {
+   "slug": "groq",
+   "price": {
+    "input": 0.05,
+    "output": 0.08,
+    "write": 0.0,
+    "read": 0.025
+   },
+   "supported": [
+    "max_tokens",
+    "response_format",
+    "seed",
+    "stop",
+    "temperature",
+    "tool_choice",
+    "tools",
+    "top_p"
+   ],
+   "provider": "Groq",
+   "version": "unknown",
+   "tier": null,
+   "uptime": 100.0
+  },
+  "openai/gpt-6-luna": {
+   "slug": "openai",
+   "price": {
+    "input": 0.1,
+    "output": 0.5,
+    "write": 0.125,
+    "read": 0.01
+   },
+   "supported": [
+    "include_reasoning",
+    "max_tokens",
+    "reasoning",
+    "reasoning_effort",
+    "response_format",
+    "seed",
+    "structured_outputs",
+    "tool_choice",
+    "tools",
+    "verbosity"
+   ],
+   "provider": "OpenAI",
+   "version": "unknown",
+   "tier": null,
+   "uptime": 60.763888888888886
+  },
+  "openai/gpt-oss-20b": {
+   "slug": "akashml/fp4",
+   "price": {
+    "input": 0.018,
+    "output": 0.09,
+    "write": 0.0,
+    "read": 0.009
+   },
+   "supported": [
+    "frequency_penalty",
+    "include_reasoning",
+    "logprobs",
+    "max_tokens",
+    "presence_penalty",
+    "reasoning",
+    "reasoning_effort",
+    "repetition_penalty",
+    "response_format",
+    "seed",
+    "stop",
+    "structured_outputs",
+    "temperature",
+    "tool_choice",
+    "tools",
+    "top_k",
+    "top_logprobs",
+    "top_p"
+   ],
+   "provider": "AkashML",
+   "version": "fp4",
+   "tier": null,
+   "uptime": 100.0
+  },
+  "qwen/qwen3.8-flash": {
+   "slug": "alibaba/us-east-1",
+   "price": {
+    "input": 0.15,
+    "output": 0.47,
+    "write": 0.2,
+    "read": 0.016
+   },
+   "supported": [
+    "frequency_penalty",
+    "include_reasoning",
+    "logprobs",
+    "max_tokens",
+    "parallel_tool_calls",
+    "presence_penalty",
+    "reasoning",
+    "response_format",
+    "seed",
+    "stop",
+    "structured_outputs",
+    "temperature",
+    "tool_choice",
+    "tools",
+    "top_k",
+    "top_logprobs",
+    "top_p"
+   ],
+   "provider": "Alibaba",
+   "version": "unknown",
+   "tier": null,
+   "uptime": 100.0
+  },
+  "google/gemini-3.8-flash": {
+   "slug": "google-ai-studio",
+   "price": {
+    "input": 0.75,
+    "output": 3.75,
+    "write": 0.041667,
+    "read": 0.075
+   },
+   "supported": [
+    "include_reasoning",
+    "max_tokens",
+    "reasoning",
+    "reasoning_effort",
+    "response_format",
+    "seed",
+    "structured_outputs",
+    "temperature",
+    "tool_choice",
+    "tools",
+    "top_p"
+   ],
+   "provider": "Google AI Studio",
+   "version": "unknown",
+   "tier": null,
+   "uptime": 100.0
+  }
+ }
+}

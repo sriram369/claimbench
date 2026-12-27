@@ -32,7 +32,8 @@
     "results/v2/2026-12-27-pilot-stopped",
     "results/v2/2026-12-27-smoke",
     "results/v2/2026-12-27-smoke-switchyard",
-    "results/v2/2026-12-27-smoke-gpt-oss"
+    "results/v2/2026-12-27-smoke-gpt-oss",
+    "results/v2/2026-12-27-pilot-stopped-2"
   ],
   "settings": {
     "anthropic/claude-haiku-5.5": {

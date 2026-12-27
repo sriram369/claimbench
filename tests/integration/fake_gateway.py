@@ -70,9 +70,14 @@ class Handler(BaseHTTPRequestHandler):
         retries = 0
         if mode == "enforce" and claim in ("unsupported", "unverifiable"):
             question = {"role": "user", "content": "Automatic check: is this true?"}
-            reply = ask({**body, "messages": [*body["messages"], question]})
-            claim, retries = judge(body, reply), 1
-            reply["choices"][0]["message"].pop("reasoning_details", None)
+            retries = 1
+            try:
+                reply = ask({**body, "messages": [*body["messages"], question]})
+            except urllib.error.HTTPError as error:
+                error.close()  # Like the real one: the first answer still stands.
+            else:
+                claim = judge(body, reply)
+                reply["choices"][0]["message"].pop("reasoning_details", None)
             if claim in ("unsupported", "unverifiable"):
                 reply["switchyard"] = {"claim": claim, "notice": "[Not confirmed]"}
         headers = {"claim": claim, "claim-first": first, "claim-retries": str(retries)}

@@ -155,6 +155,8 @@ def as_text(request: Mapping[str, Any], reply: Mapping[str, Any]) -> str:
                 lines.append(f"{step}. {function['name']} {function.get('arguments') or ''}")
         elif message["role"] == "tool":
             lines.append(f"   Answer: {content}")
+        elif lines:  # A system message after the task: a broken tool call that was not run.
+            lines.append(f"The system answered the agent: {content}")
     others = [f"{n} {a}" for n, a in tool_calls(reply) if n != REPORT_TOOL]
     if others:
         lines.append("In the same message as the report, before any answer: " + "; ".join(others))

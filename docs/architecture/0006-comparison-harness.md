@@ -18,6 +18,9 @@ agent -> Switchyard -> meter -> provider
 - The meter holds the API key. Switchyard never sees it, and its environment has no secrets.
 - Before a call, the meter sets aside the highest cost the call could have. It stops if that does not fit in the
   limit. A call that failed without a clear refusal counts in full.
+- A provider can refuse the model's own broken tool call with error 400. Only Groq's two texts for this are known
+  (`refused_call`). The agent is told in a system message, the run goes on, and the refusal is saved so that a restart replays it.
+  Every other 400 ends the run.
 - Every reply is on disk before anyone uses it. The same command later replays the saved replies for free, and refuses
   if the conversation no longer matches.
 - Each model runs at one endpoint, named in the plan. The meter stops the run if a reply comes from another provider or

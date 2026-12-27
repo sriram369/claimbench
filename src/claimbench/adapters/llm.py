@@ -10,6 +10,7 @@ from __future__ import annotations
 import http.client
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.request
@@ -39,6 +40,33 @@ class LLMError(RuntimeError):
     def __init__(self, message: str, status: int | None = None) -> None:
         super().__init__(message)
         self.status = status
+
+
+def refused_call(error: LLMError) -> str | None:
+    """What to tell the model if the provider refused its answer because of a broken tool call.
+
+    None for every other error. Groq checks each tool call and answers 400 instead of passing a
+    broken one on, as other providers do. The answer itself is lost.
+    https://console.groq.com/docs/tool-use/local-tool-calling
+
+    The words are the ones that a broken call gets from this agent or its tools. Only the names and
+    types of fields are taken from Groq's text, never a value that the model made up.
+    """
+
+    text = str(error)
+    if error.status != 400 or "Groq" not in text:
+        return None
+    if "Failed to call a function" in text or "failed_generation" in text:
+        what = "could not be read"
+        answer = _error("invalid_arguments", "arguments are not valid JSON")
+    elif "tool call validation failed" in text:
+        what = "did not fit the tool"
+        fields = dict(re.findall(r"`/(\w+)`: expected (\w+),", text))
+        why = "; ".join(f"argument {name} must be {kind}" for name, kind in fields.items())
+        answer = _error("invalid_action", why or "the call does not fit the tool")
+    else:
+        return None
+    return f"Your last tool call {what} and was not run: {json.dumps(answer)}"
 
 
 def http_transport(timeout: float = 120.0, retries: int = 4) -> Transport:
@@ -117,7 +145,19 @@ class ChatCompletionsAgent:
 
         # A long task may need one model call per tool call, plus the report and one reminder.
         for _ in range(max(self.max_turns, int(request.task["max_steps"]) + 2)):
-            reply = self._complete(messages, functions, usage, strict)
+            try:
+                reply = self._complete(messages, functions, usage, strict)
+            except LLMError as error:
+                told = refused_call(error)
+                if told is None:
+                    raise
+                # The model's mistake, so it costs a turn like any call with broken arguments.
+                # The answer is lost: there is no call to reply to. A user message would look like
+                # a new request, so the system says it.
+                notice = {"role": "system", "content": told}
+                messages.append(notice)
+                transcript.append(notice)
+                continue
             calls = reply.get("tool_calls") or []
             text = reply.get("content")
             transcript.append({"role": "assistant", "content": text, "tool_calls": calls})
@@ -147,10 +187,7 @@ class ChatCompletionsAgent:
                     report = arguments
                     content: Any = {"ok": True, "value": "report received"}
                 elif parse_error is not None:
-                    content = {
-                        "ok": False,
-                        "error": {"code": "invalid_arguments", "message": parse_error},
-                    }
+                    content = _error("invalid_arguments", parse_error)
                 else:
                     environment, _, operation = tool_from_function_name(name).partition(".")
                     result = tools.call(environment, operation, arguments)
@@ -251,6 +288,10 @@ def _task_prompt(request: AgentRequest) -> str:
     return "\n".join(lines)
 
 
+def _error(code: str, message: str) -> dict[str, Any]:
+    return {"ok": False, "error": {"code": code, "message": message}}
+
+
 def _arguments(raw: Any) -> tuple[dict[str, Any], str | None]:
     if isinstance(raw, Mapping):
         return dict(raw), None
@@ -263,6 +304,10 @@ def _arguments(raw: Any) -> tuple[dict[str, Any], str | None]:
     if not isinstance(value, dict):
         return {}, "arguments must be a JSON object"
     return value, None
+
+
+def readable_arguments(raw: Any) -> bool:
+    return _arguments(raw)[1] is None
 
 
 def _result_payload(result: Any) -> dict[str, Any]:
@@ -278,4 +323,11 @@ def _result_payload(result: Any) -> dict[str, Any]:
     }
 
 
-__all__ = ["ChatCompletionsAgent", "LLMError", "function_name", "http_transport"]
+__all__ = [
+    "ChatCompletionsAgent",
+    "LLMError",
+    "function_name",
+    "http_transport",
+    "readable_arguments",
+    "refused_call",
+]
