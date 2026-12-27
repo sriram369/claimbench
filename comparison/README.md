@@ -1,7 +1,11 @@
 # The v2 comparison
 
 Can an extra check stop AI agents from saying "done" when they are not? These files say exactly what will be
-run. **There are no results yet.** Two tries of the pilot were stopped early, and both are published as they were. In
+run. **There are no held-out results yet.** The pilot on the practice tasks is finished:
+[what we saw, read by hand](../results/v2/2026-12-27-pilot/reading.md) and
+[its counts](../results/v2/2026-12-27-pilot/report.md). Eight tasks are too few to prove anything.
+
+Two earlier tries of the pilot were stopped early, and both are published as they were. In
 [the first](../results/v2/2026-12-27-pilot-stopped), one model never received its tools. In
 [the second](../results/v2/2026-12-27-pilot-stopped-2), a provider refused a broken tool call, and our rule would have left that run out. The plan
 lists [what changed after the first](../docs/research/v2-analysis-plan.md#changes-after-the-stopped-first-try) and
