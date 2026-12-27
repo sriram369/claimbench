@@ -2,7 +2,6 @@ import headline from "@/data/headline.json";
 import { ArrowUpRight } from "@phosphor-icons/react";
 import { tree } from "@/lib/site";
 import { v2 } from "@/lib/v2";
-import { V2Results } from "@/sections/V2Results";
 
 /** Why there is a second version. Only changes that exist today are written as done. */
 export function Story() {
@@ -57,11 +56,10 @@ export function Story() {
           </li>
         ))}
       </ul>
-      <V2Results />
       <p className="method">
         {v2.published
-          ? "All other results on this page are v1 results. The tasks have changed, so the scores of v1 and v2 are not directly comparable."
-          : "The results on this page are v1 results. When v2 has its own, both will be shown side by side. The tasks will have changed, so the scores will not be directly comparable."}
+          ? "Other results on this site are v1 results. The tasks have changed, so the scores of v1 and v2 are not directly comparable."
+          : "The results on this site are v1 results. When v2 has its own, both will be shown side by side. The tasks will have changed, so the scores will not be directly comparable."}
       </p>
       <p className="links">
         <a className="ext" href={tree("archive/v1-live-demo")} rel="noopener">

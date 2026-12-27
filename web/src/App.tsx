@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight, GithubLogo, Moon, SealCheck, Sun } from "@phosphor-icons/react";
 import { ModelPage, RunPage, ScenarioPage } from "@/pages/Detail";
+import { AboutPage } from "@/pages/About";
 import { Benchmarks } from "@/sections/Benchmarks";
-import { Writing } from "@/sections/Writing";
 import { Demo } from "@/sections/Demo";
-import { Engineering } from "@/sections/Engineering";
 import { Hero } from "@/sections/Hero";
 import { HowItWorks } from "@/sections/HowItWorks";
+import { Limits } from "@/sections/Limits";
+import { Loop } from "@/sections/Loop";
+import { OwnAgent } from "@/sections/OwnAgent";
 import { Proof } from "@/sections/Proof";
-import { Story } from "@/sections/Story";
 import { TryIt } from "@/sections/TryIt";
+import { WentWrong } from "@/sections/WentWrong";
 import { loadSweep, type Sweep } from "@/lib/data";
 import { useMeta } from "@/lib/meta";
 import { useRoute } from "@/lib/router";
@@ -43,8 +45,11 @@ const NAV = [
   { id: "demo", label: "Watch a run" },
   { id: "results", label: "Results" },
   { id: "try", label: "Try it" },
-  { id: "engineering", label: "Engineering" },
+  { id: "own", label: "Your agent" },
 ];
+
+/** Sections of the deeper page. Their old links, such as "#/story", still work. */
+const ABOUT = ["about", "engineering", "story", "writing"];
 
 export function Wordmark() {
   return (
@@ -87,6 +92,9 @@ function Footer({ sweep }: { sweep: Sweep | null }) {
     {
       title: "Project",
       links: [
+        { href: "#/engineering", label: "How it is built" },
+        { href: "#/story", label: "From v1 to v2" },
+        { href: "#/writing", label: "Writing" },
         { href: REPO, label: "GitHub" },
         { href: code("docs/research/grader-artifacts.md"), label: "Grader audit" },
         { href: code("LICENSE"), label: "Apache-2.0 license" },
@@ -111,7 +119,7 @@ function Footer({ sweep }: { sweep: Sweep | null }) {
                 <li key={link.label}>
                   <a href={link.href} rel="noopener">
                     {link.label}
-                    <ArrowUpRight size={12} aria-hidden />
+                    {link.href.startsWith("http") && <ArrowUpRight size={12} aria-hidden />}
                   </a>
                 </li>
               ))}
@@ -149,7 +157,7 @@ export default function App() {
   // Deep links such as "#/results" land on that section of the home page.
   useEffect(() => {
     const section = route.parts.length === 1 ? route.parts[0] : null;
-    const known = ["how", "demo", "results", "proof", "story", "try", "engineering", "writing"];
+    const known = ["how", "demo", "results", "proof", "wrong", "limits", "loop", "try", "own", ...ABOUT];
     if (sweep && section && known.includes(section)) {
       window.setTimeout(() => document.getElementById(section)?.scrollIntoView({ block: "start" }), 60);
     }
@@ -169,7 +177,8 @@ export default function App() {
         {detail && page === "run" && <RunPage sweep={sweep} file={arg} />}
         {detail && page === "scenario" && <ScenarioPage sweep={sweep} file={arg} model={route.params.get("model")} />}
         {detail && page === "model" && <ModelPage sweep={sweep} id={route.parts.slice(1).join("/")} />}
-        {!detail && (
+        {sweep && ABOUT.includes(page) && <AboutPage meta={meta} sweep={sweep.name} />}
+        {!detail && !(sweep && ABOUT.includes(page)) && (
           <>
             <Hero dark={theme === "dark"} />
             <HowItWorks />
@@ -178,10 +187,11 @@ export default function App() {
                 <Demo sweep={sweep} />
                 <Benchmarks sweep={sweep} />
                 <Proof artifacts={meta?.grader_artifacts ?? null} />
-                <Story />
+                <WentWrong />
+                <Limits />
+                <Loop />
                 <TryIt />
-                <Engineering meta={meta} sweep={sweep.name} />
-                <Writing meta={meta} />
+                <OwnAgent />
               </>
             ) : (
               !failed && <p className="page g muted">Loading results…</p>

@@ -45,7 +45,7 @@ export function Engineering({ meta, sweep }: { meta: Meta | null; sweep: string 
           <p className="links">
             {(meta?.adrs ?? []).map((adr) => (
               <Ext key={adr.path} href={code(adr.path)}>
-                {adr.title.replace(/^Architecture Decision 0*/, "ADR ").replace(/:.*/, "")}
+                ADR {Number(adr.title.match(/\d+/)?.[0])}
               </Ext>
             ))}
             <Ext href={tree("src/claimbench")}>src/claimbench</Ext>
