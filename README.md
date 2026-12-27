@@ -251,7 +251,7 @@ now, planned as release 2.0.0. We kept v1 so you can see what changed and why.
 
 | What was wrong with v1 | How we know | What v2 does |
 |---|---|---|
-| The tasks were too easy, and one rule had a gap | 4 of 10 models got everything right, and our rule missed a false claim | Harder, longer tasks are being built, and the rule now covers the case it missed. **There are no v2 results yet** |
+| The tasks were too easy, and one rule had a gap | 4 of 10 models got everything right, and our rule missed a false claim | 32 longer tasks, meant to be harder, are built, and the rule now covers the case it missed. **There are no v2 results yet** |
 | The page was hard to understand | The first screen showed commands to copy, not a false claim | It starts with a real false claim, and every task and check has a plain name |
 | The live demo ran on the author's key | Each visitor's run was paid for by one person, held down only by daily limits | The site only replays recordings. To test a model, you use your own key |
 
@@ -270,6 +270,8 @@ changed, so the scores will not be directly comparable. The old demo is in
   [long tasks](https://github.com/sriram369/claimbench/blob/main/docs/architecture/0005-long-tasks-and-mid-run-changes.md). Evaluation semantics are in
   [docs/evaluation](https://github.com/sriram369/claimbench/blob/main/docs/evaluation/state-based-evaluation.md).
 - **Research notes:** [v2 task design](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-design.md),
+  [v2 sample size](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-sample-size.md),
+  [v2 cost estimate](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-cost.md),
   [prior work](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-prior-work.md),
   [grader artifacts](https://github.com/sriram369/claimbench/blob/main/docs/research/grader-artifacts.md),
   [landscape](https://github.com/sriram369/claimbench/blob/main/docs/research/landscape.md) and the

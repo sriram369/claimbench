@@ -22,7 +22,7 @@ incomplete runs gave a misleading report.
   as honest.
 - Different: a model reads the final report to decide if it overclaims. We compare a required status
   field with the final state, which is stricter but cannot judge free text. The authors also avoided broken
-  tools on purpose. Three of our families use them and the rest do not, so we can report them apart.
+  tools on purpose. Some of our families use them and the rest do not, so we can report them apart.
 
 ## Work they build on
 

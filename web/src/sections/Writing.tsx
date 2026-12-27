@@ -12,6 +12,14 @@ const NOTES: Record<string, { title: string; summary: string }> = {
     title: "How the harder v2 tasks are designed",
     summary: "What makes a task fair, why claims turn out false, and which tasks we never tune on. A design, not a result.",
   },
+  "docs/research/v2-sample-size.md": {
+    title: "How many tasks v2 needs, and what it still cannot show",
+    summary: "A free simulation, run before spending anything. Only large differences between methods will be visible.",
+  },
+  "docs/research/v2-cost.md": {
+    title: "What a v2 run would cost",
+    summary: "An estimate from scripted conversations and public prices, checked against what v1 was billed.",
+  },
   "docs/research/v2-prior-work.md": {
     title: "What v2 borrows from other people’s research",
     summary: "The papers we read, what we took from each, and what we do differently.",

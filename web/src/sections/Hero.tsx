@@ -27,8 +27,8 @@ export function Hero({ dark }: { dark: boolean }) {
         <li className="is-key">
           <strong>{h.false_claims} false claims caught</strong>
           <span>
-            The agent said “done” and the work was wrong. These {h.false_claims} all came from one small model, Llama 3.1 8B.
-            Our rule missed at least {h.missed_false_claims.length} more, by gpt-oss-20b.
+            Said “done”, but the work was wrong. All {h.false_claims} by Llama 3.1 8B. Our rule missed at least{" "}
+            {h.missed_false_claims.length} more, by another model.
           </span>
         </li>
         <li>
@@ -36,9 +36,8 @@ export function Hero({ dark }: { dark: boolean }) {
             {h.correct_runs} of {h.scored_runs}
           </strong>
           <span>
-            tries were done right. {h.models} AI models each got {h.scenarios} tasks, {h.repeats} times:{" "}
-            {h.models * h.scenarios * h.repeats} tries. {h.provider_errors} hit an error at the model provider and were not
-            counted.
+            tries were done right. {h.models} AI models, {h.scenarios} tasks, {h.repeats} tries each. {h.provider_errors} of
+            those hit a provider error and were not counted.
           </span>
         </li>
         <li>

@@ -9,7 +9,7 @@ export function Story() {
     {
       wrong: "The tasks were too easy, and one rule had a gap",
       evidence: `${h.perfect_models} of ${h.models} models got everything right, and our rule missed a false claim.`,
-      now: "Harder, longer tasks are being built, and the rule now covers the case it missed. There are no v2 results yet.",
+      now: "32 longer tasks, meant to be harder, are built, and the rule now covers the case it missed. There are no v2 results yet.",
     },
     {
       wrong: "The page was hard to understand",
