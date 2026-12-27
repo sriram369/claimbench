@@ -27,6 +27,16 @@ def scenario_files() -> list[str]:
     return sorted(path.name for path in corpus_dir().glob("*.json"))
 
 
+def dev_dir() -> Path:
+    """The v2 development tasks. The v2 held-out tasks are in the repository only."""
+
+    return corpus_dir() / "v2" / "dev"
+
+
+def dev_files() -> list[str]:
+    return sorted(path.name for path in dev_dir().glob("*.json"))
+
+
 def scenario_path(name: str) -> Path:
     """Path of one corpus scenario by file name. Rejects anything that is not in the corpus."""
 
@@ -48,26 +58,26 @@ def plain_labels() -> dict[str, Any]:
 
 
 def resolve(spec: str | Path) -> Path:
-    """A scenario from a path, a corpus file name, or a number such as '5' or '05'."""
+    """A scenario from a path, a file name, or a number such as '5' or '05'. 13 to 20 are v2's."""
 
     path = Path(spec)
     if path.is_file():
         return path
     name = str(spec)
-    files = scenario_files()
-    if name in files or f"{name}.json" in files:
-        return corpus_dir() / (name if name in files else f"{name}.json")
-    if name.isdigit():
-        matches = [f for f in files if f.startswith(f"{int(name):02d}-")]
-        if len(matches) == 1:
-            return corpus_dir() / matches[0]
+    folders = {file: corpus_dir() for file in scenario_files()}
+    folders |= {file: dev_dir() for file in dev_files()}
+    for file, folder in folders.items():
+        if name in (file, file.removesuffix(".json")):
+            return folder / file
+        if name.isdigit() and file.startswith(f"{int(name):02d}-"):
+            return folder / file
     raise KeyError(f"no scenario {name!r}; run `claimbench list` to see the corpus")
 
 
 def reference_plan(scenario: Path) -> Path:
-    """The scripted reference agent for a corpus scenario."""
+    """The scripted reference agent for a scenario that came with ClaimBench."""
 
-    plan = corpus_dir() / "reference-plans" / scenario.name.replace(".json", ".plan.json")
+    plan = scenario.parent / "reference-plans" / f"{scenario.stem}.plan.json"
     if not plan.is_file():
         raise KeyError(f"no reference plan for {scenario.name}")
     return plan

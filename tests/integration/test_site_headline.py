@@ -77,7 +77,8 @@ def test_the_old_live_demo_is_kept_but_never_shipped() -> None:
     assert (ROOT / "archive/v1-live-demo/run.py").exists()
     assert "archive/" in (ROOT / ".vercelignore").read_text().splitlines()
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())
-    assert project["tool"]["hatch"]["build"]["targets"]["sdist"]["exclude"] == ["/archive"]
+    for target in project["tool"]["hatch"]["build"]["targets"].values():
+        assert not [path for path in target["only-include"] if path.startswith("archive")]
     assert project["tool"]["pytest"]["ini_options"]["testpaths"] == ["tests"]
 
 

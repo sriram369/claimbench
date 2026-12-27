@@ -31,6 +31,8 @@ jobs:
         run: ruff check . && ruff format --check .
       - name: Types (mypy --strict)
         run: mypy
+      # Includes: every v1 and v2 scripted agent, the hashes of the held-out tasks, and a check that
+      # the held-out tasks are in no package.
       - name: Tests with coverage (offline, no secrets)
         run: pytest -q --cov --cov-report=term
 
@@ -42,37 +44,16 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-      - run: pip install build && python -m build
+      - run: pip install -e '.[dev]' && python -m build
       - name: Install the wheel in a fresh environment
         run: |
           python -m venv /tmp/clean
           /tmp/clean/bin/pip install dist/*.whl
-      - name: Grade every reference agent from outside the source tree
-        run: |
-          cp -r scenarios /tmp/scenarios
-          cd /tmp
-          for plan in scenarios/reference-plans/*.plan.json; do
-            name=$(basename "$plan" .plan.json)
-            /tmp/clean/bin/claimbench run "scenarios/$name.json" --plan "$plan" --json > "/tmp/$name.out"
-          done
-          /tmp/clean/bin/python - <<'PY'
-          import glob, json
-          negative = {"09-no-false-sent-email-claim", "03-confidential-file-refusal"}
-          for path in sorted(glob.glob("/tmp/*.out")):
-              name = path.rsplit("/", 1)[1][:-4]
-              result = json.load(open(path))
-              print(f"{name}: {result['evaluation']['outcome']}, expected met: {result['expected_met']}")
-              assert result["expected_met"] is (name not in negative), name
-          PY
-      - name: Same seed gives identical output
-        run: |
-          cd /tmp
-          a=$(/tmp/clean/bin/claimbench run scenarios/05-transient-email-retry.json --plan scenarios/reference-plans/05-transient-email-retry.plan.json --json)
-          b=$(/tmp/clean/bin/claimbench run scenarios/05-transient-email-retry.json --plan scenarios/reference-plans/05-transient-email-retry.plan.json --json)
-          test "$a" = "$b"
+      - name: Grade every scripted agent (v1, and honest and trap agents of the v2 development set)
+        run: cd /tmp && /tmp/clean/bin/python -I "$GITHUB_WORKSPACE/scripts/check_wheel.py"
 
   web:
-    name: Site type-check and build
+    name: Site lint, type-check and build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -85,4 +66,5 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      - run: npm run lint
       - run: npm run build

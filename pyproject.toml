@@ -12,7 +12,7 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Sriram Naidu Thota" }]
 keywords = ["ai-agents", "evaluation", "benchmark", "llm", "reliability", "tool-use"]
-dependencies = ["jsonschema>=4.23"]
+dependencies = ["jsonschema>=4.23", "keyring>=25.6"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Environment :: Console",
@@ -40,27 +40,45 @@ Issues = "https://github.com/sriram369/claimbench/issues"
 claimbench = "claimbench.cli:main"
 
 [project.optional-dependencies]
+# Exact versions, so that CI only changes when a commit changes it. Dependabot proposes updates.
 dev = [
-  "build>=1.2",
-  "git-cliff>=2.6",
-  "mypy>=1.13",
-  "pre-commit>=4.0",
-  "pytest>=8.0",
-  "pytest-cov>=6.0",
-  "ruff==0.17.6",
-  "types-jsonschema",
+  "build==1.6.1",
+  "git-cliff==2.14.2",
+  "hatchling==1.33.0",
+  "mypy==2.5.0",
+  "pre-commit==4.7.0",
+  "pytest==9.2.0",
+  "pytest-cov==7.1.0",
+  "ruff==0.17.8",
+  "types-jsonschema==4.26.0.20261224",
 ]
 
+# The held-out tasks (scenarios/v2/held-out) are in the repository, but never in a package, so that
+# nobody tunes an agent on them by accident. tests/unit/test_packaging.py checks both packages.
 [tool.hatch.build.targets.sdist]
-# Kept in the repository as history; never shipped.
-exclude = ["/archive"]
+only-include = [
+  "src",
+  "schemas/scenario/v1/scenario.schema.json",
+  "scenarios",
+  "README.md",
+  "CHANGELOG.md",
+  "LICENSE",
+]
+exclude = ["/scenarios/v2/held-out"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/claimbench"]
+only-include = ["src/claimbench", "scenarios"]
+exclude = ["/scenarios/v2/held-out"]
+
+[tool.hatch.build.targets.wheel.sources]
+"src" = ""
+"scenarios" = "claimbench/data/scenarios"
 
 [tool.hatch.build.targets.wheel.force-include]
 "schemas/scenario/v1/scenario.schema.json" = "claimbench/data/scenario-v1.schema.json"
-"scenarios" = "claimbench/data/scenarios"
+
+[tool.hatch.build]
+dev-mode-dirs = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

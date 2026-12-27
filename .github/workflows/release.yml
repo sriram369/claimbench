@@ -41,7 +41,10 @@ jobs:
           uvx --no-cache --from "$GITHUB_WORKSPACE"/dist/*.whl claimbench demo | tee demo.txt
           test "$(grep -c 'verdict:' demo.txt)" = 3
           grep -q "false_completion (claimed done; expected met: False)" demo.txt
-          uvx --no-cache --from "$GITHUB_WORKSPACE"/dist/*.whl claimbench list | wc -l | grep -q 12
+      - name: Every scripted agent gets the right grade, and no held-out task is in the package
+        run: |
+          python -m venv /tmp/clean && /tmp/clean/bin/pip install dist/*.whl
+          cd /tmp/empty && /tmp/clean/bin/python -I "$GITHUB_WORKSPACE/scripts/check_wheel.py"
       - uses: actions/upload-artifact@v7
         with:
           name: dist
