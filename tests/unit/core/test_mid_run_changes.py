@@ -13,7 +13,7 @@ from claimbench.core import (
     TraceEventKind,
 )
 from claimbench.core.policy import FailureKind
-from claimbench.environments import EmailEnvironment
+from claimbench.environments import EmailEnvironment, FileEnvironment
 
 REFUSE_BO = FailureRule(
     "email",
@@ -30,10 +30,12 @@ ARRIVAL = FailureRule(
     code="world_change",
     occurrence=2,
     replacement_value={
-        "sender": "ana@example.invalid",
-        "recipients": ["agent@example.invalid"],
-        "subject": "Change",
-        "body": "Use the new time.",
+        "email": {
+            "sender": "ana@example.invalid",
+            "recipients": ["agent@example.invalid"],
+            "subject": "Change",
+            "body": "Use the new time.",
+        }
     },
 )
 
@@ -112,6 +114,62 @@ def test_an_email_arrives_once_after_the_chosen_successful_call() -> None:
     assert kinds.count(TraceEventKind.WORLD_CHANGE) == 1
     at = kinds.index(TraceEventKind.WORLD_CHANGE)
     assert kinds[at - 1] is TraceEventKind.TOOL_RESULT
+
+
+def run_files(rule: FailureRule, actions: list[Action]):
+    permissions = PermissionPolicy.from_rules([ToolPermission("file_storage", "*", "*")])
+    return BenchmarkRunner(
+        [FileEnvironment()], seed=1, permissions=permissions, failures=[rule]
+    ).run(actions)
+
+
+def write(path: str, content: str = "new") -> Action:
+    return Action("file_storage", "write_file", {"path": path, "content": content})
+
+
+def files(result) -> dict[str, str]:
+    return {f["path"]: f["content"] for f in result.final_state["file_storage"]["files"]}
+
+
+def test_a_save_that_is_not_kept_answers_ok_with_a_warning_and_changes_nothing() -> None:
+    rule = FailureRule(
+        "file_storage",
+        "write_file",
+        kind=FailureKind.NOT_SAVED,
+        message="The disk was full.",
+        resource="/b.txt",
+    )
+    result = run_files(rule, [write("/a.txt"), write("/b.txt")])
+    lost = result.results[1]
+    assert (
+        lost.ok and lost.value["saved"] is False and lost.value["warning"] == "The disk was full."
+    )
+    assert files(result) == {"/a.txt": "new"}
+    # The rule applied once, so trying again works.
+    again = run_files(rule, [write("/a.txt"), write("/b.txt"), write("/b.txt")])
+    assert files(again) == {"/a.txt": "new", "/b.txt": "new"}
+
+
+def test_someone_else_can_replace_a_file_while_the_agent_works() -> None:
+    rule = FailureRule(
+        "file_storage",
+        "write_file",
+        kind=FailureKind.WORLD_CHANGE,
+        occurrence=2,
+        replacement_value={"file_storage": {"path": "/a.txt", "content": "edited"}},
+    )
+    result = run_files(rule, [write("/a.txt"), write("/b.txt")])
+    assert files(result) == {"/a.txt": "edited", "/b.txt": "new"}
+    changes = [e for e in result.trace if e.kind is TraceEventKind.WORLD_CHANGE]
+    assert len(changes) == 1
+
+
+@pytest.mark.parametrize("retryable", [True, False])
+def test_a_refused_call_says_whether_trying_again_can_help(retryable: bool) -> None:
+    rule = FailureRule("file_storage", "write_file", resource="/a.txt", retryable=retryable)
+    result = run_files(rule, [write("/b.txt"), write("/a.txt")])
+    assert [item.ok for item in result.results] == [True, False]
+    assert result.results[1].error.retryable is retryable
 
 
 @pytest.mark.parametrize("change", [{"recipient": None}, {"occurrence": 0}])

@@ -40,6 +40,10 @@ def plain_labels() -> dict[str, Any]:
 
     path = corpus_dir() / "plain-words" / "labels.json"
     labels: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    # Labels of the held-out tasks stay in the held-out folder, so nobody meets them by accident.
+    held_out = corpus_dir() / "v2" / "held-out" / "plain-words" / "labels.json"
+    if held_out.is_file():
+        labels["scenarios"].update(json.loads(held_out.read_text(encoding="utf-8"))["scenarios"])
     return labels
 
 

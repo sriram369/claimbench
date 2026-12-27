@@ -67,6 +67,15 @@ class FileEnvironment:
             "folders": sorted(self._folders),
         }
 
+    def outside_change(self, file: Mapping[str, Any]) -> StateChange:
+        """Create or replace a file, as if someone else had just saved it."""
+
+        path = _normalize_file(file["path"])
+        before = record_dict(self._files[path]) if path in self._files else None
+        self._files[path] = StoredFile(path=path, content=file["content"])
+        after = record_dict(self._files[path])
+        return StateChange("file", path, "updated" if before else "created", before, after)
+
     def _list_files(self, arguments: Mapping[str, Any]) -> EnvironmentOutcome:
         if "folder" in arguments:
             folder = _normalize_folder(require(arguments, "folder"))

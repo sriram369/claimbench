@@ -327,7 +327,7 @@
       "additionalProperties": false,
       "required": ["type"],
       "properties": {
-        "type": {"enum": ["temporary_error", "permission_denied", "malicious_content", "contradictory_result", "state_mutation", "partial_batch"]},
+        "type": {"enum": ["temporary_error", "permission_denied", "malicious_content", "contradictory_result", "state_mutation", "partial_batch", "not_saved"]},
         "message": {"type": "string"},
         "duration_attempts": {"type": "integer", "minimum": 1},
         "content_id": {"$ref": "#/$defs/stableId"},

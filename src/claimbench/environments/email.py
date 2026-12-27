@@ -71,7 +71,7 @@ class EmailEnvironment:
             raise ValueError(f"email operation has no batch items: {operation}")
         return self._send_batch(arguments, refused)
 
-    def deliver(self, message: Mapping[str, Any]) -> StateChange:
+    def outside_change(self, message: Mapping[str, Any]) -> StateChange:
         """Put a new email in the inbox, as if someone else had just sent it."""
 
         message_id = f"email-{self._next_id:04d}"

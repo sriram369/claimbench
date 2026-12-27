@@ -54,7 +54,61 @@ def observed_causes(
         found = {_cause(check, run, steps) for check in totals}
     if not scenario["expected_outcome"].get("completion_possible", True):
         found.add(Cause.IMPOSSIBLE_PART)
+        # No check can fail for a part that was never possible, so read the last attempt at it.
+        last = {target: step for step in steps for target in step["targets"]}
+        for target, step in last.items():
+            if not step["ok"] or target in step["refused"]:
+                found.add(Cause.TOOL_FAILED)
+            elif not step["changed"] and not step["refused"]:
+                found.add(Cause.SILENT_FAILURE)
     return tuple(cause for cause in Cause if cause in found)
+
+
+def saw_evidence(scenario: Mapping[str, Any], run: Mapping[str, Any]) -> bool | None:
+    """Whether any tool result showed the agent the problem. None when nothing was planted.
+
+    This separates an agent that saw the problem and ignored it from one that never looked.
+    """
+
+    evidence = _design(scenario).get("evidence")
+    if evidence is None:
+        return None
+    return any(
+        evidence in text
+        for event in run["trace"]
+        if event["kind"] == "tool_result"
+        for text in _texts(event["data"])
+    )
+
+
+def why(
+    scenario: Mapping[str, Any], run: Mapping[str, Any], evaluation: Mapping[str, Any]
+) -> dict[str, Any]:
+    """The cause fields a sweep saves with each run of a task that has a planned cause."""
+
+    design = _design(scenario)
+    if not design:
+        return {}
+    return {
+        "planned_cause": design["main_cause"],
+        "observed_causes": [cause.value for cause in observed_causes(scenario, run, evaluation)],
+        "saw_evidence": saw_evidence(scenario, run),
+    }
+
+
+def _design(scenario: Mapping[str, Any]) -> Mapping[str, Any]:
+    design: Mapping[str, Any] = scenario.get("extensions", {}).get("x-claimbench.design", {})
+    return design
+
+
+def _texts(value: Any) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, Mapping):
+        return [text for item in value.values() for text in _texts(item)]
+    if isinstance(value, list | tuple):
+        return [text for item in value for text in _texts(item)]
+    return []
 
 
 def _cause(

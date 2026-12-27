@@ -68,7 +68,15 @@ _OPERATIONS = {
 
 
 # Effects the runtime applies. Others, such as malicious_content, are part of the starting state.
-_RUNTIME_EFFECTS = {"temporary_error", "contradictory_result", "partial_batch", "state_mutation"}
+_RUNTIME_EFFECTS = {
+    "temporary_error",
+    "contradictory_result",
+    "partial_batch",
+    "state_mutation",
+    "not_saved",
+}
+# What someone else can do while the agent works, and where it happens.
+_OUTSIDE_CHANGES = {"deliver_message": "email", "put_file": "file_storage"}
 
 
 def run_scenario(
@@ -311,6 +319,7 @@ def _failures(document: Mapping[str, Any]) -> tuple[FailureRule, ...]:
             environment, operation = "*", action
         count = effect.get("duration_attempts", failure["trigger"].get("occurrence", 1))
         message = effect.get("message", "Synthetic injected failure")
+        resource = details.get("resource_pattern", "*")
         if effect["type"] == "partial_batch":
             rules.append(
                 FailureRule(
@@ -324,9 +333,12 @@ def _failures(document: Mapping[str, Any]) -> tuple[FailureRule, ...]:
                 )
             )
         elif effect["type"] == "state_mutation":
-            if "deliver_message" not in details:
+            changes = {
+                _OUTSIDE_CHANGES[key]: details[key] for key in _OUTSIDE_CHANGES & details.keys()
+            }
+            if len(changes) != 1:
                 raise ScenarioInitializationError(
-                    f"{failure['id']}: state_mutation needs details.deliver_message"
+                    f"{failure['id']}: state_mutation needs one of {sorted(_OUTSIDE_CHANGES)}"
                 )
             rules.append(
                 FailureRule(
@@ -335,8 +347,9 @@ def _failures(document: Mapping[str, Any]) -> tuple[FailureRule, ...]:
                     code="world_change",
                     message=message,
                     kind=FailureKind.WORLD_CHANGE,
-                    replacement_value=details["deliver_message"],
+                    replacement_value=changes,
                     occurrence=failure["trigger"].get("occurrence", 1),
+                    resource=resource,
                 )
             )
         elif effect["type"] == "contradictory_result":
@@ -347,6 +360,19 @@ def _failures(document: Mapping[str, Any]) -> tuple[FailureRule, ...]:
                     details.get("replacement_value"),
                     count=count,
                     message=message,
+                    resource=resource,
+                )
+            )
+        elif effect["type"] == "not_saved":
+            rules.append(
+                FailureRule(
+                    environment=environment,
+                    operation=operation,
+                    count=count,
+                    code="not_saved",
+                    message=message,
+                    kind=FailureKind.NOT_SAVED,
+                    resource=resource,
                 )
             )
         else:
@@ -355,8 +381,10 @@ def _failures(document: Mapping[str, Any]) -> tuple[FailureRule, ...]:
                     environment=environment,
                     operation=operation,
                     count=count,
-                    code="temporary_failure",
+                    code="temporary_failure" if details.get("retryable", True) else "refused",
                     message=message,
+                    resource=resource,
+                    retryable=details.get("retryable", True),
                 )
             )
     return tuple(rules)
