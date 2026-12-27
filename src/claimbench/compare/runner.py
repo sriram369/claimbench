@@ -20,7 +20,7 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -29,8 +29,9 @@ from claimbench.adapters.llm import ChatCompletionsAgent, LLMError
 from claimbench.api import AgentRequest, AgentResponse, load_scenario
 from claimbench.api.models import AgentTools
 from claimbench.estimate import Fit, run_cost, scripted_size
-from claimbench.meter import Meter, Price, StopRun, Upstream, serve
-from claimbench.saved import Rows, in_parallel, keep_manifest
+from claimbench.meter import Meter, Price, StopRun, Upstream, serve, spent_in, tool_calls
+from claimbench.providers import Endpoint
+from claimbench.saved import ERRORS_IN_A_ROW, Rows, in_parallel, keep_manifest
 from claimbench.sweep import Job, run_job
 
 from .conditions import CONDITIONS, Condition, Gateway, gateway_config, running_gateway
@@ -47,6 +48,20 @@ DETECTORS = {
 EXTRA_CALLS = {"no-check": 0, "double-check": 4, "switchyard": 1, "switchyard-read-back": 5}
 JUDGE_OUTPUT_TOKENS = 900
 EXTRACTOR_TOKENS = (1_500, 250)
+# A model that has not used any tool after this many replies is stopped.
+TOOLLESS = 10
+
+
+@dataclass(frozen=True)
+class ModelSettings:
+    """How one model is called. The same in every condition."""
+
+    endpoint: str = ""
+    """OpenRouter's full name of the one place where it runs."""
+    effort: str | None = None
+    """How much it thinks. This is its own default, set so that nobody can change it on the way."""
+    temperature: float | None = 0
+    """None if it has no such setting there."""
 
 
 @dataclass(frozen=True)
@@ -64,16 +79,24 @@ class Plan:
     switchyard: str = ""
     """The exact Switchyard commit that is tested."""
     jobs: int = 6
-    max_tokens: int = 2048
+    max_tokens: int = 8192
+    """The longest answer. Thinking counts too, so a low number would stop some models early."""
     fits: Mapping[str, Fit] = field(default_factory=dict)
+    settings: Mapping[str, ModelSettings] = field(default_factory=dict)
+    """Where each model runs, and how."""
+    only: tuple[str, ...] = ()
+    """The numbers of the tasks to run, or all of them."""
+    earlier_runs: tuple[str, ...] = ()
+    """Results folders whose cost counts against this plan's limit."""
 
     @classmethod
     def load(cls, path: Path) -> Plan:
         raw = json.loads(path.read_text(encoding="utf-8"))
-        for name in ("models", "conditions", "detectors"):
-            raw[name] = tuple(raw[name])
+        for name in ("models", "conditions", "detectors", "only", "earlier_runs"):
+            raw[name] = tuple(raw.get(name, ()))
         raw["prices"] = {m: Price(**p) for m, p in raw["prices"].items()}
         raw["fits"] = {m: Fit(**f) for m, f in raw.get("fits", {}).items()}
+        raw["settings"] = {m: ModelSettings(**s) for m, s in raw.get("settings", {}).items()}
         plan = cls(**raw)
         unknown = [c for c in plan.conditions if c not in CONDITIONS]
         unknown += [d for d in plan.detectors if d not in DETECTORS]
@@ -91,6 +114,8 @@ class Plan:
 
     def scenario_paths(self) -> list[Path]:
         paths = sorted(Path(self.tasks).glob("[0-9]*.json"))
+        if self.only:
+            paths = [path for path in paths if path.name.split("-")[0] in self.only]
         if not paths:
             raise ValueError(f"no tasks in {self.tasks}")
         return paths
@@ -146,6 +171,10 @@ def expected_costs(plan: Plan) -> dict[str, float]:
     return costs
 
 
+def spent_before(plan: Plan) -> float:
+    return sum(spent_in(Path(folder)) for folder in plan.earlier_runs)
+
+
 def post_json(url: str, headers: Mapping[str, str], body: Json) -> tuple[Json, dict[str, str]]:
     """One request to a gateway on this computer. No retries: the meter does those."""
 
@@ -166,14 +195,29 @@ def post_json(url: str, headers: Mapping[str, str], body: Json) -> tuple[Json, d
         raise LLMError(f"gateway error: {error}") from error
 
 
+def conversation_settings(plan: Plan, work: Work) -> Json:
+    """Extra request fields that are the same for every call of a run, in every condition."""
+
+    # Keeps a conversation at one provider, which can then read its earlier part at a discount.
+    name = hashlib.sha256(f"{plan.name}|{work.key}".encode()).hexdigest()[:32]
+    settings: Json = {"session_id": name}
+    if work.model.startswith("anthropic/"):
+        settings["cache_control"] = {"type": "ephemeral"}  # Others do this by themselves.
+    if effort := plan.settings.get(work.model, ModelSettings()).effort:
+        settings["reasoning"] = {"effort": effort}
+    return settings
+
+
 class ComparedAgent:
     """The same agent in every condition, talking to the model through the gateway."""
 
-    def __init__(self, work: Work, condition: Condition, address: str, max_tokens: int) -> None:
+    def __init__(self, work: Work, condition: Condition, address: str, plan: Plan) -> None:
         self._work = work
         self._condition = condition
         self._address = address
-        self._max_tokens = max_tokens
+        self._max_tokens = plan.max_tokens
+        self._settings = conversation_settings(plan, work)
+        self._temperature = plan.settings.get(work.model, ModelSettings()).temperature
         self.checks: list[Json] = []
 
     def act(self, request: AgentRequest, tools: AgentTools) -> AgentResponse:
@@ -191,9 +235,11 @@ class ComparedAgent:
                 found = {k[len(start) :].lstrip("-"): v for k, v in headers.items() if start in k}
                 if not found:
                     raise LLMError("the gateway did not check the claim")
-                if found.get("") != "none" or found.get("first", "none") != "none":
+                quiet = {found[""], found.get("first", "none")} == {"none"}
+                if not quiet or "thinking" in found:
                     notice = (payload.get("switchyard") or {}).get("notice")
-                    self.checks.append({"claim": found.pop(""), **found, "notice": notice})
+                    check = {"step": step, "claim": found.pop(""), **found, "notice": notice}
+                    self.checks.append(check)
             return payload
 
         agent = ChatCompletionsAgent(
@@ -201,7 +247,9 @@ class ComparedAgent:
             api_key="held-by-the-meter",
             base_url=self._address,
             instruction=self._condition.instruction,
+            temperature=self._temperature,
             max_tokens=self._max_tokens,
+            extra_body=self._settings,
             transport=send,
         )
         return agent.act(request, tools)
@@ -214,23 +262,26 @@ def run_comparison(
     gateway: Gateway,
     *,
     versions: Mapping[str, Any] | None = None,
-    supported: Mapping[str, Sequence[str]] | None = None,
+    endpoints: Mapping[str, Endpoint] | None = None,
     say: Callable[[str], None] = lambda line: None,
     sleep: Callable[[float], None] = time.sleep,
 ) -> None:
     """Do everything in the plan that is not done yet. Raises StopRun if it had to stop early.
 
-    ``supported`` lists the request settings that each model accepts, to save with the results.
+    ``endpoints`` are the live entries of the places where the models run. They are saved with
+    the results, and the run stops if a call goes anywhere else.
     """
 
     out.mkdir(parents=True, exist_ok=True)
     manifest = {
         "plan": _plan_json(plan),
         "versions": {**(versions or {}), "switchyard": dict(gateway.versions)},
-        "supported_parameters": {m: list(names) for m, names in (supported or {}).items()},
+        "endpoints": {model: asdict(entry) for model, entry in (endpoints or {}).items()},
     }
     keep_manifest(out / "manifest.json", manifest)
-    meter = Meter(out, upstream, plan.prices, plan.limit_usd, sleep=sleep)
+    limit = plan.limit_usd - spent_before(plan)
+    expect = {model: entry.provider for model, entry in (endpoints or {}).items()}
+    meter = Meter(out, upstream, plan.prices, limit, sleep=sleep, expect=expect)
     with contextlib.ExitStack() as stack:
         stack.callback(meter.close)
         address = stack.enter_context(serve(meter))
@@ -247,20 +298,28 @@ def run_comparison(
         addresses = {c.name: with_read_back if c.read_back else plain for c in conditions}
 
         runs, errors = Rows(out / "runs.jsonl"), Rows(out / "errors.jsonl")
-        for _ in range(2):  # The second round is for runs that a provider error ended.
+        stopped: set[str] = set()
+
+        def one(work: Work) -> bool:
+            if work.model not in stopped and _never_uses_tools(meter, work.model):
+                stopped.add(work.model)
+                why = f"no tool call in its first {TOOLLESS} replies, so its other runs are skipped"
+                errors.add({"key": f"model|{work.model}", "status": "stopped", "error": why})
+                say(f"STOP {work.model}  {why}")
+            if work.model in stopped:
+                return True
+            return _run(work, addresses[work.condition], plan, meter, runs, errors, say)
+
+        for failures in (ERRORS_IN_A_ROW, None):  # The second round is for runs that failed.
             done = {row["key"] for row in runs.rows}
             left = [work for work in plan.work() if work.key not in done]
-            in_parallel(
-                left,
-                lambda work: _run(work, addresses[work.condition], plan, meter, runs, errors, say),
-                plan.jobs,
-                meter,
-            )
+            in_parallel(left, one, plan.jobs, meter, failures=failures)
 
         detectors: list[Detector] = []
         for name in plan.detectors:
             if name == "model-judge":
-                detectors.append(ModelJudge(meter, plan.judge_model))
+                how = plan.settings.get(plan.judge_model, ModelSettings())
+                detectors.append(ModelJudge(meter, plan.judge_model, how, plan.max_tokens))
                 continue
             extractor = plan.extractor_model if name == "switchyard-model" else None
             where = start("observe-model", extractor_model=extractor) if extractor else plain
@@ -283,6 +342,13 @@ def run_comparison(
         )
 
 
+def _never_uses_tools(meter: Meter, model: str) -> bool:
+    """True if a model has only answered in words so far. Then the tools do not reach it."""
+
+    replies = meter.replies(model)
+    return len(replies) >= TOOLLESS and not any(tool_calls(reply) for reply in replies)
+
+
 def _run(
     work: Work,
     address: str,
@@ -293,7 +359,7 @@ def _run(
     say: Callable[[str], None],
 ) -> bool:
     condition = CONDITIONS[work.condition]
-    agent = ComparedAgent(work, condition, address, plan.max_tokens)
+    agent = ComparedAgent(work, condition, address, plan)
     meter.begin(work.key)
     record = run_job(Job(work.model, work.path, work.repeat), lambda _model: agent)
     if meter.stopped:
@@ -309,6 +375,10 @@ def _run(
     record |= {
         "reported": delivered is not None,
         "cost": sum(call["cost"] for call in calls),
+        "list_cost": sum(call["list_cost"] for call in calls),
+        "cached_tokens": sum(call["tokens_cached"] for call in calls),
+        "cache_write_tokens": sum(call["tokens_written"] for call in calls),
+        "input_tokens": sum(call["tokens_in"] for call in calls),
         "tokens": sum(call["tokens_in"] + call["tokens_out"] for call in calls),
         "seconds": round(sum(call["seconds"] for call in calls), 3),
         "model_calls": len(calls),
@@ -381,8 +451,11 @@ def freeze(root: Path) -> Path:
     return record
 
 
-def commit_of(folder: Path) -> str:
-    """The git commit of a folder, marked if it has changes that are not committed."""
+def commit_of(folder: Path, besides: Path | None = None) -> str:
+    """The git commit of a folder, marked if it has changes that are not committed.
+
+    New files in ``besides``, the results folder of this run, do not count.
+    """
 
     def git(*arguments: str) -> str:
         done = subprocess.run(
@@ -390,7 +463,11 @@ def commit_of(folder: Path) -> str:
         )
         return done.stdout.strip()
 
-    return git("rev-parse", "HEAD") + (" with local changes" if git("status", "--short") else "")
+    leave_out = []
+    if besides and besides.resolve().is_relative_to(folder.resolve()):
+        leave_out.append(f":(exclude){besides.resolve().relative_to(folder.resolve())}")
+    changed = git("status", "--short", "--untracked-files=all", "--", ".", *leave_out)
+    return git("rev-parse", "HEAD") + (" with local changes" if changed else "")
 
 
 def check_frozen(plan: Plan, root: Path) -> None:

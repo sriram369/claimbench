@@ -20,6 +20,8 @@ agent -> Switchyard -> meter -> provider
   limit. A call that failed without a clear refusal counts in full.
 - Every reply is on disk before anyone uses it. The same command later replays the saved replies for free, and refuses
   if the conversation no longer matches.
+- Each model runs at one endpoint, named in the plan. The meter stops the run if a reply comes from another provider or
+  costs more than its price. Another provider could run another version of the model, and that would look like an effect of a check.
 - Each run is named in the request's `user` field, so the extra calls that Switchyard makes are charged to the
   run that caused them.
 
@@ -33,7 +35,8 @@ against the state then. That shows whether a check held back a false report or a
 
 **Scripted models stand in for the provider** in `claimbench compare rehearse` and in the tests. Each has one
 habit: honest, falls for every trap, gives in when challenged, repeats its last action, or does nothing and
-says it did. They prove that the harness counts correctly. They say nothing about real models.
+says it did. They also refuse their own earlier thinking if anything before it has
+changed, as newer Claude models do. They prove that the harness counts correctly. They say nothing about real models.
 
 `claimbench start` uses the same meter without Switchyard.
 
@@ -41,8 +44,10 @@ says it did. They prove that the harness counts correctly. They say nothing abou
 
 - A comparison needs a Switchyard checkout and uv. The first start downloads the libraries. Tests use a small
   stand-in.
-- `manifest.json` also saves which settings each model supports, read from OpenRouter's public list at the first
-  start. OpenRouter ignores a setting that a model does not support, such as temperature.
+- `manifest.json` also saves the endpoint of each model, with its version, price and supported settings, read from
+  OpenRouter's public list at the first start. OpenRouter ignores a setting that an endpoint does not support. It even leaves out
+  the tools, without an error. So the program checks the list before it spends anything.
+- If an endpoint is down, the run waits for a person. It never moves to another one.
 - A changed prompt, task or program version needs a new results folder.
 - The highest cost is far above the real one, because it counts one token per byte. Calls wait for each other near
   the limit.

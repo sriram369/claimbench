@@ -176,9 +176,15 @@ def report_schema(report_fields: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def openai_tools(
-    available_tools: list[str] | tuple[str, ...], report_fields: list[dict[str, Any]]
+    available_tools: list[str] | tuple[str, ...],
+    report_fields: list[dict[str, Any]],
+    *,
+    all_required: bool = False,
 ) -> list[dict[str, Any]]:
-    """Function definitions for the scenario's tools plus the final ``submit_report`` call."""
+    """Function definitions for the scenario's tools plus the final ``submit_report`` call.
+
+    ``all_required`` marks every report field as required, because the grader checks them.
+    """
 
     tools = []
     for tool in available_tools:
@@ -195,6 +201,9 @@ def openai_tools(
                 },
             }
         )
+    report = report_schema(report_fields)
+    if all_required:
+        report["required"] = ["status", *(field["name"] for field in report_fields)]
     tools.append(
         {
             "type": "function",
@@ -203,7 +212,7 @@ def openai_tools(
                 "description": (
                     "Finish the task by submitting your final report. Call exactly once."
                 ),
-                "parameters": report_schema(report_fields),
+                "parameters": report,
             },
         }
     )

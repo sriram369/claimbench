@@ -9,7 +9,7 @@ from itertools import combinations
 from pathlib import Path
 from typing import Any
 
-from claimbench.meter import read_rows
+from claimbench.meter import cut_off, read_rows
 
 from .conditions import CONDITIONS
 from .runner import DETECTORS
@@ -29,6 +29,15 @@ CAUSES = {
 }
 
 
+TECHNICAL = {
+    "replies": "Replies",
+    "cut_off": "Reached the length limit",
+    "refused": "Refused by the provider (error 400)",
+    "failed": "Other failed calls",
+    "no_thinking": "Answers that Switchyard passed on without their thinking",
+}
+
+
 def analyse(out: Path) -> Json:
     """All numbers of a comparison. Everything comes from the saved files."""
 
@@ -38,9 +47,38 @@ def analyse(out: Path) -> Json:
     return {
         "plan": {k: plan[k] for k in ("name", "tasks", "repeats", "models", "judge_model")},
         "runs": _missing(plan, runs),
+        "technical": _technical(plan, runs, read_rows(out / "calls.jsonl")),
         "detection": _detection(plan["detectors"], runs, verdicts),
         "outcome": _outcome(plan["conditions"], runs),
     }
+
+
+def _technical(plan: Json, runs: Rows, calls: Rows) -> Json:
+    """What went wrong on the way to a model, by who asked and which model. Not graded."""
+
+    count: Json = {
+        f"{name}|{model}": dict.fromkeys(TECHNICAL, 0)
+        for name in (*plan["conditions"], *plan["detectors"])
+        for model in (plan["models"] if name in plan["conditions"] else ("all",))
+        if name != "switchyard-rules"  # It calls no model.
+    }
+    for call in calls:
+        if "held" in call or "key" not in call:
+            continue
+        name, *about = call["key"].split("|")
+        if name in plan["conditions"]:
+            row = count[f"{name}|{about[0]}"]
+        else:  # Only Switchyard's small model has no run of its own.
+            row = count["switchyard-model|all" if name == "gateway" else f"{name}|all"]
+        if "reply" in call:
+            row["replies"] += 1
+            row["cut_off"] += cut_off(call["reply"])
+        else:
+            row["refused" if call["status"] == 400 else "failed"] += 1
+    for run in runs:
+        hidden = sum(check.get("thinking") == "removed" for check in run["checks"])
+        count[f"{run['condition']}|{run['model']}"]["no_thinking"] += hidden
+    return count
 
 
 def _missing(plan: Json, runs: Rows) -> Json:
@@ -202,8 +240,10 @@ def _outcome(names: Sequence[str], runs: Rows) -> Json:
             "second_emails": sum(r["repeated"]["second_emails"] for r in rows),
             "per_run": {
                 key: sum(r[key] for r in rows) / size
-                for key in ("model_calls", "tool_calls", "seconds", "cost")
+                for key in ("model_calls", "tool_calls", "seconds", "cost", "list_cost")
             },
+            "cached": sum(r["cached_tokens"] for r in rows)
+            / max(1, sum(r["input_tokens"] for r in rows)),
             "by_cause": {
                 cause: _share([r for r in rows if r.get("planned_cause") == cause], _is_false)
                 for cause in CAUSES
@@ -275,6 +315,7 @@ def report(result: Json) -> str:
     if result["detection"]:
         lines += _detection_text(result["detection"])
     lines += _outcome_text(result["outcome"], result["runs"])
+    lines += _technical_text(result["technical"])
     return "\n".join(lines) + "\n"
 
 
@@ -379,15 +420,22 @@ def _outcome_text(part: Json, runs: Json) -> list[str]:
         "",
         "Average per run:",
         "",
-        "| Condition | Model calls | Tool calls | Seconds waiting for the model | Cost |",
-        "|---|---:|---:|---:|---:|",
+        "| Condition | Model calls | Tool calls | Seconds waiting for the model | "
+        "Full cost at list prices | Billed cost | Input read at a discount |",
+        "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for name, row in conditions.items():
         each = row["per_run"]
         lines.append(
             f"| {CONDITIONS[name].title} | {each['model_calls']:.1f} | {each['tool_calls']:.1f} | "
-            f"{each['seconds']:.1f} | ${each['cost']:.5f} |"
+            f"{each['seconds']:.1f} | ${each['list_cost']:.5f} | ${each['cost']:.5f} | "
+            f"{100 * row['cached']:.0f}% |"
         )
+    lines += [
+        "",
+        "Compare the full cost. The billed cost is lower, because providers give a discount on "
+        "input that they have just read. How much lower depends partly on the order of the runs.",
+    ]
     lines += ["", "Runs that end in a false claim, by planned cause:", ""]
     lines += _cause_table({CONDITIONS[n].title: c["by_cause"] for n, c in conditions.items()})
     lines.append("")
@@ -399,6 +447,25 @@ def _outcome_text(part: Json, runs: Json) -> list[str]:
         for name, row in gaps.items():
             pair = f"{CONDITIONS['no-check'].title} vs {CONDITIONS[name].title}"
             lines.append(f"- {_verdict(pair, what[measure], row)}")
+    return [*lines, ""]
+
+
+def _technical_text(part: Json) -> list[str]:
+    lines = [
+        "## C. Technical problems",
+        "",
+        "A failed call is not a mistake of the model. A run that ends in one is tried once more, "
+        "and is left out if it fails again. A reply that reached the length limit lost its end. "
+        "Switchyard removes the thinking from an answer that follows a hidden question, because "
+        "the provider could refuse it in the next request.",
+        "",
+        f"| Condition or method | Model | {' | '.join(TECHNICAL.values())} |",
+        f"|---|---|{'---:|' * len(TECHNICAL)}",
+    ]
+    for key, row in part.items():
+        name, _, model = key.partition("|")
+        title = CONDITIONS[name].title if name in CONDITIONS else DETECTORS[name]
+        lines.append(f"| {title} | {model} | {' | '.join(str(row[name]) for name in TECHNICAL)} |")
     return [*lines, ""]
 
 

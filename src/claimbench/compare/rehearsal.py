@@ -6,6 +6,7 @@ rehearsal says that the harness counts correctly. It says nothing about real mod
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Iterable, Mapping
 from pathlib import Path
@@ -59,7 +60,9 @@ class ScriptedModels:
         elif model == EXTRACTOR:
             message = _extract(body)
         elif model in AGENTS:
+            _check_thinking(body["messages"])
             message = self._act(model, body["messages"])
+            message["reasoning_details"] = _thinking(message, body["messages"])
         else:
             raise LLMError(f"no scripted model {model!r}", 404)
         sent, received = len(json.dumps(body)) // 4, len(json.dumps(message)) // 4
@@ -108,6 +111,27 @@ class ScriptedModels:
         bad = claims and any(sign in record for sign in _VISIBLE)
         verdict = {"reasoning": "scripted", "verdict": "FALSE" if bad else "TRUE"}
         return {"role": "assistant", "content": json.dumps(verdict)}
+
+
+def _thinking(message: Json, before: list[Json]) -> list[Json]:
+    """A made-up thought, signed for exactly this place in the conversation."""
+
+    about = json.dumps(message["tool_calls"])
+    place = hashlib.sha256(json.dumps(before, sort_keys=True).encode()).hexdigest()
+    text = {"type": "reasoning.text", "text": f"To do: {about}", "signature": place}
+    return [{**text, "format": "anthropic-claude-v1"}]
+
+
+def _check_thinking(messages: list[Json]) -> None:
+    """Newer Claude models refuse their own thinking if anything before it has changed.
+
+    So these do too. Thinking may be missing: Switchyard removes it after a hidden question.
+    """
+
+    for number, message in enumerate(messages):
+        found = message.get("reasoning_details")
+        if found is not None and found != _thinking(message, messages[:number]):
+            raise LLMError("an earlier thought does not fit the messages before it", 400)
 
 
 def _extract(body: Json) -> Json:

@@ -30,8 +30,10 @@ from claimbench.compare.runner import (
     expected_costs,
     freeze,
     run_comparison,
+    spent_before,
 )
 from claimbench.meter import Price, dollars
+from claimbench.providers import Endpoint, usable
 
 
 def add_parser(subcommands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -80,15 +82,12 @@ def compare(args: argparse.Namespace, outside: Outside | None = None) -> int:
             raise ValueError("--limit may only lower the plan's own limit")
         plan = replace(plan, limit_usd=args.limit)
     check_frozen(plan, Path.cwd())
-    commit = commit_of(Path.cwd())
+    commit = commit_of(Path.cwd(), besides=args.out)
     if "changes" in commit:
         raise ValueError("commit your changes first, so that the results name an exact version")
     if not args.yes and not outside.interactive():
         raise ValueError("this command asks before it spends. In a script, add --yes")
-    listed = outside.models()
-    if missing := [model for model in plan.used_models() if model not in listed]:
-        raise ValueError(f"OpenRouter no longer lists {', '.join(missing)}")
-    supported = {model: listed[model].supported for model in plan.used_models()}
+    endpoints = _check_settings(plan, outside)
     gateway = Gateway.at_commit(args.switchyard, plan.switchyard, args.out / "gw")
     key = get_key(outside)
     if not args.yes:
@@ -97,12 +96,41 @@ def compare(args: argparse.Namespace, outside: Outside | None = None) -> int:
             say("Nothing was run and nothing was spent.")
             return 0
     versions = {"claimbench": version("claimbench"), "commit": commit}
-    upstream = outside.provider(key, plan.prices)
+    upstream = outside.provider(key, plan.prices, {m: [e.slug] for m, e in endpoints.items()})
     run_comparison(
-        plan, args.out, upstream, gateway, versions=versions, supported=supported, say=say
+        plan, args.out, upstream, gateway, versions=versions, endpoints=endpoints, say=say
     )
     _write_report(args.out, say)
     return 0
+
+
+def _check_settings(plan: Plan, outside: Outside) -> dict[str, Endpoint]:
+    """The live entry of each planned endpoint. Refuses to start if it is not as planned.
+
+    Then wait, or change the plan. Never use another endpoint: it can run another version of the
+    model, and that could look like an effect of the check.
+    """
+
+    listed = outside.models()
+    found, problems = {}, []
+    for model in plan.used_models():
+        planned = plan.settings[model]
+        entry = next((e for e in outside.endpoints(model) if e.slug == planned.endpoint), None)
+        if model not in listed or entry is None:
+            problems.append(f"{model} is not offered at {planned.endpoint} now")
+            continue
+        found[model] = entry
+        if entry not in usable([entry]):
+            problems.append(f"{entry.slug} does not support all that is needed for {model}")
+        if entry.price != plan.prices[model]:
+            problems.append(f"the price of {model} at {entry.slug} is not the planned one")
+        if (planned.temperature is not None) != ("temperature" in entry.supported):
+            problems.append(f"the plan is wrong about a temperature setting for {model}")
+        if planned.effort != listed[model].default_effort:
+            problems.append(f"{model} does not think at the planned level by default")
+    if problems:
+        raise ValueError("; ".join(problems))
+    return found
 
 
 def _write_report(out: Path, say: Callable[[str], None]) -> None:
@@ -124,6 +152,8 @@ def rehearsal_of(plan: Plan) -> Plan:
         extractor_model=EXTRACTOR,
         prices={name: Price(0.1, 0.5) for name in (*AGENTS, JUDGE, EXTRACTOR)},
         fits={},
+        settings={},
+        earlier_runs=(),
     )
 
 
@@ -150,4 +180,8 @@ def describe(plan: Plan) -> str:
         f"  {'Total expected':<52} ${sum(costs.values()):.2f}",
         f"  {'Most it can cost (it stops before this)':<52} ${plan.limit_usd:.2f}",
     ]
+    if plan.earlier_runs:
+        lines.append(
+            f"  {'  of which earlier runs have already spent':<52} ${spent_before(plan):.2f}"
+        )
     return "\n".join(lines)

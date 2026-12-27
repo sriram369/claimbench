@@ -1,7 +1,8 @@
 # What would a v2 run cost?
 
 An estimate made without calling any model. Prices are from
-[OpenRouter's public model list](https://openrouter.ai/api/v1/models), read on 2026-12-27.
+[OpenRouter's public model list](https://openrouter.ai/api/v1/models), read on 2026-12-27. Models in the comparison have the price of
+[the one place where they run](v2-analysis-plan.md#how-we-call-the-models).
 
 ## The estimate
 
@@ -13,16 +14,16 @@ One average held-out run, for the ten models v1 used:
 
 | Model | Price per million, input / output | Input tokens | Output tokens | Cost per run | 24 tasks, 2 tries | One development run |
 |---|---:|---:|---:|---:|---:|---:|
-| x-ai/grok-4.7 | $2 / $6 | 66,597 | 1,089 | $0.1397 | $6.71 | $0.1507 |
-| anthropic/claude-sonnet-5.5 | $2 / $10 | 50,519 | 1,633 | $0.1174 | $5.63 | $0.1263 |
-| openai/gpt-6.2-sol | $2 / $10 | 21,464 | 643 | $0.0494 | $2.37 | $0.0531 |
-| google/gemini-3.8-flash | $0.825 / $4.125 | 20,115 | 2,693 | $0.0277 | $1.33 | $0.0296 |
-| qwen/qwen3.8-flash | $0.15 / $0.47 | 36,664 | 1,174 | $0.0060 | $0.29 | $0.0065 |
-| anthropic/claude-haiku-5.5 | $0.1 / $0.5 | 50,458 | 1,669 | $0.0059 | $0.28 | $0.0063 |
-| deepseek/deepseek-v4-flash | $0.09 / $0.18 | 37,231 | 1,948 | $0.0037 | $0.18 | $0.0040 |
-| openai/gpt-6-luna | $0.1 / $0.5 | 21,438 | 1,002 | $0.0026 | $0.13 | $0.0028 |
-| openai/gpt-oss-20b | $0.03 / $0.13 | 23,324 | 2,945 | $0.0011 | $0.05 | $0.0012 |
-| meta-llama/llama-3.1-8b-instruct | $0.02 / $0.04 | 33,087 | 554 | $0.0007 | $0.03 | $0.0007 |
+| x-ai/grok-4.7 | $2 / $6 | 66,826 | 1,089 | $0.1402 | $6.73 | $0.1512 |
+| anthropic/claude-sonnet-5.5 | $2 / $10 | 50,693 | 1,633 | $0.1177 | $5.65 | $0.1266 |
+| openai/gpt-6.2-sol | $2 / $10 | 21,538 | 643 | $0.0495 | $2.38 | $0.0533 |
+| google/gemini-3.8-flash | $0.75 / $3.75 | 20,184 | 2,693 | $0.0252 | $1.21 | $0.0270 |
+| qwen/qwen3.8-flash | $0.15 / $0.47 | 36,791 | 1,174 | $0.0061 | $0.29 | $0.0065 |
+| anthropic/claude-haiku-5.5 | $0.1 / $0.5 | 50,632 | 1,669 | $0.0059 | $0.28 | $0.0063 |
+| deepseek/deepseek-v4-flash | $0.07 / $0.14 | 37,360 | 1,948 | $0.0029 | $0.14 | $0.0031 |
+| openai/gpt-6-luna | $0.1 / $0.5 | 21,512 | 1,002 | $0.0027 | $0.13 | $0.0029 |
+| meta-llama/llama-3.1-8b-instruct | $0.05 / $0.08 | 33,201 | 554 | $0.0017 | $0.08 | $0.0018 |
+| openai/gpt-oss-20b | $0.03 / $0.14 | 23,405 | 2,945 | $0.0011 | $0.05 | $0.0012 |
 
 All ten models on the held-out tasks, 2 tries each, in one condition: about **$17**. The comparison has
 four conditions, and some of them add model calls that are not counted here.
@@ -42,12 +43,12 @@ As a check, here is v1 priced the same way, next to what was billed:
 |---|---:|---:|
 | anthropic/claude-haiku-5.5 | $0.0244 | $0.0246 |
 | anthropic/claude-sonnet-5.5 | $0.4443 | $0.4488 |
-| deepseek/deepseek-v4-flash | $0.0108 | $0.0166 |
-| google/gemini-3.8-flash | $0.1251 | $0.1390 |
-| meta-llama/llama-3.1-8b-instruct | $0.0021 | $0.0011 |
+| deepseek/deepseek-v4-flash | $0.0108 | $0.0129 |
+| google/gemini-3.8-flash | $0.1251 | $0.1263 |
+| meta-llama/llama-3.1-8b-instruct | $0.0021 | $0.0028 |
 | openai/gpt-6-luna | $0.0104 | $0.0112 |
 | openai/gpt-6.2-sol | $0.1734 | $0.1973 |
-| openai/gpt-oss-20b | $0.0076 | $0.0063 |
+| openai/gpt-oss-20b | $0.0076 | $0.0066 |
 | qwen/qwen3.8-flash | $0.0230 | $0.0305 |
 | x-ai/grok-4.7 | $0.2242 | $0.5007 |
 
@@ -60,6 +61,7 @@ before was billed at a discount. We did not separate these.
   tool calls. It may also ask for several tools at once, which costs less.
 - **The checks.** A double-check adds steps, and a second model has its own cost.
 - **Discounts** for repeated input.
+- **Thinking that is sent back.** v1 did not send it back, so these counts have none of it.
 - **Failed calls** that are sent again.
 
 [The analysis plan](v2-analysis-plan.md#the-stages-and-what-they-cost) has the cost of each stage of the

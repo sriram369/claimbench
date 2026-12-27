@@ -33,6 +33,7 @@ from claimbench.estimate import Fit, run_cost, scripted_size
 from claimbench.keys import KeyProblem, KeyStatus, check_key, keychain, saved_key
 from claimbench.meter import Meter, Price, StopRun, Upstream, dollars, openrouter
 from claimbench.page import results_page
+from claimbench.providers import Endpoint, listed_price, live_endpoints, usable
 from claimbench.saved import Rows, in_parallel, keep_manifest
 from claimbench.sweep import Job, run_job
 
@@ -53,6 +54,8 @@ class Listed:
     price: Price
     supported: tuple[str, ...]
     """The request settings it accepts. OpenRouter ignores any other, such as temperature."""
+    default_effort: str | None = None
+    """How much it thinks if we do not say, for models that have such a setting."""
 
 
 def live_models() -> dict[str, Listed]:
@@ -62,10 +65,9 @@ def live_models() -> dict[str, Listed]:
         listed = json.loads(response.read())["data"]
     return {
         model["id"]: Listed(
-            Price(
-                float(model["pricing"]["prompt"]) * 1e6, float(model["pricing"]["completion"]) * 1e6
-            ),
+            listed_price(model["pricing"]),
             tuple(sorted(model["supported_parameters"])),
+            (model.get("reasoning") or {}).get("default_effort"),
         )
         for model in listed
         if "tools" in (model.get("supported_parameters") or [])
@@ -82,7 +84,10 @@ class Outside:
     interactive: Callable[[], bool] = lambda: sys.stdin.isatty()
     models: Callable[[], Mapping[str, Listed]] = live_models
     check: Callable[[str], KeyStatus] = check_key
-    provider: Callable[[str, Mapping[str, Price]], Upstream] = openrouter
+    endpoints: Callable[[str], Sequence[Endpoint]] = live_endpoints
+    provider: Callable[[str, Mapping[str, Price], Mapping[str, Sequence[str]]], Upstream] = (
+        openrouter
+    )
     open_page: Callable[[str], Any] = webbrowser.open
 
 
@@ -176,7 +181,18 @@ def start(args: argparse.Namespace, outside: Outside | None = None) -> int:
     model = args.model or _choose(outside, prices, estimate)
     if model not in prices:
         raise ValueError(f"OpenRouter lists no model {model!r} that can use tools")
+    # The listed price can belong to a provider that does not support tools.
+    places = outside.endpoints(model)
+    chosen = (
+        usable(places, prices[model])
+        or sorted(usable(places), key=lambda e: e.price.cost(10, 1))[:1]
+    )
+    if not chosen:
+        raise ValueError(f"no provider of {model} supports everything that this test needs")
+    if chosen[0].price.cost(10, 1) > prices[model].cost(10, 1):
+        prices[model] = chosen[0].price
     price = prices[model]
+    only = {model: [e.slug for e in chosen]}
     expected = estimate(model)
     limit = args.limit if args.limit is not None else _round_up(max(0.02, 3 * expected))
     tries = len(paths) * args.repeats
@@ -191,8 +207,8 @@ def start(args: argparse.Namespace, outside: Outside | None = None) -> int:
     if not args.yes and not _yes(outside, f"Start, and spend up to {dollars(limit)}? [y/N] "):
         say("Nothing was run and nothing was spent.")
         return 0
-    upstream = outside.provider(key, {model: price})
-    supported = {model: list(models[model].supported)}
+    upstream = outside.provider(key, {model: price}, only)
+    supported = {model: list(chosen[0].supported)}
     done = _run(model, paths, args.repeats, out, upstream, {model: price}, supported, limit, say)
     page = (out / "results.html").resolve()
     say(f"\nResults page: {page}")
@@ -235,7 +251,7 @@ def _run(
         def one(item: tuple[Path, int]) -> bool:
             nonlocal count
             path, repeat = item
-            record = _try(model, path, repeat, meter)
+            record = _try(model, path, repeat, meter, "temperature" in supported[model])
             with lock:
                 count += 1
                 mark = f"{count:>3}/{len(planned)}  {path.name[:2]}"
@@ -271,12 +287,15 @@ def _run(
     return stopped is None
 
 
-def _try(model: str, path: Path, repeat: int, meter: Meter) -> dict[str, Any]:
+def _try(
+    model: str, path: Path, repeat: int, meter: Meter, has_temperature: bool
+) -> dict[str, Any]:
     key = _key(path, repeat)
     meter.begin(key)
     agent = ChatCompletionsAgent(
         model=model,
         api_key="held-by-the-meter",
+        temperature=0.0 if has_temperature else None,
         transport=lambda _url, _headers, body: meter.send(body, key),
     )
     record = run_job(Job(model, path, repeat), lambda _model: agent)

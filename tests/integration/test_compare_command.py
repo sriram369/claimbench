@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,7 @@ from claimbench.compare.rehearsal import AGENTS, EXTRACTOR, JUDGE, ScriptedModel
 from claimbench.compare.runner import Plan
 from claimbench.keys import KeyStatus
 from claimbench.meter import Price, StopRun
+from claimbench.providers import Endpoint
 
 ROOT = Path(__file__).parents[2]
 
@@ -43,6 +45,10 @@ def repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
             "extractor_model": EXTRACTOR,
             "switchyard": "0" * 40,
             "limit_usd": 1.0,
+            "settings": {
+                model: {"endpoint": "good/fp8", "effort": "low", "temperature": None}
+                for model in models
+            },
             "prices": {model: {"input": 0.1, "output": 0.5} for model in models},
         }
         (tmp_path / "comparison").mkdir(exist_ok=True)
@@ -69,14 +75,20 @@ class Screen:
         self.lines: list[str] = []
         self.calls = 0
         self.answer = answer
-        self.models = {name: Listed(Price(0.1, 0.5), ("tools",)) for name in AGENTS}
+        supported = ("max_tokens", "tool_choice", "tools")
+        self.places = [
+            Endpoint("cheap", Price(0.01, 0.05), supported, "Cheap"),
+            Endpoint("good/fp8", Price(0.1, 0.5), supported, "scripted", "fp8", uptime=99.0),
+        ]
+        self.models = {name: Listed(Price(0.1, 0.5), ("tools",), "low") for name in AGENTS}
 
     def do(self, *arguments: str, interactive: bool = True) -> int:
         def ask(question: str) -> str:
             self.lines.append(question)
             return self.answer
 
-        def provider(key: str, prices: Any) -> Any:
+        def provider(key: str, prices: Any, only: Any) -> Any:
+            self.only = only
             models = ScriptedModels(Plan.load(Path(arguments[1])).scenario_paths())
 
             def call(body: dict[str, Any]) -> Any:
@@ -90,6 +102,7 @@ class Screen:
             say=self.lines.append,
             interactive=lambda: interactive,
             models=lambda: self.models,
+            endpoints=lambda model: self.places,
             check=lambda key: KeyStatus(None),
             provider=provider,
         )
@@ -118,21 +131,78 @@ def test_a_run_needs_a_yes_then_writes_a_report(repository: Path) -> None:
     manifest = json.loads((repository / "out1/manifest.json").read_text())
     assert len(manifest["versions"]["commit"]) == 40
     assert manifest["versions"]["switchyard"] == {"libraries": {"aiohttp": "3"}}
-    assert manifest["supported_parameters"] == {model: ["tools"] for model in AGENTS[:2]}
+    entry = manifest["endpoints"][AGENTS[0]]
+    assert (entry["slug"], entry["provider"], entry["version"]) == ("good/fp8", "scripted", "fp8")
     assert (repository / "out1/report.md").read_text() in agreed.text
     again = Screen()
     # OpenRouter's list may change before a run continues. The note from the start stays.
-    again.models = {name: Listed(Price(0.1, 0.5), ("tools", "seed")) for name in AGENTS}
+    again.places = [replace(place, uptime=50.0) for place in again.places]
     assert again.do("run", "comparison/dev.json", "--out", "out1") == 0
     assert again.calls == 0
     assert json.loads((repository / "out1/manifest.json").read_text()) == manifest
     assert again.do("report", "out1") == 0
 
 
+def test_each_model_runs_only_at_its_planned_place(repository: Path) -> None:
+    screen = Screen()
+    assert screen.do("run", "comparison/dev.json", "--out", "out1") == 0
+    assert screen.only == {model: ["good/fp8"] for model in AGENTS[:2]}
+
+
+def test_a_place_that_is_not_as_planned_stops_the_run(repository: Path) -> None:
+    """It never moves to another one: that could look like an effect of the check."""
+
+    good = Screen().places[1]
+    with_temperature = replace(good, supported=(*good.supported, "temperature"))
+    for places, why in (
+        ([], "is not offered at good/fp8 now"),
+        ([replace(good, supported=("max_tokens",))], "does not support all that is needed"),
+        ([replace(good, price=Price(0.1, 0.6))], "is not the planned one"),
+        ([with_temperature], "wrong about a temperature setting"),
+    ):
+        screen = Screen()
+        screen.places = [screen.places[0], *places]
+        with pytest.raises(ValueError, match=why):
+            screen.do("run", "comparison/dev.json", "--out", "out1")
+        assert screen.calls == 0
+    screen = Screen()
+    screen.models = {name: Listed(Price(0.1, 0.5), ("tools",), "high") for name in AGENTS}
+    with pytest.raises(ValueError, match="does not think at the planned level"):
+        screen.do("run", "comparison/dev.json", "--out", "out1")
+
+
+def test_a_run_continues_in_a_folder_inside_the_repository(repository: Path) -> None:
+    run = ("run", "comparison/dev.json", "--out", "results/new")
+    with pytest.raises(StopRun, match="spending limit"):
+        Screen().do(*run, "--limit", "0.008")
+    assert Screen().do(*run) == 0
+    (repository / "stray.txt").write_text("not committed")
+    with pytest.raises(ValueError, match="commit your changes"):
+        Screen().do(*run)
+
+
+def test_earlier_runs_count_against_the_limit(repository: Path) -> None:
+    earlier = repository / "earlier"
+    earlier.mkdir()
+    rows = [{"call": "a", "held": 0.9}, {"call": "a", "cost": 0.5}, {"call": "b", "held": 0.4999}]
+    (earlier / "calls.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    path = repository / "comparison/dev.json"
+    path.write_text(json.dumps({**json.loads(path.read_text()), "earlier_runs": ["earlier"]}))
+    save(repository, "add", ".")
+    save(repository, "commit", "-qm", "count the earlier run")
+    screen = Screen()
+    with pytest.raises(StopRun, match=r"limit of \$0\.0001"):
+        screen.do("run", "comparison/dev.json", "--out", "out1")
+    assert screen.calls == 0 and "earlier runs have already spent" in screen.text
+    (earlier / "calls.jsonl").unlink()
+    with pytest.raises(StopRun, match="cannot be counted"):
+        screen.do("plan", "comparison/dev.json")
+
+
 def test_a_model_that_is_gone_stops_the_run(repository: Path) -> None:
     screen = Screen()
     del screen.models[AGENTS[0]]
-    with pytest.raises(ValueError, match=f"no longer lists {AGENTS[0]}"):
+    with pytest.raises(ValueError, match=f"{AGENTS[0]} is not offered"):
         screen.do("run", "comparison/dev.json", "--out", "out1")
     assert screen.calls == 0
 

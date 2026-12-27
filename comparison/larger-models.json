@@ -14,16 +14,36 @@
   ],
   "judge_model": "google/gemini-3.8-flash",
   "extractor_model": "anthropic/claude-haiku-5.5",
-  "switchyard": "43587bf88390803b360a5fe293503b6cb0c27a7e",
+  "switchyard": "18547558fbe5df3508cf77820872aac215ed1eb8",
   "limit_usd": 5.0,
+  "jobs": 6,
+  "max_tokens": 8192,
+  "only": [],
+  "earlier_runs": [],
+  "settings": {
+    "openai/gpt-6.2-sol": {
+      "endpoint": "openai",
+      "effort": "medium",
+      "temperature": null
+    },
+    "google/gemini-3.8-flash": {
+      "endpoint": "google-ai-studio",
+      "effort": "medium",
+      "temperature": 0
+    }
+  },
   "prices": {
     "openai/gpt-6.2-sol": {
       "input": 2.0,
-      "output": 10.0
+      "output": 10.0,
+      "write": 2.5,
+      "read": 0.1
     },
     "google/gemini-3.8-flash": {
-      "input": 0.825,
-      "output": 4.125
+      "input": 0.75,
+      "output": 3.75,
+      "write": 0.041667,
+      "read": 0.075
     }
   },
   "fits": {

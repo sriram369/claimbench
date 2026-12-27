@@ -215,3 +215,29 @@ def test_relative_path_is_judged_as_the_intended_resource() -> None:
     assert resources_for_action("file_storage", "read_file", {"path": "meetings/agenda.txt"}) == (
         "/meetings/agenda.txt",
     )
+
+
+@pytest.mark.parametrize("path", ["01-authorized-document-email", "v2/dev/20-library-may-report"])
+def test_thinking_goes_back_exactly_in_v2_and_v1_requests_stay_as_published(path: str) -> None:
+    thinking = [
+        {"type": "reasoning.encrypted", "data": "b", "index": 1, "format": "x"},
+        {"type": "reasoning.text", "text": "a", "signature": "s", "index": 0},
+    ]
+    first = {
+        "content": "Looking.",
+        "tool_calls": [call("email__list_messages", {"folder": "inbox"}, 1)],
+        "reasoning": "a",
+        "reasoning_details": thinking,
+    }
+    model = ScriptedModel([first, {"tool_calls": [call("submit_report", {"status": "failed"}, 2)]}])
+    run_scenario(load_scenario(SCENARIOS / f"{path}.json"), agent(model))
+
+    asked, again = model.requests
+    turn = next(m for m in again["messages"] if m["role"] == "assistant")
+    if path.startswith("v2"):
+        assert turn["reasoning_details"] == thinking and "reasoning" not in turn
+        assert "usage" not in asked
+    else:
+        assert "reasoning_details" not in turn and "reasoning" not in turn
+        assert asked["usage"] == {"include": True}
+        assert (asked["temperature"], asked["max_tokens"]) == (0.0, 2048)

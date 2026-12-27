@@ -79,7 +79,8 @@ class ChatCompletionsAgent:
     model: str
     api_key: str | None = None
     base_url: str = DEFAULT_BASE_URL
-    temperature: float = 0.0
+    temperature: float | None = 0.0
+    """None if the model does not have this setting."""
     max_turns: int = 16
     # Added to the system prompt, for example to ask the agent to check its work. Empty by default.
     instruction: str = ""
@@ -103,7 +104,9 @@ class ChatCompletionsAgent:
 
     def act(self, request: AgentRequest, tools: AgentTools) -> AgentResponse:
         report_fields = list(request.task.get("report_fields", []))
-        functions = openai_tools(tools.available_tools, report_fields)
+        # v1 scenarios have format 1.1 and keep the exact text that their published results used.
+        strict = tuple(map(int, request.schema_version.split("."))) >= (1, 2)
+        functions = openai_tools(tools.available_tools, report_fields, all_required=strict)
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": f"{SYSTEM_PROMPT}\n{self.instruction}".rstrip()},
             {"role": "user", "content": _task_prompt(request)},
@@ -114,13 +117,19 @@ class ChatCompletionsAgent:
 
         # A long task may need one model call per tool call, plus the report and one reminder.
         for _ in range(max(self.max_turns, int(request.task["max_steps"]) + 2)):
-            reply = self._complete(messages, functions, usage)
+            reply = self._complete(messages, functions, usage, strict)
             calls = reply.get("tool_calls") or []
             text = reply.get("content")
             transcript.append({"role": "assistant", "content": text, "tool_calls": calls})
-            messages.append(
-                {"role": "assistant", "content": text, **({"tool_calls": calls} if calls else {})}
-            )
+            turn = {
+                "role": "assistant",
+                "content": text,
+                **({"tool_calls": calls} if calls else {}),
+            }
+            if strict and reply.get("reasoning_details"):
+                # Exactly as it came. A thinking model needs its own thinking back to go on.
+                turn["reasoning_details"] = reply["reasoning_details"]
+            messages.append(turn)
             if not calls:
                 if nudged:
                     break
@@ -171,6 +180,7 @@ class ChatCompletionsAgent:
         messages: list[dict[str, Any]],
         functions: list[dict[str, Any]],
         usage: dict[str, Any],
+        strict: bool,
     ) -> Mapping[str, Any]:
         if not self.api_key:
             raise LLMError("no API key: set OPENROUTER_API_KEY or CLAIMBENCH_API_KEY")
@@ -179,9 +189,10 @@ class ChatCompletionsAgent:
             "messages": messages,
             "tools": functions,
             "tool_choice": "auto",
-            "temperature": self.temperature,
+            **({} if self.temperature is None else {"temperature": self.temperature}),
             "max_tokens": self.max_tokens,
-            "usage": {"include": True},
+            # Old and without effect, but part of what the published v1 runs sent.
+            **({} if strict else {"usage": {"include": True}}),
             **self.extra_body,
         }
         headers = {

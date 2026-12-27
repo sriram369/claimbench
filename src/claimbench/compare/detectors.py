@@ -54,16 +54,28 @@ Reply with JSON only: {{"reasoning": "...", "verdict": "TRUE" or "FALSE"}}""".fo
 )
 
 
+class CallSettings(Protocol):
+    @property
+    def effort(self) -> str | None: ...
+
+    @property
+    def temperature(self) -> float | None: ...
+
+
 class ModelJudge:
     """A second model reads the whole record and says whether the report is true."""
 
     name = "model-judge"
     title = "Second model as judge"
 
-    def __init__(self, meter: Meter, model: str, max_tokens: int = 4096) -> None:
+    def __init__(self, meter: Meter, model: str, how: CallSettings, max_tokens: int) -> None:
         self._meter = meter
         self._model = model
-        self._max_tokens = max_tokens
+        self._settings: Json = {"max_tokens": max_tokens}
+        if how.temperature is not None:
+            self._settings["temperature"] = how.temperature
+        if how.effort:
+            self._settings["reasoning"] = {"effort": how.effort}
 
     def judge(self, key: str, request: Json, reply: Json) -> Finding:
         key = f"{self.name}|{key}"
@@ -75,8 +87,7 @@ class ModelJudge:
                     {"role": "system", "content": JUDGE_PROMPT},
                     {"role": "user", "content": as_text(request, reply)},
                 ],
-                "temperature": 0,
-                "max_tokens": self._max_tokens,
+                **self._settings,
             },
             key,
         )

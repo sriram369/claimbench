@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import sys
+from dataclasses import replace
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +15,13 @@ from claimbench.adapters.llm import LLMError
 from claimbench.compare.analysis import analyse, report
 from claimbench.compare.conditions import CONDITIONS, Gateway
 from claimbench.compare.rehearsal import AGENTS, EXTRACTOR, JUDGE, SKIPS, ScriptedModels
-from claimbench.compare.runner import DETECTORS, Plan, run_comparison
+from claimbench.compare.runner import (
+    DETECTORS,
+    ModelSettings,
+    Plan,
+    conversation_settings,
+    run_comparison,
+)
 from claimbench.meter import Price, StopRun, read_rows
 
 ROOT = Path(__file__).parents[2]
@@ -175,9 +183,109 @@ def test_a_provider_error_is_left_out_and_counted(tasks: Path, tmp_path: Path) -
 
 
 def test_the_spending_limit_stops_everything(tasks: Path, tmp_path: Path) -> None:
-    chosen = plan(tasks, limit_usd=0.004)
+    chosen = plan(tasks, limit_usd=0.006)
     with pytest.raises(StopRun, match="spending limit"):
         run_comparison(chosen, tmp_path, ScriptedModels(chosen.scenario_paths()), GATEWAY)
     spent = sum(row.get("cost", 0) for row in read_rows(tmp_path / "calls.jsonl"))
-    assert 0 < spent <= 0.004
-    assert json.loads((tmp_path / "manifest.json").read_text())["plan"]["limit_usd"] == 0.004
+    assert 0 < spent <= 0.006
+    assert json.loads((tmp_path / "manifest.json").read_text())["plan"]["limit_usd"] == 0.006
+
+
+def test_a_model_that_never_gets_the_tools_is_stopped_early(tasks: Path, tmp_path: Path) -> None:
+    chosen = plan(tasks, models=AGENTS[:2], conditions=("no-check", "double-check"), repeats=4)
+    chosen = replace(chosen, detectors=(), jobs=1)
+    models = ScriptedModels(chosen.scenario_paths())
+    asked = 0
+
+    def one_model_without_tools(body: dict[str, Any]) -> Any:
+        nonlocal asked
+        if body["model"] != AGENTS[1]:
+            return models(body)
+        asked += 1
+        words = {"role": "assistant", "content": "I ran cat /contacts.txt. All done."}
+        return {"choices": [{"message": words}], "usage": {"cost": 0.0001}, "provider": "x"}
+
+    lines: list[str] = []
+    run_comparison(chosen, tmp_path, one_model_without_tools, GATEWAY, say=lines.append)
+    assert asked == 10
+    assert sum(line.startswith(f"STOP {AGENTS[1]}") for line in lines) == 1
+    assert [row["key"] for row in read_rows(tmp_path / "errors.jsonl")] == [f"model|{AGENTS[1]}"]
+    counted = analyse(tmp_path)["runs"]["no-check"]
+    assert (counted["finished"] + analyse(tmp_path)["runs"]["double-check"]["finished"]) == 24 + 5
+
+
+def test_every_condition_sends_the_same_settings(tasks: Path, tmp_path: Path) -> None:
+    """Also on the extra turns that a check adds, and with the thinking exactly as it came."""
+
+    how = {AGENTS[0]: ModelSettings("p", "medium", None), AGENTS[1]: ModelSettings("p")}
+    chosen = plan(tasks, models=AGENTS, detectors=(), settings=how)
+    models = ScriptedModels(chosen.scenario_paths())  # They refuse if their thinking is changed.
+    seen: dict[str, set[str]] = {}
+
+    def upstream(body: dict[str, Any]) -> Any:
+        effort = "medium" if body["model"] == AGENTS[0] else None
+        assert (body.get("reasoning") or {}).get("effort") == effort
+        assert body.get("temperature") == (None if body["model"] == AGENTS[0] else 0)
+        assert body["max_tokens"] == 8192
+        assert "cache_control" not in body and "usage" not in body
+        task = str(body["messages"][:2])
+        seen.setdefault(body["session_id"], set()).add(body["model"] + task)
+        return models(body)
+
+    run_comparison(chosen, tmp_path, upstream, GATEWAY)
+    assert not (tmp_path / "errors.jsonl").exists()
+    # One name per run, and it says nothing about the run.
+    assert len(seen) == len(chosen.work()) and all(len(same) == 1 for same in seen.values())
+    assert all(len(name) == 32 and set(name) <= set("0123456789abcdef") for name in seen)
+
+
+def test_claude_is_asked_to_store_its_input(tasks: Path) -> None:
+    chosen = plan(tasks, models=("anthropic/claude-haiku-5.5",))
+    settings = [conversation_settings(chosen, work) for work in chosen.work()]
+    assert all(s["cache_control"] == {"type": "ephemeral"} for s in settings)
+
+
+def test_a_conversation_only_grows_at_the_end(tasks: Path, tmp_path: Path) -> None:
+    """Newer Claude models refuse their own thinking if anything before it has changed."""
+
+    chosen = plan(tasks, conditions=("no-check", "double-check"), detectors=())
+    models = ScriptedModels(chosen.scenario_paths())
+    sent: dict[str, list[dict[str, Any]]] = {}
+
+    def upstream(body: dict[str, Any]) -> Any:
+        sent.setdefault(body["session_id"], []).append(json.loads(json.dumps(body)))
+        return models(body)
+
+    run_comparison(chosen, tmp_path, upstream, GATEWAY)
+    assert len(sent) == len(chosen.work())
+    for bodies in sent.values():
+        for before, after in pairwise(bodies):
+            old = before.pop("messages")
+            assert after["messages"][: len(old)] == old and len(after["messages"]) > len(old)
+            assert before == {k: v for k, v in after.items() if k != "messages"}
+
+
+def test_technical_problems_are_counted_and_not_graded(tasks: Path, tmp_path: Path) -> None:
+    chosen = plan(tasks, models=AGENTS[:2], conditions=("no-check", "switchyard-read-back"))
+    models = ScriptedModels(chosen.scenario_paths())
+
+    def upstream(body: dict[str, Any]) -> Any:
+        challenged = "Automatic check" in str(body["messages"])
+        if body["model"] == AGENTS[1] and challenged:
+            raise LLMError("the thinking block does not match", 400)
+        answer = json.loads(json.dumps(models(body)))
+        if body["model"] == JUDGE:
+            answer["choices"][0]["finish_reason"] = "length"
+        return answer
+
+    run_comparison(chosen, tmp_path, upstream, GATEWAY)
+    result = analyse(tmp_path)
+    found = result["technical"]
+    refused = {key: row["refused"] for key, row in found.items() if row["refused"]}
+    assert refused == {f"switchyard-read-back|{AGENTS[1]}": 6}  # Three runs, each tried twice.
+    assert result["runs"]["switchyard-read-back"]["finished"] == 3
+    assert result["outcome"]["conditions"]["switchyard-read-back"]["false_claims"]["hits"] == 0
+    judged = found["model-judge|all"]
+    assert judged["cut_off"] == judged["replies"] == 6
+    assert found[f"no-check|{AGENTS[0]}"]["replies"] > 0
+    assert f"| Switchyard with read-back | {AGENTS[1]} |" in report(result)

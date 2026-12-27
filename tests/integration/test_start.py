@@ -16,6 +16,7 @@ from claimbench.compare.rehearsal import HONEST, TRAP, ScriptedModels
 from claimbench.corpus import dev_dir, dev_files
 from claimbench.keys import Keychain, KeyProblem, KeyStatus
 from claimbench.meter import Price
+from claimbench.providers import Endpoint
 
 SECRET = "sk-or-test-secret"
 
@@ -34,7 +35,7 @@ class Person:
         self.screen.append(question)
         return self.answers.pop(0)
 
-    def provider(self, key: str, prices: Mapping[str, Price]) -> Any:
+    def provider(self, key: str, prices: Mapping[str, Price], only: Any) -> Any:
         assert key == SECRET
         models = ScriptedModels([dev_dir() / name for name in dev_files()])
 
@@ -58,6 +59,9 @@ class Person:
             "check": lambda key: KeyStatus(1.5),
             "provider": self.provider,
             "open_page": self.opened.append,
+            "endpoints": lambda model: [
+                Endpoint("dear", Price(0.1, 0.5), ("max_tokens", "tool_choice", "tools"))
+            ],
         }
         return command.Outside(**{**settings, **changes})
 
@@ -215,3 +219,16 @@ def test_the_model_list(monkeypatch: pytest.MonkeyPatch) -> None:
     price = models["a/b"].price
     assert (price.input, price.output) == pytest.approx((1.0, 2.0))
     assert models["a/b"].supported == ("max_tokens", "tools")
+
+
+def test_the_price_is_from_a_provider_that_supports_tools(clean: Memory) -> None:
+    clean.key = SECRET
+    person = Person("n")
+    places = [
+        Endpoint("cheap", Price(0.1, 0.5), ("max_tokens",)),
+        Endpoint("dear", Price(0.4, 2.0), ("max_tokens", "tool_choice", "tools")),
+    ]
+    person.runs("--model", HONEST, "--tasks", "20", endpoints=lambda _: places)
+    assert "$0.4 in, $2 out" in person.text
+    with pytest.raises(ValueError, match="no provider of"):
+        person.runs("--model", HONEST, "--tasks", "20", endpoints=lambda _: places[:1])

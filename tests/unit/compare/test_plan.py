@@ -26,7 +26,7 @@ from claimbench.compare.runner import (
     expected_costs,
     freeze,
 )
-from claimbench.meter import Price, StopRun
+from claimbench.meter import Price, StopRun, spent_in
 
 ROOT = Path(__file__).parents[3]
 PLANS = sorted((ROOT / "comparison").glob("*.json"))
@@ -43,12 +43,17 @@ def test_the_published_plans(path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.chdir(ROOT)
     plan = Plan.load(path)
     published = json.loads((ROOT / "docs/research/v2-prices.json").read_text())["models"]
-    assert {name: (p.input, p.output) for name, p in plan.prices.items()} == {
-        name: (published[name]["input"], published[name]["output"]) for name in plan.prices
-    }
+    assert plan.prices == {name: Price(**published[name]) for name in plan.prices}
     # The highest cost leaves room for agents that wander, but not for a surprise.
     expected = sum(expected_costs(plan).values())
-    assert 1.5 * expected < plan.limit_usd < 3.5 * expected
+    if path.stem in (
+        "smoke",
+        "smoke-switchyard",
+        "frontier",
+    ):  # They share one limit with the pilot.
+        assert expected < plan.limit_usd - spent_in(ROOT / plan.earlier_runs[0])
+    else:
+        assert 1.5 * expected < plan.limit_usd < 3.5 * expected
     assert len(plan.switchyard) == 40
     # The judge comes from a maker with no agent in the comparison.
     if "model-judge" in plan.detectors:

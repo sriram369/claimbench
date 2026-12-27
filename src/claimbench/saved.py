@@ -31,8 +31,18 @@ class Rows:
             self.rows.append(row)
 
 
-def in_parallel(items: Sequence[Any], work: Callable[[Any], bool], jobs: int, meter: Meter) -> None:
-    """Run ``work`` on every item. Stops cleanly when the meter stops or everything fails."""
+def in_parallel(
+    items: Sequence[Any],
+    work: Callable[[Any], bool],
+    jobs: int,
+    meter: Meter,
+    *,
+    failures: int | None = ERRORS_IN_A_ROW,
+) -> None:
+    """Run ``work`` on every item. Stops cleanly when the meter stops or everything fails.
+
+    ``failures`` in a row stop the work. None is for a list of runs that failed before.
+    """
 
     failed_in_a_row = 0
     lock = threading.Lock()
@@ -49,7 +59,7 @@ def in_parallel(items: Sequence[Any], work: Callable[[Any], bool], jobs: int, me
             raise
         with lock:
             failed_in_a_row = 0 if worked else failed_in_a_row + 1
-            if failed_in_a_row >= ERRORS_IN_A_ROW:
+            if failures and failed_in_a_row >= failures:
                 stop.set()
 
     with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
@@ -61,8 +71,8 @@ def in_parallel(items: Sequence[Any], work: Callable[[Any], bool], jobs: int, me
             raise
     if meter.stopped:
         raise StopRun(meter.stopped)
-    if failed_in_a_row >= ERRORS_IN_A_ROW:
-        raise StopRun(f"{ERRORS_IN_A_ROW} runs in a row failed; see errors.jsonl")
+    if failures and failed_in_a_row >= failures:
+        raise StopRun(f"{failures} runs in a row failed; see errors.jsonl")
 
 
 def keep_manifest(

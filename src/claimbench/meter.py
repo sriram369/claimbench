@@ -17,7 +17,7 @@ import secrets
 import threading
 import time
 from collections import defaultdict
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -48,6 +48,22 @@ class Price:
 
     input: float
     output: float
+    write: float = 0.0
+    """Input that the provider stores to read again later. Some charge more for it."""
+    read: float = 0.0
+    """Input that the provider had stored. Zero if it has no such price."""
+
+    def fits(self, highest: Price) -> bool:
+        return (
+            self.input <= highest.input
+            and self.output <= highest.output
+            and self.most(1, 0) <= highest.most(1, 0)
+        )
+
+    def most(self, tokens_in: float, tokens_out: float) -> float:
+        """The highest cost of a call. All of its input could be stored."""
+
+        return (tokens_in * max(self.input, self.write) + tokens_out * self.output) / 1e6
 
     def cost(self, tokens_in: float, tokens_out: float) -> float:
         return (tokens_in * self.input + tokens_out * self.output) / 1e6
@@ -71,12 +87,14 @@ class Meter:
         *,
         attempts: int = 4,
         sleep: Callable[[float], None] = time.sleep,
+        expect: Mapping[str, str] | None = None,
     ) -> None:
         folder.mkdir(parents=True, exist_ok=True)
         self._upstream = upstream
         self._prices = prices
         self._attempts = attempts
         self._sleep = sleep
+        self._expect = dict(expect or {})
         self._lock = threading.Lock()
         self._settled = threading.Condition(self._lock)
         self._saved: dict[str, list[_Saved]] = defaultdict(list)
@@ -132,6 +150,13 @@ class Meter:
         with self._lock:
             return list(self._ledger[key])
 
+    def replies(self, about: str) -> list[Json]:
+        """Every paid reply in conversations whose key has this part, such as a model's name."""
+
+        with self._lock:
+            found = [rows for key, rows in self._ledger.items() if about in key.split("|")]
+            return [row["reply"] for rows in found for row in rows]
+
     def spent_on(self, prefix: str) -> float:
         with self._lock:
             return sum(
@@ -151,7 +176,7 @@ class Meter:
         if price is None:
             raise StopRun(f"no price is known for {body.get('model')!r}, so its cost has no limit")
         # A token is at least one byte, so this cannot be too low.
-        most = price.cost(
+        most = price.most(
             len(json.dumps(body).encode()) + _HIDDEN_TOKENS, int(body.get("max_tokens") or 0)
         )
         if not body.get("max_tokens"):
@@ -161,12 +186,12 @@ class Meter:
             started = time.monotonic()
             try:
                 reply = dict(self._upstream(dict(body)))
-                if not reply.get("choices"):
-                    raise LLMError(f"model error: {json.dumps(reply)[:300]}", 502)
+                _refuse_errors(reply)
             except LLMError as error:
                 status = error.status
                 # A failed call may still be billed. Without a clear refusal, count all of it.
-                self._settle(call, 0.0 if status in _FREE_ERRORS else most, error=str(error)[:300])
+                cost = 0.0 if status in _FREE_ERRORS else most
+                self._settle(call, cost, key=key, status=status, error=str(error)[:300])
                 if status in {BAD_KEY, NO_CREDIT}:
                     self._stop(
                         "the provider rejected the API key"
@@ -178,7 +203,9 @@ class Meter:
                     raise
                 self._sleep(min(30.0, 2.0 * 2**attempt))
                 continue
-            return self._keep(call, key, step, digest, body, reply, started, price, most)
+            self._keep(call, key, step, digest, body, reply, started, price, most)
+            self._check(str(body["model"]), reply, price)
+            return reply
         raise AssertionError("unreachable")
 
     def _hold(self, key: str, most: float) -> str:
@@ -227,6 +254,7 @@ class Meter:
     ) -> Json:
         usage = reply.get("usage") or {}
         tokens = (int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0))
+        stored = usage.get("prompt_tokens_details") or {}
         cost = usage.get("cost")
         if cost is None:
             cost = price.cost(*tokens) if any(tokens) else most
@@ -237,6 +265,9 @@ class Meter:
             "cost": float(cost),
             "tokens_in": tokens[0],
             "tokens_out": tokens[1],
+            "tokens_cached": int(stored.get("cached_tokens") or 0),
+            "tokens_written": int(stored.get("cache_write_tokens") or 0),
+            "list_cost": price.cost(*tokens),
             "seconds": round(time.monotonic() - started, 3),
             "provider": reply.get("provider"),
             "reply": reply,
@@ -251,6 +282,17 @@ class Meter:
             self._remember(row)
             self._next[key] += 1
         return reply
+
+    def _check(self, model: str, reply: Json, price: Price) -> None:
+        """Stop if a call went to another provider than planned, or cost more than its price."""
+
+        provider, usage = reply.get("provider"), reply.get("usage") or {}
+        tokens = (int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0))
+        planned = self._expect.get(model)
+        if planned and provider != planned:
+            self._stop(f"{model} ran at {provider}, but the plan says {planned}")
+        if planned and float(usage.get("cost") or 0) > 1.02 * price.most(*tokens):
+            self._stop(f"{model} at {provider} cost more than its listed price")
 
     def _stop(self, why: str) -> None:
         with self._settled:
@@ -282,6 +324,19 @@ class Meter:
         self.spent += sum(open_calls.values())
 
 
+def spent_in(folder: Path) -> float:
+    """What the runs in a results folder cost. A call that never came back counts in full."""
+
+    path = folder / "calls.jsonl"
+    if not path.is_file():
+        raise StopRun(f"{path} is missing, so its cost cannot be counted against the limit")
+    # Each call first has a row with the most it can cost, then one with its real cost.
+    cost = {
+        row["call"]: float(row["held"] if "held" in row else row["cost"]) for row in read_rows(path)
+    }
+    return sum(cost.values())
+
+
 def dollars(amount: float) -> str:
     """Two decimals, or four for amounts under ten cents."""
 
@@ -306,10 +361,35 @@ def tool_calls(reply: Mapping[str, Any]) -> list[tuple[str, str]]:
     return [(str(f.get("name")), str(f.get("arguments") or "")) for f in functions]
 
 
+def _refuse_errors(reply: Json) -> None:
+    """OpenRouter can report a provider's error inside a normal answer."""
+
+    choices = reply.get("choices") or [{}]
+    error = reply.get("error") or choices[0].get("error")
+    if error or not reply.get("choices"):
+        code = error.get("code") if isinstance(error, dict) else None
+        status = code if isinstance(code, int) else 502
+        raise LLMError(f"model error: {json.dumps(error or reply)[:300]}", status)
+
+
+def cut_off(reply: Mapping[str, Any]) -> bool:
+    """True if the answer reached the length limit, so its end is missing."""
+
+    return bool(reply["choices"][0].get("finish_reason") == "length")
+
+
 def openrouter(
-    api_key: str, prices: Mapping[str, Price], base_url: str = DEFAULT_BASE_URL
+    api_key: str,
+    prices: Mapping[str, Price],
+    only: Mapping[str, Sequence[str]],
+    base_url: str = DEFAULT_BASE_URL,
 ) -> Upstream:
-    """Calls OpenRouter, or a compatible API. The provider may not charge more than our prices."""
+    """Calls OpenRouter, or a compatible API. The provider may not charge more than our prices.
+
+    It uses the normal service: no cheaper and slower one, and no faster and dearer one.
+
+    ``only`` names the providers that may serve each model (see ``claimbench.providers``).
+    """
 
     transport = http_transport(timeout=180.0, retries=0)
     headers = {
@@ -323,7 +403,9 @@ def openrouter(
         price = prices[body["model"]]
         if base_url == DEFAULT_BASE_URL:
             limit = {"prompt": price.input, "completion": price.output}
-            body = {**body, "provider": {"max_price": limit, **(body.get("provider") or {})}}
+            route = {"max_price": limit, "only": list(only[body["model"]])}
+            route |= body.get("provider") or {}
+            body = {**body, "provider": route, "service_tier": "default"}
         return transport(f"{base_url.rstrip('/')}/chat/completions", headers, body)
 
     return call

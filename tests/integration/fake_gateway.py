@@ -72,9 +72,12 @@ class Handler(BaseHTTPRequestHandler):
             question = {"role": "user", "content": "Automatic check: is this true?"}
             reply = ask({**body, "messages": [*body["messages"], question]})
             claim, retries = judge(body, reply), 1
+            reply["choices"][0]["message"].pop("reasoning_details", None)
             if claim in ("unsupported", "unverifiable"):
                 reply["switchyard"] = {"claim": claim, "notice": "[Not confirmed]"}
         headers = {"claim": claim, "claim-first": first, "claim-retries": str(retries)}
+        if retries:
+            headers["claim-thinking"] = "removed"
         self.answer(200, {**headers, "claim-extractor": "rules"}, reply)
 
     def answer(self, status: int, headers: dict[str, str], payload: dict[str, Any]) -> None:

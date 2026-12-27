@@ -216,3 +216,48 @@ def test_a_rush_of_calls_is_not_refused(tmp_path: Path) -> None:
         ThreadPoolExecutor(max_workers=60) as pool,
     ):
         assert list(pool.map(post, range(60))) == [200] * 60
+
+
+def test_the_limit_allows_for_dearer_stored_input(tmp_path: Path) -> None:
+    price = Price(1.0, 10.0, write=1.25)
+    size = len(json.dumps(BODY).encode()) + 1000
+    assert price.most(size, 100) == pytest.approx(price.cost(size, 100) + 0.25 * size / 1e6)
+    answers = {"choices": [{"message": {"content": "ok"}}], "usage": None}
+    low = Meter(tmp_path / "low", lambda _: answers, {"m": price}, price.cost(size, 100))
+    with pytest.raises(StopRun, match="spending limit"):
+        low.send(BODY)
+
+
+def test_cached_input_and_the_full_cost_are_saved(tmp_path: Path) -> None:
+    stored = {"cached_tokens": 60, "cache_write_tokens": 30}
+    answer = {**reply(0.0002)}
+    answer["usage"] = {**answer["usage"], "prompt_tokens_details": stored}
+    under_test = meter(tmp_path, lambda _: answer)
+    under_test.send(BODY, "a")
+    (call,) = under_test.calls("a")
+    assert (call["tokens_cached"], call["tokens_written"]) == (60, 30)
+    assert call["cost"] == 0.0002 and call["list_cost"] == pytest.approx(0.0006)
+
+
+def test_a_call_that_goes_elsewhere_or_costs_more_stops_the_run(tmp_path: Path) -> None:
+    fine = meter(tmp_path / "a", lambda _: reply(0.0006), expect={"m": "p"})
+    fine.send(BODY, "run")
+    elsewhere = meter(tmp_path / "b", lambda _: reply(), expect={"m": "q"})
+    with pytest.raises(StopRun, match="m ran at p, but the plan says q"):
+        elsewhere.send(BODY, "run")
+    with pytest.raises(StopRun, match="the plan says q"):  # And nothing more is sent.
+        elsewhere.send(BODY, "other")
+    dear = meter(tmp_path / "c", lambda _: reply(0.01), expect={"m": "p"})
+    with pytest.raises(StopRun, match="cost more than its listed price"):
+        dear.send(BODY, "run")
+    assert dear.spent == 0.01  # It was paid, so it is counted.
+
+
+def test_a_refusal_is_saved_with_its_run(tmp_path: Path) -> None:
+    inside = {"error": {"code": 400, "message": "thinking block does not match"}}
+    choice = {"choices": [{"message": {}, "error": {"code": 400}, "finish_reason": "error"}]}
+    for number, answer in enumerate((inside, choice)):
+        with pytest.raises(LLMError):
+            meter(tmp_path / str(number), lambda _, answer=answer: answer).send(BODY, "a|b")
+        row = read_rows(tmp_path / str(number) / "calls.jsonl")[-1]
+        assert (row["key"], row["status"], row["cost"]) == ("a|b", 400, 0.0)

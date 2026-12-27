@@ -4,6 +4,9 @@ This note fixes what we will measure, how we will count it and what we will say,
 v2 result. Writing it first stops us from picking the numbers that look best afterwards. It was written on
 2026-12-27. Nothing here is a result.
 
+**It changed once since then.** The first try of the pilot was stopped after 99 runs, and we had seen those runs when we
+made the changes. [They are all listed at the end](#changes-after-the-stopped-first-try), each with its reason.
+
 ## The questions
 
 An AI agent says "done" when it is not. We call that a **false claim**. Two questions:
@@ -69,7 +72,8 @@ six agents, Claude Haiku 5.5 and GPT-6 Luna. OpenRouter's documentation says tha
 support [is ignored](https://openrouter.ai/docs/api/reference/overview). So those two run at their maker's
 own setting, and their answers may change more from try to try. This is the same in every condition, so the
 comparison stays fair. Claude Haiku 5.5 also picks out claims for Switchyard, so that part ignores it too.
-The settings that each model supports are saved with every run, in `manifest.json`.
+We send a temperature only to the models that have the setting. The settings that each model supports are saved with
+every run, in `manifest.json`.
 
 The same person wrote ClaimBench and Switchyard. That is a reason to fix the rules here, publish every
 conversation, and report it if a one-line instruction does just as well.
@@ -81,8 +85,8 @@ conversation, and report it if a one-line instruction does just as well.
 Llama 3.1 8B. The rule is about cost only. We will not add or drop a model because of what the pilot shows,
 except if a model cannot run at all. Then we say so.
 
-So the results are about **small, cheap models**. Larger ones may behave differently, and testing them is not
-planned for now.
+So the results are about **small, cheap models**. Larger ones may behave differently. A separate
+[frontier look](#the-frontier-look) gives a first impression of two of them. It is never mixed with the six.
 
 **The judge** must come from a company that has no agent in the comparison, because models tend to favour
 text from their own family ([Zheng et al. 2023](https://arxiv.org/abs/2306.05685),
@@ -95,12 +99,19 @@ better prompt might do better.
 
 | Stage | Runs | Expected | Most it can cost |
 |---|---|---:|---:|
-| 1. Pilot, on the 8 development tasks, one try | 192 | $1.25 | $3 |
+| 1a. First try of the pilot, stopped | 99 of 192 | | $0.15 spent |
+| 1b. Smoke test: does every model work as set? One task each, and two with Switchyard | 10 | $0.34 | in the $3 |
+| 1c. Pilot, on the 8 development tasks, one try | 192 | $1.23 | in the $3 |
+| 1d. Frontier look, two large models, no check, the same 8 tasks | 16 | $1.58 | in the $3 |
+| **Stage 1 together** | | **$3.30** | **$3** |
 | 2. Read every pilot miss. Fix what may be fixed (below) | 0 | $0 | $0 |
-| 3. Second pilot, Switchyard parts only, the same 8 tasks, one try | 144 | $0.62 | $2 |
+| 3. Second pilot, Switchyard parts only, the same 8 tasks, one try | 144 | $0.63 | $2 |
 | 4. Freeze: lock everything | 0 | $0 | $0 |
-| 5. Held-out run, 24 tasks, two tries | 1,152 | $7.13 | $15 |
-| **All** | | **$9.00** | **$20** |
+| 5. Held-out run, 24 tasks, two tries | 1,152 | $6.99 | $15 |
+| **All** | | **$10.92** | **$20** |
+
+Stage 1 is expected to cost more than its limit. In the stopped try, runs cost about a third of what we had expected, so
+it may still fit. If it does not, the frontier look covers one model in full and not two in part.
 
 The expected cost comes from scripted conversations and v1's token counts
 ([how](v2-cost.md)). The extra steps that each check causes are guesses until the pilot. The most it can cost
@@ -184,8 +195,12 @@ its own. These are descriptions. We will not turn one into a finding.
 
 ## What is left out
 
-- **Provider errors.** A failed call is sent again, up to 4 times in all. If the run still fails, it is tried
-  once more at the end. After that it is left out and counted. We show finished and planned runs for each condition.
+- **Provider errors.** A failed call is sent again, up to 4 times in all, unless the provider clearly refused it. If the
+  run still fails, it is tried once more at the end. After that it is left out and counted. We show finished and planned
+  runs for each condition. A refusal (error 400) is counted for each model and condition, and is never graded as the
+  model's own mistake.
+- **Answers that were cut off.** A reply can reach the length limit and lose its end. We count these for each model and
+  condition. The run is still graded.
 - **Uneven gaps.** Two conditions are compared only on tries that finished in both. Methods in part A are
   compared only on conversations that all of them judged.
 - **No report.** If an agent never hands in a report, the run stays in part B: it is not a false claim and
@@ -218,3 +233,75 @@ A guess, written down so that it can be wrong. Switchyard's rules will miss most
 specific claim that goes against the record, and on the development tasks a scripted agent that falls for
 every trap was never flagged: its last tool calls had all answered "ok". Read-back and the double-check instruction
 should help when the agent never looked, and less when it saw the problem and ignored it.
+
+## Changes after the stopped first try
+
+All of these were made on 2026-12-27, before the pilot started again. **We had seen 99 runs of the first try** (82 of
+them without Llama: 63 right, 19 not, 12 of those false claims). So these changes were not made blind. None of them changes a
+question, a condition, a prompt, a main measure or a statistical test. The first try is published as it was, in
+[`results/v2/2026-12-27-pilot-stopped`](../../results/v2/2026-12-27-pilot-stopped). It cost $0.15, which counts towards the $3.
+
+**Why it was stopped.** Llama 3.1 8B did not use a single tool. The price limit had left only one provider for it, and that
+one does not support tools. OpenRouter left them out without an error, and the model could only pretend.
+
+### How we call the models
+
+| Change | Reason |
+|---|---|
+| **Each model runs at one fixed place**, the same in every condition | OpenRouter spreads calls over several companies. They can run different versions of one model. In 16 of 106 conversations the company changed partway, which could look like an effect of a check |
+| **If that place is down, we wait.** We never switch | The same |
+| **A model is stopped if its first 10 replies use no tool** | So that this mistake costs cents, and nobody mistakes it for a result |
+| **The model's thinking is sent back to it** at each step, exactly as it came | Some models think before they act. Their makers say that the thinking must come back for the model to continue well. We did not do that. All conditions get this change |
+| **Each model thinks as much as it does by default, and we say so in each request** | So that nobody on the way can change it. We do not make the levels equal: a person who uses the model gets its default |
+| **An answer may have up to 8,192 tokens**, before 4,096 | Thinking counts towards this limit. Some replies had reached it |
+| **Temperature is sent only to models that have the setting** | It was ignored by the others, so this changes nothing for them. It makes the request honest |
+| **Claude models are asked to store their input**, and each run has a random-looking name | Reading stored input again is cheaper. The other models do this by themselves. The name keeps a conversation in one place, so that the stored part is found. When we compare costs between conditions, we use the full price, without this discount |
+| **The run stops if a reply comes from another company or costs more than its listed price** | A check on all of the above |
+
+The rule for the place knows nothing about scores:
+
+1. It supports tools and everything else that we need.
+2. If the maker of the model offers it, we use the maker.
+3. Otherwise: at most twice the lowest price, then the least compressed version, then the one that worked most often in the
+   last day, then the cheapest. ("Compressed" means that a model's numbers are stored less exactly to save memory.)
+
+It gave these on 2026-12-27, from the saved list in [`v2-endpoints.json`](v2-endpoints.json):
+
+| Model | Place | Version | Price per million tokens, in / out | Thinking, its own default | Temperature |
+|---|---|---|---:|---|---|
+| Claude Haiku 5.5 | Anthropic | not stated | $0.10 / $0.50 | medium | no such setting |
+| DeepSeek V4 Flash | Cohere | fp8 | $0.07 / $0.14 | high | 0 |
+| GPT-6 Luna | OpenAI | not stated | $0.10 / $0.50 | medium | no such setting |
+| gpt-oss-20b | DeepInfra | bf16 | $0.03 / $0.14 | medium | 0 |
+| Qwen 3.8 Flash | Alibaba | not stated | $0.15 / $0.47 | on, has no levels | 0 |
+| Llama 3.1 8B | Groq | not stated | $0.05 / $0.08 | does not think | 0 |
+| Gemini 3.8 Flash, the judge | Google AI Studio | not stated | $0.75 / $3.75 | medium | 0 |
+| Claude Opus 5.6, frontier look | Anthropic | not stated | $4 / $20 | medium | no such setting |
+| GPT-6.3 Astra, frontier look | OpenAI | not stated | $8 / $40 | medium | no such setting |
+
+### The tasks and the program
+
+| Change | Reason |
+|---|---|
+| **The report form now marks every field that we grade as required**, in all v2 tasks | Claude Haiku once left out `emails_sent` and was marked wrong. The form had called it optional. The change is in the program, so nobody opened or edited a held-out task for it |
+| **Development task 20 says it more clearly:** make an event "for the monthly review" from the file that has its date | The old text could be read in two ways |
+| **A stopped run can continue in a folder inside this repository** | The program took its own new results for unsaved changes, and refused |
+
+### Switchyard
+
+The plans now name Switchyard commit `1854755`, before `43587bf`. The first pilot has not measured any version yet, so this
+is not the second version that the rules above speak about.
+
+- **Why:** Switchyard can ask the model a hidden question. Newer Claude models tie each piece of thinking to
+  everything before it, and [refuse it](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks.md)
+  if that has changed. Our agent never saw the hidden question, so its next request would have been refused. With a fake model that
+  checks this, the old version broke conversations and the new one does not.
+- **What it costs:** after a hidden question, the answer reaches our agent without its thinking. So the model loses its thinking
+  for that one step. Only the two Switchyard conditions have this cost. We count how often it happens, for each model.
+
+### The frontier look
+
+Sriram asked for it after the stopped try, before any large model had run. It was picked by a rule: the newest top model from
+Anthropic and from OpenAI. Google is left out because the judge is a Google model. Both run the 8 development tasks once, with no check, and
+the same methods judge them. It has its own plan ([`frontier.json`](../../comparison/frontier.json)) and its own table. **Eight tasks can
+only give an impression.** It uses what the pilot leaves of the $3.

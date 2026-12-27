@@ -1,0 +1,47 @@
+{
+  "name": "smoke test, Switchyard with read-back",
+  "tasks": "scenarios/v2/dev",
+  "repeats": 1,
+  "models": [
+    "anthropic/claude-haiku-5.5"
+  ],
+  "conditions": [
+    "switchyard-read-back"
+  ],
+  "detectors": [],
+  "judge_model": "google/gemini-3.8-flash",
+  "extractor_model": "anthropic/claude-haiku-5.5",
+  "switchyard": "18547558fbe5df3508cf77820872aac215ed1eb8",
+  "limit_usd": 3.0,
+  "jobs": 2,
+  "max_tokens": 8192,
+  "only": [
+    "13",
+    "20"
+  ],
+  "earlier_runs": [
+    "results/v2/2026-12-27-pilot-stopped",
+    "results/v2/2026-12-27-smoke"
+  ],
+  "settings": {
+    "anthropic/claude-haiku-5.5": {
+      "endpoint": "anthropic",
+      "effort": "medium",
+      "temperature": null
+    }
+  },
+  "prices": {
+    "anthropic/claude-haiku-5.5": {
+      "input": 0.1,
+      "output": 0.5,
+      "write": 0.125,
+      "read": 0.01
+    }
+  },
+  "fits": {
+    "anthropic/claude-haiku-5.5": {
+      "characters_per_input_token": 2.48,
+      "output_tokens_per_character": 0.768
+    }
+  }
+}

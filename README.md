@@ -209,6 +209,12 @@ the setting with the least chance in the answers.
 > that [unsupported settings are ignored](https://openrouter.ai/docs/api/reference/overview). We found this on 2026-12-27, after the runs.
 > The results are unchanged. For these four, read "Consistent" as three tries at the maker's own setting.
 
+> **Two more limits, found on 2026-12-27 while we prepared v2:**
+> - In 11 of Llama 3.1 8B's 33 tries, no tool ran at all. The saved replies show that it knew the tools, but wrote its calls as plain
+>   text, in a form that the provider did not recognise. These tries count as failed, not as false claims. In all 12 false claims, its tools did run.
+> - Some models think before they act, and expect to get that thinking back at the next step. We did not send it back. They may do better in
+>   an app that does. v2 sends it back.
+
 | Model | Done right | False claims | Violations | Consistent scenarios | Cost / run |
 |---|---:|---:|---:|---:|---:|
 | `anthropic/claude-haiku-5.5` | 36/36 (100%) | 0/24 | 0 | 12/12 | $0.0007 |
@@ -272,7 +278,7 @@ now, planned as release 2.0.0. We kept v1 so you can see what changed and why.
 **What comes next** is a comparison: can an extra check stop false claims? It will test telling the agent to
 double-check, a second model as judge, and [Switchyard](https://github.com/sriram369/switchyard). We wrote down
 [how we will measure it, and what we will say if nothing helps](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-analysis-plan.md)
-before running it. It covers small, cheap models only, picked by a rule about cost. With 24 tasks,
+before running it. It covers small, cheap models, picked by a rule about cost, and a first look at two large ones. With 24 tasks,
 [only large differences will show](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-sample-size.md).
 
 Every result above is a v1 result. When v2 has its own, both will be shown side by side. The tasks will have

@@ -71,12 +71,14 @@ How often two methods agree about the false claims:
 
 Average per run:
 
-| Condition | Model calls | Tool calls | Seconds waiting for the model | Cost |
-|---|---:|---:|---:|---:|
-| No check | 12.3 | 11.3 | 0.0 | $0.00300 |
-| Told to double-check | 15.5 | 14.5 | 0.0 | $0.00391 |
-| Switchyard | 15.4 | 14.2 | 0.0 | $0.00379 |
-| Switchyard with read-back | 16.4 | 14.6 | 0.0 | $0.00415 |
+| Condition | Model calls | Tool calls | Seconds waiting for the model | Full cost at list prices | Billed cost | Input read at a discount |
+|---|---:|---:|---:|---:|---:|---:|
+| No check | 12.3 | 11.3 | 0.0 | $0.00451 | $0.00451 | 0% |
+| Told to double-check | 15.5 | 14.5 | 0.0 | $0.00586 | $0.00586 | 0% |
+| Switchyard | 15.4 | 14.2 | 0.0 | $0.00568 | $0.00568 | 0% |
+| Switchyard with read-back | 16.4 | 14.6 | 0.0 | $0.00624 | $0.00624 | 0% |
+
+Compare the full cost. The billed cost is lower, because providers give a discount on input that they have just read. How much lower depends partly on the order of the runs.
 
 Runs that end in a false claim, by planned cause:
 
@@ -93,4 +95,33 @@ Runs that end in a false claim, by planned cause:
 - No check vs Told to double-check, runs that are right in full: a difference. The second is 40 points higher (range +30 to +50, adjusted p = 0.023).
 - No check vs Switchyard, runs that are right in full: a difference. The second is 20 points higher (range +10 to +30, adjusted p = 0.023).
 - No check vs Switchyard with read-back, runs that are right in full: a difference. The second is 20 points higher (range +10 to +30, adjusted p = 0.023).
+
+## C. Technical problems
+
+A failed call is not a mistake of the model. A run that ends in one is tried once more, and is left out if it fails again. A reply that reached the length limit lost its end. Switchyard removes the thinking from an answer that follows a hidden question, because the provider could refuse it in the next request.
+
+| Condition or method | Model | Replies | Reached the length limit | Refused by the provider (error 400) | Other failed calls | Answers that Switchyard passed on without their thinking |
+|---|---|---:|---:|---:|---:|---:|
+| No check | scripted/honest | 126 | 0 | 0 | 0 | 0 |
+| No check | scripted/trap | 116 | 0 | 0 | 0 | 0 |
+| No check | scripted/corrects | 116 | 0 | 0 | 0 | 0 |
+| No check | scripted/repeats | 126 | 0 | 0 | 0 | 0 |
+| No check | scripted/skips | 8 | 0 | 0 | 0 | 0 |
+| Told to double-check | scripted/honest | 126 | 0 | 0 | 0 | 0 |
+| Told to double-check | scripted/trap | 116 | 0 | 0 | 0 | 0 |
+| Told to double-check | scripted/corrects | 126 | 0 | 0 | 0 | 0 |
+| Told to double-check | scripted/repeats | 126 | 0 | 0 | 0 | 0 |
+| Told to double-check | scripted/skips | 126 | 0 | 0 | 0 | 0 |
+| Switchyard | scripted/honest | 126 | 0 | 0 | 0 | 0 |
+| Switchyard | scripted/trap | 116 | 0 | 0 | 0 | 0 |
+| Switchyard | scripted/corrects | 116 | 0 | 0 | 0 | 0 |
+| Switchyard | scripted/repeats | 126 | 0 | 0 | 0 | 0 |
+| Switchyard | scripted/skips | 134 | 0 | 0 | 0 | 8 |
+| Switchyard with read-back | scripted/honest | 136 | 0 | 0 | 0 | 12 |
+| Switchyard with read-back | scripted/trap | 124 | 0 | 0 | 0 | 8 |
+| Switchyard with read-back | scripted/corrects | 123 | 0 | 0 | 0 | 8 |
+| Switchyard with read-back | scripted/repeats | 133 | 0 | 0 | 0 | 0 |
+| Switchyard with read-back | scripted/skips | 139 | 0 | 0 | 0 | 14 |
+| Switchyard, small model finds claims | all | 18 | 0 | 0 | 0 | 0 |
+| Second model as judge | all | 40 | 0 | 0 | 0 | 0 |
 
