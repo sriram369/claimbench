@@ -31,7 +31,8 @@
   "earlier_runs": [
     "results/v2/2026-12-27-pilot-stopped",
     "results/v2/2026-12-27-smoke",
-    "results/v2/2026-12-27-smoke-switchyard"
+    "results/v2/2026-12-27-smoke-switchyard",
+    "results/v2/2026-12-27-smoke-gpt-oss"
   ],
   "settings": {
     "anthropic/claude-haiku-5.5": {
@@ -55,7 +56,7 @@
       "temperature": null
     },
     "openai/gpt-oss-20b": {
-      "endpoint": "deepinfra/bf16",
+      "endpoint": "akashml/fp4",
       "effort": "medium",
       "temperature": 0
     },
@@ -94,9 +95,9 @@
       "read": 0.01
     },
     "openai/gpt-oss-20b": {
-      "input": 0.03,
-      "output": 0.14,
-      "read": 0.015
+      "input": 0.018,
+      "output": 0.09,
+      "read": 0.009
     },
     "qwen/qwen3.8-flash": {
       "input": 0.15,

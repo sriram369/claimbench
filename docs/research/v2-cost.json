@@ -155,16 +155,16 @@
    "v1_input_tokens": 107668.0,
    "v1_output_tokens": 23953.0,
    "v1_cost": 0.0076,
-   "v1_at_these_prices": 0.0066,
+   "v1_at_these_prices": 0.0041,
    "development": {
     "input_tokens": 25267,
     "output_tokens": 3101,
-    "cost_per_run": 0.00119
+    "cost_per_run": 0.00073
    },
    "held_out": {
     "input_tokens": 23405,
     "output_tokens": 2945,
-    "cost_per_run": 0.00111
+    "cost_per_run": 0.00069
    }
   },
   "qwen/qwen3.8-flash": {

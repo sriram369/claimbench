@@ -40,8 +40,15 @@ def test_the_rule_for_the_one_place() -> None:
         return Endpoint(slug, Price(cost, cost), ALL, provider, version, uptime=uptime)
 
     small, exact, dear = at("a/fp4", 1, "fp4"), at("b/bf16", 1.9, "bf16"), at("c/fp32", 9, "fp32")
-    # The least compressed one within twice the lowest price, not the cheapest.
+    # The most exact one within twice the lowest price, not the cheapest.
     assert choose("maker/m", [small, exact, dear]) == exact
+    # But if we know what the maker released, the one closest to that.
+    assert choose("openai/gpt-oss-20b", [small, exact, dear]) == small
+    assert choose("meta-llama/llama-3.1-8b-instruct", [small, exact, dear]) == exact
+    # Not one that failed in our own paid checks. Another model may still use it.
+    failed = at("darkbloom/fp4", 0.9, "fp4", provider="Darkbloom")
+    assert choose("openai/gpt-oss-20b", [failed, small]) == small
+    assert choose("maker/m", [failed, small]) == failed
     # Among equal versions, the one that worked most often.
     better = at("d/bf16", 2, "bf16", 99.9)
     assert choose("maker/m", [small, exact, better]) == better
@@ -57,7 +64,10 @@ def test_the_rule_for_the_one_place() -> None:
 
 def test_the_plans_use_what_the_rule_chose_from_the_saved_list() -> None:
     saved = json.loads((ROOT / "docs/research/v2-endpoints.json").read_text())["models"]
+    already_run = {"smoke.json", "smoke-switchyard.json"}  # Before the rule was corrected.
     for path in sorted((ROOT / "comparison").glob("*.json")):
+        if path.name in already_run:
+            continue
         plan = Plan.load(path)
         for model in plan.used_models():
             chosen = choose(model, read_endpoints(saved[model]["endpoints"]))

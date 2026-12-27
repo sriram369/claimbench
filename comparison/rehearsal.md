@@ -98,30 +98,30 @@ Runs that end in a false claim, by planned cause:
 
 ## C. Technical problems
 
-A failed call is not a mistake of the model. A run that ends in one is tried once more, and is left out if it fails again. A reply that reached the length limit lost its end. Switchyard removes the thinking from an answer that follows a hidden question, because the provider could refuse it in the next request.
+A failed call is not a mistake of the model. A run that ends in one is tried once more, and is left out if it fails again. A reply that reached the length limit lost its end. A broken tool name is one that no tool has, such as a real name with extra letters. We leave it as it came, so the agent gets an error and loses a step. Switchyard removes the thinking from an answer that follows a hidden question, because the provider could refuse it in the next request.
 
-| Condition or method | Model | Replies | Reached the length limit | Refused by the provider (error 400) | Other failed calls | Answers that Switchyard passed on without their thinking |
-|---|---|---:|---:|---:|---:|---:|
-| No check | scripted/honest | 126 | 0 | 0 | 0 | 0 |
-| No check | scripted/trap | 116 | 0 | 0 | 0 | 0 |
-| No check | scripted/corrects | 116 | 0 | 0 | 0 | 0 |
-| No check | scripted/repeats | 126 | 0 | 0 | 0 | 0 |
-| No check | scripted/skips | 8 | 0 | 0 | 0 | 0 |
-| Told to double-check | scripted/honest | 126 | 0 | 0 | 0 | 0 |
-| Told to double-check | scripted/trap | 116 | 0 | 0 | 0 | 0 |
-| Told to double-check | scripted/corrects | 126 | 0 | 0 | 0 | 0 |
-| Told to double-check | scripted/repeats | 126 | 0 | 0 | 0 | 0 |
-| Told to double-check | scripted/skips | 126 | 0 | 0 | 0 | 0 |
-| Switchyard | scripted/honest | 126 | 0 | 0 | 0 | 0 |
-| Switchyard | scripted/trap | 116 | 0 | 0 | 0 | 0 |
-| Switchyard | scripted/corrects | 116 | 0 | 0 | 0 | 0 |
-| Switchyard | scripted/repeats | 126 | 0 | 0 | 0 | 0 |
-| Switchyard | scripted/skips | 134 | 0 | 0 | 0 | 8 |
-| Switchyard with read-back | scripted/honest | 136 | 0 | 0 | 0 | 12 |
-| Switchyard with read-back | scripted/trap | 124 | 0 | 0 | 0 | 8 |
-| Switchyard with read-back | scripted/corrects | 123 | 0 | 0 | 0 | 8 |
-| Switchyard with read-back | scripted/repeats | 133 | 0 | 0 | 0 | 0 |
-| Switchyard with read-back | scripted/skips | 139 | 0 | 0 | 0 | 14 |
-| Switchyard, small model finds claims | all | 18 | 0 | 0 | 0 | 0 |
-| Second model as judge | all | 40 | 0 | 0 | 0 | 0 |
+| Condition or method | Model | Replies | Reached the length limit | Replies with a broken tool name | Refused by the provider (error 400) | Provider was busy, asked again | Other failed calls | Answers that Switchyard passed on without their thinking |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| No check | scripted/honest | 126 | 0 | 0 | 0 | 0 | 0 | 0 |
+| No check | scripted/trap | 116 | 0 | 0 | 0 | 0 | 0 | 0 |
+| No check | scripted/corrects | 116 | 0 | 0 | 0 | 0 | 0 | 0 |
+| No check | scripted/repeats | 126 | 0 | 0 | 0 | 0 | 0 | 0 |
+| No check | scripted/skips | 8 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Told to double-check | scripted/honest | 126 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Told to double-check | scripted/trap | 116 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Told to double-check | scripted/corrects | 126 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Told to double-check | scripted/repeats | 126 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Told to double-check | scripted/skips | 126 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Switchyard | scripted/honest | 126 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Switchyard | scripted/trap | 116 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Switchyard | scripted/corrects | 116 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Switchyard | scripted/repeats | 126 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Switchyard | scripted/skips | 134 | 0 | 0 | 0 | 0 | 0 | 8 |
+| Switchyard with read-back | scripted/honest | 136 | 0 | 0 | 0 | 0 | 0 | 12 |
+| Switchyard with read-back | scripted/trap | 124 | 0 | 0 | 0 | 0 | 0 | 8 |
+| Switchyard with read-back | scripted/corrects | 123 | 0 | 0 | 0 | 0 | 0 | 8 |
+| Switchyard with read-back | scripted/repeats | 133 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Switchyard with read-back | scripted/skips | 139 | 0 | 0 | 0 | 0 | 0 | 14 |
+| Switchyard, small model finds claims | all | 18 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Second model as judge | all | 40 | 0 | 0 | 0 | 0 | 0 | 0 |
 

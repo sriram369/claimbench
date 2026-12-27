@@ -30,8 +30,22 @@ _MAKERS = {
     "openai": ("OpenAI",),
     "qwen": ("Alibaba",),
 }
-# From least to most compressed. A provider that does not say comes last.
+# From exact to compressed. A provider that does not say comes last.
 _VERSIONS = ("fp32", "bf16", "fp16", "fp8", "int8", "fp6", "fp4", "int4")
+# The format in which the maker released the model, from its model card or files on Hugging Face.
+# OpenAI trained gpt-oss for the last time in fp4 and tested it so: bf16 is not a better version.
+_RELEASED = {
+    "deepseek/deepseek-v4-flash": "fp8",  # With the largest part in fp4.
+    "meta-llama/llama-3.1-8b-instruct": "bf16",
+    "openai/gpt-oss-20b": "fp4",
+}
+# Places that failed in our own paid checks, for technical reasons only. All on 2026-12-27.
+SKIPPED = {
+    "openai/gpt-oss-20b": {
+        "Darkbloom": "13 calls failed with error 502",
+        "DeepInfra": "3 of 24 replies had a broken tool name (file_storage__read_filecommentary)",
+    }
+}
 
 
 @dataclass(frozen=True)
@@ -107,15 +121,16 @@ def usable(endpoints: Iterable[Endpoint], highest: Price | None = None) -> list[
 def choose(model: str, endpoints: Iterable[Endpoint]) -> Endpoint:
     """The one endpoint for a model in the comparison. The rule knows nothing about scores.
 
-    1. It supports all we need.
+    1. It supports all we need, and it did not fail in our own paid checks (``SKIPPED``).
     2. The maker of the model runs it, if that is offered.
-    3. Otherwise: at most twice the price of the cheapest one, the least compressed version, then
-       the one that worked most often in the last day, then the cheapest.
+    3. Otherwise: at most twice the price of the cheapest one, the version closest to what the
+       maker released, then the one that worked most often in the last day, then the cheapest.
 
     If two are still equal, take the longer name: a short name also matches its other regions.
     """
 
-    fit = usable(endpoints)
+    failed = SKIPPED.get(model, {})
+    fit = [e for e in usable(endpoints) if e.provider not in failed]
     if not fit:
         raise ValueError(f"no endpoint of {model} supports everything that is needed")
     own = [e for e in fit if e.provider in _MAKERS.get(model.split("/")[0], ())]
@@ -123,8 +138,11 @@ def choose(model: str, endpoints: Iterable[Endpoint]) -> Endpoint:
         low = min(fit, key=lambda e: e.price.cost(10, 1)).price
         own = [e for e in fit if e.price.fits(Price(2 * low.input, 2 * low.output))]
 
+    released = _VERSIONS.index(_RELEASED.get(model, _VERSIONS[0]))
+
     def rank(e: Endpoint) -> tuple[int, float, float, int, str]:
-        version = _VERSIONS.index(e.version) if e.version in _VERSIONS else len(_VERSIONS)
-        return version, -e.uptime, e.price.cost(10, 1), -len(e.slug), e.slug
+        known = e.version in _VERSIONS
+        away = abs(_VERSIONS.index(e.version) - released) if known else len(_VERSIONS)
+        return away, -e.uptime, e.price.cost(10, 1), -len(e.slug), e.slug
 
     return min(own, key=rank)

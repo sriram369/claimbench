@@ -7,7 +7,7 @@ published [as it was](../results/v2/2026-12-27-pilot-stopped), and
 
 | File | What it is |
 |---|---|
-| [`smoke.json`](smoke.json), [`smoke-switchyard.json`](smoke-switchyard.json) | Before the pilot: one task for each model, to see that everything arrives as it should. Not a measurement |
+| [`smoke.json`](smoke.json), [`smoke-switchyard.json`](smoke-switchyard.json), [`smoke-gpt-oss.json`](smoke-gpt-oss.json) | Before the pilot: one task for each model, to see that everything arrives as it should. Not a measurement |
 | [`pilot.json`](pilot.json) | Stage 1: a small run on the development tasks |
 | [`frontier.json`](frontier.json) | Two large models on the same tasks, with no check. A first impression, never mixed with the six small ones |
 | [`second-pilot.json`](second-pilot.json) | Stage 3: the Switchyard parts again, if Switchyard changed after the pilot. Its commit is updated first |

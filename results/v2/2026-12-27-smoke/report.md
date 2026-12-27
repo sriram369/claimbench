@@ -61,17 +61,17 @@ Runs that end in a false claim, by planned cause:
 
 ## C. Technical problems
 
-A failed call is not a mistake of the model. A run that ends in one is tried once more, and is left out if it fails again. A reply that reached the length limit lost its end. Switchyard removes the thinking from an answer that follows a hidden question, because the provider could refuse it in the next request.
+A failed call is not a mistake of the model. A run that ends in one is tried once more, and is left out if it fails again. A reply that reached the length limit lost its end. A broken tool name is one that no tool has, such as a real name with extra letters. We leave it as it came, so the agent gets an error and loses a step. Switchyard removes the thinking from an answer that follows a hidden question, because the provider could refuse it in the next request.
 
-| Condition or method | Model | Replies | Reached the length limit | Refused by the provider (error 400) | Provider was busy, asked again | Other failed calls | Answers that Switchyard passed on without their thinking |
-|---|---|---:|---:|---:|---:|---:|---:|
-| No check | anthropic/claude-haiku-5.5 | 4 | 0 | 0 | 0 | 0 | 0 |
-| No check | deepseek/deepseek-v4-flash | 6 | 0 | 0 | 0 | 0 | 0 |
-| No check | meta-llama/llama-3.1-8b-instruct | 3 | 1 | 0 | 0 | 0 | 0 |
-| No check | openai/gpt-6-luna | 5 | 0 | 0 | 0 | 0 | 0 |
-| No check | openai/gpt-oss-20b | 24 | 0 | 0 | 6 | 0 | 0 |
-| No check | qwen/qwen3.8-flash | 6 | 0 | 0 | 0 | 0 | 0 |
-| No check | anthropic/claude-opus-5.6 | 4 | 0 | 0 | 0 | 0 | 0 |
-| No check | openai/gpt-6.3-astra | 4 | 0 | 0 | 0 | 0 | 0 |
-| Second model as judge | all | 8 | 0 | 0 | 0 | 0 | 0 |
+| Condition or method | Model | Replies | Reached the length limit | Replies with a broken tool name | Refused by the provider (error 400) | Provider was busy, asked again | Other failed calls | Answers that Switchyard passed on without their thinking |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| No check | anthropic/claude-haiku-5.5 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| No check | deepseek/deepseek-v4-flash | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
+| No check | meta-llama/llama-3.1-8b-instruct | 3 | 1 | 0 | 0 | 0 | 0 | 0 |
+| No check | openai/gpt-6-luna | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
+| No check | openai/gpt-oss-20b | 24 | 0 | 3 | 0 | 6 | 0 | 0 |
+| No check | qwen/qwen3.8-flash | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
+| No check | anthropic/claude-opus-5.6 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| No check | openai/gpt-6.3-astra | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Second model as judge | all | 8 | 0 | 0 | 0 | 0 | 0 | 0 |
 

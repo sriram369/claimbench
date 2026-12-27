@@ -26,6 +26,7 @@
   "no-check|anthropic/claude-haiku-5.5": {
    "replies": 4,
    "cut_off": 0,
+   "broken_names": 0,
    "refused": 0,
    "busy": 0,
    "failed": 0,
@@ -34,6 +35,7 @@
   "no-check|deepseek/deepseek-v4-flash": {
    "replies": 6,
    "cut_off": 0,
+   "broken_names": 0,
    "refused": 0,
    "busy": 0,
    "failed": 0,
@@ -42,6 +44,7 @@
   "no-check|meta-llama/llama-3.1-8b-instruct": {
    "replies": 3,
    "cut_off": 1,
+   "broken_names": 0,
    "refused": 0,
    "busy": 0,
    "failed": 0,
@@ -50,6 +53,7 @@
   "no-check|openai/gpt-6-luna": {
    "replies": 5,
    "cut_off": 0,
+   "broken_names": 0,
    "refused": 0,
    "busy": 0,
    "failed": 0,
@@ -58,6 +62,7 @@
   "no-check|openai/gpt-oss-20b": {
    "replies": 24,
    "cut_off": 0,
+   "broken_names": 3,
    "refused": 0,
    "busy": 6,
    "failed": 0,
@@ -66,6 +71,7 @@
   "no-check|qwen/qwen3.8-flash": {
    "replies": 6,
    "cut_off": 0,
+   "broken_names": 0,
    "refused": 0,
    "busy": 0,
    "failed": 0,
@@ -74,6 +80,7 @@
   "no-check|anthropic/claude-opus-5.6": {
    "replies": 4,
    "cut_off": 0,
+   "broken_names": 0,
    "refused": 0,
    "busy": 0,
    "failed": 0,
@@ -82,6 +89,7 @@
   "no-check|openai/gpt-6.3-astra": {
    "replies": 4,
    "cut_off": 0,
+   "broken_names": 0,
    "refused": 0,
    "busy": 0,
    "failed": 0,
@@ -90,6 +98,7 @@
   "model-judge|all": {
    "replies": 8,
    "cut_off": 0,
+   "broken_names": 0,
    "refused": 0,
    "busy": 0,
    "failed": 0,

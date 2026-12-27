@@ -9,7 +9,8 @@ from itertools import combinations
 from pathlib import Path
 from typing import Any
 
-from claimbench.meter import cut_off, read_rows
+from claimbench.adapters.tools import TOOL_SPECS, function_name
+from claimbench.meter import REPORT_TOOL, cut_off, read_rows, tool_calls
 
 from .conditions import CONDITIONS
 from .runner import DETECTORS
@@ -29,9 +30,11 @@ CAUSES = {
 }
 
 
+_TOOL_NAMES = {REPORT_TOOL, *map(function_name, TOOL_SPECS)}
 TECHNICAL = {
     "replies": "Replies",
     "cut_off": "Reached the length limit",
+    "broken_names": "Replies with a broken tool name",
     "refused": "Refused by the provider (error 400)",
     "busy": "Provider was busy, asked again",
     "failed": "Other failed calls",
@@ -73,6 +76,7 @@ def _technical(plan: Json, runs: Rows, calls: Rows) -> Json:
             row = count["switchyard-model|all" if name == "gateway" else f"{name}|all"]
         if "reply" in call:
             row["replies"] += 1
+            row["broken_names"] += any(n not in _TOOL_NAMES for n, _ in tool_calls(call["reply"]))
             row["cut_off"] += cut_off(call, plan["max_tokens"])
         else:
             row[{400: "refused", 429: "busy"}.get(call["status"], "failed")] += 1
@@ -457,6 +461,8 @@ def _technical_text(part: Json) -> list[str]:
         "",
         "A failed call is not a mistake of the model. A run that ends in one is tried once more, "
         "and is left out if it fails again. A reply that reached the length limit lost its end. "
+        "A broken tool name is one that no tool has, such as a real name with extra letters. We "
+        "leave it as it came, so the agent gets an error and loses a step. "
         "Switchyard removes the thinking from an answer that follows a hidden question, because "
         "the provider could refuse it in the next request.",
         "",

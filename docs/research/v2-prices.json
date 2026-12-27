@@ -56,9 +56,9 @@
    "read": 0.4
   },
   "openai/gpt-oss-20b": {
-   "input": 0.03,
-   "output": 0.14,
-   "read": 0.015
+   "input": 0.018,
+   "output": 0.09,
+   "read": 0.009
   },
   "qwen/qwen3.8-flash": {
    "input": 0.15,

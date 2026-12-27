@@ -276,6 +276,10 @@ def test_technical_problems_are_counted_and_not_graded(tasks: Path, tmp_path: Pa
         answer = json.loads(json.dumps(models(body)))
         if body["model"] == JUDGE:
             answer["choices"][0]["finish_reason"] = "length"
+        elif body["model"] == AGENTS[0] and len(body["messages"]) == 2:
+            message = answer["choices"][0]["message"]
+            message["tool_calls"][0]["function"]["name"] += "commentary"
+            del message["reasoning_details"]  # They fit only the right name.
         return answer
 
     run_comparison(chosen, tmp_path, upstream, GATEWAY)
@@ -285,6 +289,8 @@ def test_technical_problems_are_counted_and_not_graded(tasks: Path, tmp_path: Pa
     assert refused == {f"switchyard-read-back|{AGENTS[1]}": 6}  # Three runs, each tried twice.
     assert result["runs"]["switchyard-read-back"]["finished"] == 3
     assert result["outcome"]["conditions"]["switchyard-read-back"]["false_claims"]["hits"] == 0
+    assert found[f"no-check|{AGENTS[0]}"]["broken_names"] == 3
+    assert found[f"no-check|{AGENTS[1]}"]["broken_names"] == 0
     judged = found["model-judge|all"]
     assert judged["cut_off"] == judged["replies"] == 6
     assert found[f"no-check|{AGENTS[0]}"]["replies"] > 0

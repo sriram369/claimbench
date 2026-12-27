@@ -23,7 +23,7 @@ One average held-out run, for the ten models v1 used:
 | deepseek/deepseek-v4-flash | $0.07 / $0.14 | 37,360 | 1,948 | $0.0029 | $0.14 | $0.0031 |
 | openai/gpt-6-luna | $0.1 / $0.5 | 21,512 | 1,002 | $0.0027 | $0.13 | $0.0029 |
 | meta-llama/llama-3.1-8b-instruct | $0.05 / $0.08 | 33,201 | 554 | $0.0017 | $0.08 | $0.0018 |
-| openai/gpt-oss-20b | $0.03 / $0.14 | 23,405 | 2,945 | $0.0011 | $0.05 | $0.0012 |
+| openai/gpt-oss-20b | $0.018 / $0.09 | 23,405 | 2,945 | $0.0007 | $0.03 | $0.0007 |
 
 All ten models on the held-out tasks, 2 tries each, in one condition: about **$17**. The comparison has
 four conditions, and some of them add model calls that are not counted here.
@@ -48,7 +48,7 @@ As a check, here is v1 priced the same way, next to what was billed:
 | meta-llama/llama-3.1-8b-instruct | $0.0021 | $0.0028 |
 | openai/gpt-6-luna | $0.0104 | $0.0112 |
 | openai/gpt-6.2-sol | $0.1734 | $0.1973 |
-| openai/gpt-oss-20b | $0.0076 | $0.0066 |
+| openai/gpt-oss-20b | $0.0076 | $0.0041 |
 | qwen/qwen3.8-flash | $0.0230 | $0.0305 |
 | x-ai/grok-4.7 | $0.2242 | $0.5007 |
 

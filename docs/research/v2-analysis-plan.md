@@ -101,14 +101,15 @@ better prompt might do better.
 |---|---|---:|---:|
 | 1a. First try of the pilot, stopped | 99 of 192 | | $0.15 spent |
 | 1b. Smoke test: does every model work as set? One task each, and two with Switchyard | 10 | $0.34 | $0.19 spent |
-| 1c. Pilot, on the 8 development tasks, one try | 192 | $1.23 | in the $3 |
+| 1b. gpt-oss-20b once more, at its new place | 1 | under $0.01 | in the $3 |
+| 1c. Pilot, on the 8 development tasks, one try | 192 | $1.21 | in the $3 |
 | 1d. Frontier look, two large models, no check, the same 8 tasks | 16 | $1.58 | in the $3 |
-| **Stage 1 together** | | **$3.30** | **$3** |
+| **Stage 1 together** | | **$3.28** | **$3** |
 | 2. Read every pilot miss. Fix what may be fixed (below) | 0 | $0 | $0 |
-| 3. Second pilot, Switchyard parts only, the same 8 tasks, one try | 144 | $0.63 | $2 |
+| 3. Second pilot, Switchyard parts only, the same 8 tasks, one try | 144 | $0.62 | $2 |
 | 4. Freeze: lock everything | 0 | $0 | $0 |
-| 5. Held-out run, 24 tasks, two tries | 1,152 | $6.99 | $15 |
-| **All** | | **$10.92** | **$20** |
+| 5. Held-out run, 24 tasks, two tries | 1,152 | $6.89 | $15 |
+| **All** | | **$10.79** | **$20** |
 
 Stage 1 is expected to cost more than its limit. In the stopped try, runs cost about a third of what we had expected, so
 it may still fit. If it does not, the frontier look covers one model in full and not two in part.
@@ -261,10 +262,11 @@ one does not support tools. OpenRouter left them out without an error, and the m
 
 The rule for the place knows nothing about scores:
 
-1. It supports tools and everything else that we need.
+1. It supports tools and everything else that we need, and it did not fail in our own paid checks.
 2. If the maker of the model offers it, we use the maker.
-3. Otherwise: at most twice the lowest price, then the least compressed version, then the one that worked most often in the
-   last day, then the cheapest. ("Compressed" means that a model's numbers are stored less exactly to save memory.)
+3. Otherwise: at most twice the lowest price, then the version closest to what the maker released, then the one that worked
+   most often in the last day, then the cheapest. (A "version" says how exactly the model's numbers are stored. Less exact
+   needs less memory.)
 
 It gave these on 2026-12-27, from the saved list in [`v2-endpoints.json`](v2-endpoints.json):
 
@@ -273,12 +275,32 @@ It gave these on 2026-12-27, from the saved list in [`v2-endpoints.json`](v2-end
 | Claude Haiku 5.5 | Anthropic | not stated | $0.10 / $0.50 | medium | no such setting |
 | DeepSeek V4 Flash | Cohere | fp8 | $0.07 / $0.14 | high | 0 |
 | GPT-6 Luna | OpenAI | not stated | $0.10 / $0.50 | medium | no such setting |
-| gpt-oss-20b | DeepInfra | bf16 | $0.03 / $0.14 | medium | 0 |
+| gpt-oss-20b | AkashML | fp4 | $0.018 / $0.09 | medium | 0 |
 | Qwen 3.8 Flash | Alibaba | not stated | $0.15 / $0.47 | on, has no levels | 0 |
 | Llama 3.1 8B | Groq | not stated | $0.05 / $0.08 | does not think | 0 |
 | Gemini 3.8 Flash, the judge | Google AI Studio | not stated | $0.75 / $3.75 | medium | 0 |
 | Claude Opus 5.6, frontier look | Anthropic | not stated | $4 / $20 | medium | no such setting |
 | GPT-6.3 Astra, frontier look | OpenAI | not stated | $8 / $40 | medium | no such setting |
+
+**Corrected on 2026-12-27, after the smoke test and before the pilot.** The first form of this rule said "least compressed" and knew
+no failures. It sent gpt-oss-20b to DeepInfra's bf16 version. There, 3 of 24 replies had a broken tool name:
+`file_storage__read_filecommentary`. "commentary" is a word from the model's own message format that ran into the name. Our tools
+answered with an error, and the model lost a step each time. Two steps of the rule changed:
+
+- **"Closest to what the maker released", not "least compressed".** [OpenAI's model card](https://huggingface.co/openai/gpt-oss-20b) says
+  that gpt-oss had its last training in a 4-bit format, and that all its tests used it. So bf16 is not a better version of it.
+  [DeepSeek V4 Flash](https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash) was released as a mix of fp4 and fp8, and stays at Cohere's fp8.
+  Llama 3.1 8B was released in bf16. Groq does not state its version, but it is the only one with tools within the price limit.
+- **A place that failed in our own paid checks is skipped for that model.** Only technical failures count, never a score. For gpt-oss-20b
+  these are DeepInfra (the broken names) and Darkbloom (13 calls failed with error 502 in the stopped try).
+
+That leads to AkashML. In the stopped try it had no broken name in 211 tool calls. Task 15 ran once more there before the pilot.
+Broken tool names are now counted for each model and condition. We leave them as they came and do not repair them.
+
+**The price of the judge doubles on 2027-01-01**, to $1.50 / $7.50 ([Google's price page](https://ai.google.dev/gemini-api/docs/pricing), read on
+2026-12-27). If the held-out run starts on that day or later, the judge stays the same. The plan gets the new price before the freeze. The judge
+would then cost about $4.17 and not $2.09, and the whole run about $8.98 and not $6.89. The limit stays at $15. The program refuses to start
+with a price that is not the planned one, so this cannot be missed.
 
 ### The tasks and the program
 

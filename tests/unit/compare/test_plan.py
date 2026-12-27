@@ -43,12 +43,14 @@ def test_the_published_plans(path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.chdir(ROOT)
     plan = Plan.load(path)
     published = json.loads((ROOT / "docs/research/v2-prices.json").read_text())["models"]
-    assert plan.prices == {name: Price(**published[name]) for name in plan.prices}
+    if path.stem != "smoke":  # It ran before gpt-oss-20b moved to another place.
+        assert plan.prices == {name: Price(**published[name]) for name in plan.prices}
     # The highest cost leaves room for agents that wander, but not for a surprise.
     expected = sum(expected_costs(plan).values())
     if path.stem in (
         "smoke",
         "smoke-switchyard",
+        "smoke-gpt-oss",
         "frontier",
     ):  # They share one limit with the pilot.
         assert expected < plan.limit_usd - spent_in(ROOT / plan.earlier_runs[0])
@@ -59,6 +61,18 @@ def test_the_published_plans(path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     if "model-judge" in plan.detectors:
         makers = {model.split("/")[0] for model in plan.models}
         assert plan.judge_model.split("/")[0] not in makers
+
+
+def test_the_pilot_and_the_frontier_look_count_all_money_spent_before() -> None:
+    """They share one limit of $3 with everything that ran before them."""
+
+    spent = {str(p.parent.relative_to(ROOT)) for p in ROOT.glob("results/v2/*/calls.jsonl")}
+    pilot = Plan.load(ROOT / "comparison/pilot.json")
+    frontier = Plan.load(ROOT / "comparison/frontier.json")
+    own = "results/v2/2026-12-27-pilot"
+    assert pilot.limit_usd == frontier.limit_usd == 3.0
+    assert set(pilot.earlier_runs) >= spent - {own, own.replace("pilot", "frontier")}
+    assert set(frontier.earlier_runs) == {*pilot.earlier_runs, own}
 
 
 def test_the_main_models_follow_the_rule(monkeypatch: pytest.MonkeyPatch) -> None:
