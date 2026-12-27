@@ -68,7 +68,10 @@ def in_parallel(items: Sequence[Any], work: Callable[[Any], bool], jobs: int, me
 def keep_manifest(
     path: Path, manifest: Json, may_change: Sequence[str] = ("limit_usd", "jobs")
 ) -> None:
-    """Write what this folder's results come from, or refuse if they come from something else."""
+    """Write what this folder's results come from, or refuse if they come from something else.
+
+    Anything besides the plan and versions is a note from the first start, and stays as it was.
+    """
 
     if path.is_file():
         before = json.loads(path.read_text(encoding="utf-8"))
@@ -79,4 +82,5 @@ def keep_manifest(
             raise StopRun(
                 f"{path.parent} holds results of a different plan or version. Use a new folder"
             )
+        manifest = {**before, "plan": manifest["plan"]}
     path.write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")

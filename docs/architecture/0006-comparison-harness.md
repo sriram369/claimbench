@@ -23,9 +23,10 @@ agent -> Switchyard -> meter -> provider
 - Each run is named in the request's `user` field, so the extra calls that Switchyard makes are charged to the
   run that caused them.
 
-**The real Switchyard runs, unchanged.** The plan names one commit. The harness unpacks that commit and
-starts it as a separate program, so unfinished work in the Switchyard folder cannot leak in, and neither project imports
-the other. For part A the meter plays the saved answer back behind it.
+**The real Switchyard runs, unchanged.** The plan names one commit. The harness unpacks that commit, installs
+the libraries from its lock file into a new environment, and starts it as a separate program. So unfinished work or new
+packages in the Switchyard folder cannot leak in, and neither project imports the other. `manifest.json` lists the Python
+version and every library version. For part A the meter plays the saved answer back behind it.
 
 **A withheld report is graded too.** The saved run is played again up to that moment, and the report is graded
 against the state then. That shows whether a check held back a false report or a true one.
@@ -38,7 +39,10 @@ says it did. They prove that the harness counts correctly. They say nothing abou
 
 ## Consequences
 
-- A comparison needs a Switchyard checkout with its own Python environment. Tests use a small stand-in.
+- A comparison needs a Switchyard checkout and uv. The first start downloads the libraries. Tests use a small
+  stand-in.
+- `manifest.json` also saves which settings each model supports, read from OpenRouter's public list at the first
+  start. OpenRouter ignores a setting that a model does not support, such as temperature.
 - A changed prompt, task or program version needs a new results folder.
 - The highest cost is far above the real one, because it counts one token per byte. Calls wait for each other near
   the limit.

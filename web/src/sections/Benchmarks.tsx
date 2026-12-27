@@ -120,8 +120,10 @@ export function Benchmarks({ sweep }: { sweep: Sweep }) {
         </div>
       </div>
       <p className="method">
-        Measured {m.started_at.slice(0, 10)}: {m.models.length} models through OpenRouter at temperature 0, each task
-        tried {m.repeats} times, graded by ClaimBench {m.claimbench_version}. {errors} tries hit an error at the model provider; they are
+        Measured {m.started_at.slice(0, 10)}: {m.models.length} models through OpenRouter, each task
+        tried {m.repeats} times, graded by ClaimBench {m.claimbench_version}. We asked for temperature 0, the setting with the
+        least chance in the answers. Claude Haiku 5.5, Claude Sonnet 5.5, GPT-6 Luna and GPT-6.2 Sol do not list that setting,
+        so they most likely ignored it. {errors} tries hit an error at the model provider; they are
         recorded but not counted. Raw files: <a href={tree(`results/${sweep.name}`)}>results/{sweep.name}</a>.
       </p>
 

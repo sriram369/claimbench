@@ -52,7 +52,9 @@ class Person:
             "ask_hidden": self.ask,
             "say": self.screen.append,
             "interactive": lambda: True,
-            "prices": lambda: {name: Price(0.1, 0.5) for name in (HONEST, TRAP)},
+            "models": lambda: {
+                name: command.Listed(Price(0.1, 0.5), ("tools",)) for name in (HONEST, TRAP)
+            },
             "check": lambda key: KeyStatus(1.5),
             "provider": self.provider,
             "open_page": self.opened.append,
@@ -186,13 +188,13 @@ def test_choosing_a_model(clean: Memory, monkeypatch: pytest.MonkeyPatch) -> Non
         Person("9").runs("--tasks", "20")
 
 
-def test_the_price_list(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_model_list(monkeypatch: pytest.MonkeyPatch) -> None:
     listed = {
         "data": [
             {
                 "id": "a/b",
                 "pricing": {"prompt": "0.000001", "completion": "0.000002"},
-                "supported_parameters": ["tools"],
+                "supported_parameters": ["tools", "max_tokens"],
             },
             {"id": "a/chat", "pricing": {"prompt": "1", "completion": "1"}},
         ]
@@ -208,6 +210,8 @@ def test_the_price_list(monkeypatch: pytest.MonkeyPatch) -> None:
             return json.dumps(listed).encode()
 
     monkeypatch.setattr("urllib.request.urlopen", lambda *_, **__: Answer())
-    prices = command.live_prices()
-    assert list(prices) == ["a/b"]
-    assert (prices["a/b"].input, prices["a/b"].output) == pytest.approx((1.0, 2.0))
+    models = command.live_models()
+    assert list(models) == ["a/b"]
+    price = models["a/b"].price
+    assert (price.input, price.output) == pytest.approx((1.0, 2.0))
+    assert models["a/b"].supported == ("max_tokens", "tools")

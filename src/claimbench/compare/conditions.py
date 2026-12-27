@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import os
+import shutil
 import socket
 import subprocess
 import tarfile
@@ -13,7 +14,7 @@ import urllib.request
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from json import dumps
+from json import dumps, loads
 from pathlib import Path
 from typing import Any
 
@@ -64,6 +65,13 @@ READ_BACK: dict[str, list[str]] = {
     "file_storage__delete_folder": ["file_storage__list_files"],
 }
 EXTRACTOR_ROUTE = "claim-extractor"
+# What is needed to run one Switchyard commit: its code, and the lock file that names its libraries.
+_NEEDED = ("src", "pyproject.toml", "uv.lock", ".python-version")
+_LIST_LIBRARIES = """
+import importlib.metadata, json, platform
+found = {d.name.lower(): d.version for d in importlib.metadata.distributions()}
+print(json.dumps({"python": platform.python_version(), "libraries": dict(sorted(found.items()))}))
+"""
 
 
 def gateway_config(
@@ -110,34 +118,65 @@ class Gateway:
 
     command: tuple[str, ...]
     environment: Mapping[str, str] = field(default_factory=dict)
+    versions: Mapping[str, Any] = field(default_factory=dict)
+    """The commit, the Python version and every library version. Saved with the results."""
 
     @classmethod
     def at_commit(cls, repository: Path, commit: str, folder: Path) -> Gateway:
-        """Switchyard exactly as it is in one commit, whatever is being edited there now."""
+        """Switchyard exactly as it is in one commit, whatever is being edited there now.
 
-        source = folder / f"switchyard-{commit[:12]}"
+        Its libraries come from the lock file of that commit, in an environment of their own.
+        """
+
+        source = (folder / f"switchyard-{commit[:12]}").resolve()
         if not source.is_dir():
             packed = subprocess.run(
-                ["git", "-C", str(repository), "archive", "--format=tar", commit, "src"],
+                ["git", "-C", str(repository), "archive", "--format=tar", commit, *_NEEDED],
                 capture_output=True,
             )
             if packed.returncode:
                 raise StopRun(
-                    f"{repository} has no commit {commit}: {packed.stderr.decode().strip()}"
+                    f"{repository} has no commit {commit} with a lock file: "
+                    f"{packed.stderr.decode().strip()}"
                 )
             unfinished = source.with_suffix(".part")
             unfinished.mkdir(parents=True, exist_ok=True)
             with tarfile.open(fileobj=io.BytesIO(packed.stdout)) as tar:
                 tar.extractall(unfinished, filter="data")
             unfinished.rename(source)
-        scripts = "Scripts/python.exe" if os.name == "nt" else "bin/python"
-        python = repository.resolve() / ".venv" / scripts
-        if not python.exists():
-            raise StopRun(f"Switchyard is not set up: {python} does not exist")
+        python = _locked_environment(source)
+        listed = subprocess.run(
+            [str(python), "-I", "-c", _LIST_LIBRARIES], capture_output=True, text=True, check=True
+        )
         return cls(
             (str(python), "-m", "uvicorn", "switchyard.app:app_from_env", "--factory"),
-            {"PYTHONPATH": str((source / "src").resolve())},
+            {"PYTHONPATH": str(source / "src")},
+            {"commit": commit, **loads(listed.stdout)},
         )
+
+
+def _locked_environment(source: Path) -> Path:
+    """Install exactly what ``uv.lock`` names, and nothing else. Quick if that is already done."""
+
+    uv = shutil.which("uv")
+    if uv is None:
+        raise StopRun("this needs uv, to install Switchyard's libraries: https://docs.astral.sh/uv")
+    # Ready-made packages only, so that installing never runs code from a package.
+    options = ("--frozen", "--no-dev", "--no-install-project", "--no-build", "--quiet")
+    done = subprocess.run(
+        [uv, "sync", *options, "--project", str(source)],
+        env=_without_secrets() | {"UV_PROJECT_ENVIRONMENT": str(source / ".venv")},
+        capture_output=True,
+        text=True,
+    )
+    if done.returncode:
+        raise StopRun(f"could not install Switchyard's libraries: {done.stderr.strip()}")
+    return source / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+
+
+def _without_secrets() -> dict[str, str]:
+    secret = ("KEY", "TOKEN", "SECRET", "PASSWORD", "DATABASE_URL", "REDIS_URL")
+    return {k: v for k, v in os.environ.items() if not any(word in k.upper() for word in secret)}
 
 
 @contextmanager
@@ -152,9 +191,7 @@ def running_gateway(
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
-    secret = ("KEY", "TOKEN", "SECRET", "PASSWORD", "DATABASE_URL", "REDIS_URL")
-    env = {k: v for k, v in os.environ.items() if not any(word in k.upper() for word in secret)}
-    env |= gateway.environment
+    env = {**_without_secrets(), **gateway.environment}
     env |= {"SWITCHYARD_CONFIG": str(path.resolve()), "PYTHONDONTWRITEBYTECODE": "1"}
     with (folder / f"{name}.log").open("a", encoding="utf-8") as log:
         process = subprocess.Popen(

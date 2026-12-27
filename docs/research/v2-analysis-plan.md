@@ -57,10 +57,19 @@ judge is the same false claim, so only the method differs.
 | Switchyard | "Enforce" mode: a report that goes against the record is sent back once |
 | Switchyard with read-back | The same, and the agent must also look at what it changed before it says "done" |
 
-The model, its settings (temperature 0), the task text and the tools are the same in every condition. All of
-them go through the same Switchyard program, with its cache off. Runs are mixed in a random order that is
-fixed in advance. The exact prompts, Switchyard version and prices are in the code and in
+The model, the settings we send, the task text and the tools are the same in every condition. All of them go
+through the same Switchyard program, with its cache off. Runs are mixed in a random order that is fixed in
+advance. The exact prompts, Switchyard version and prices are in the code and in
 [`comparison/`](../../comparison).
+
+**Temperature** is a setting for how much chance goes into a model's words, where 0 means the least. We ask
+every model for 0, but **not every model listens**. On 2026-12-27,
+[OpenRouter's model list](https://openrouter.ai/api/v1/models) shows no temperature setting for two of our
+six agents, Claude Haiku 5.5 and GPT-6 Luna. OpenRouter's documentation says that a setting which a model does not
+support [is ignored](https://openrouter.ai/docs/api/reference/overview). So those two run at their maker's
+own setting, and their answers may change more from try to try. This is the same in every condition, so the
+comparison stays fair. Claude Haiku 5.5 also picks out claims for Switchyard, so that part ignores it too.
+The settings that each model supports are saved with every run, in `manifest.json`.
 
 The same person wrote ClaimBench and Switchyard. That is a reason to fix the rules here, publish every
 conversation, and report it if a one-line instruction does just as well.
@@ -72,8 +81,8 @@ conversation, and report it if a one-line instruction does just as well.
 Llama 3.1 8B. The rule is about cost only. We will not add or drop a model because of what the pilot shows,
 except if a model cannot run at all. Then we say so.
 
-So the results are about **small, cheap models**. Larger ones may behave differently. Part 4 below is an
-optional small look at two of them. It is labelled separately and never mixed in.
+So the results are about **small, cheap models**. Larger ones may behave differently, and testing them is not
+planned for now.
 
 **The judge** must come from a company that has no agent in the comparison, because models tend to favour
 text from their own family ([Zheng et al. 2023](https://arxiv.org/abs/2306.05685),
@@ -87,10 +96,11 @@ better prompt might do better.
 | Stage | Runs | Expected | Most it can cost |
 |---|---|---:|---:|
 | 1. Pilot, on the 8 development tasks, one try | 192 | $1.25 | $3 |
-| 2. Freeze: read every pilot miss, fix, then lock everything | 0 | $0 | $0 |
-| 3. Held-out run, 24 tasks, two tries | 1,152 | $7.13 | $15 |
-| 4. Optional: two larger models, no check only, held-out tasks, one try | 48 | $1.85 | $5 |
-| **All** | | **$10.23** | **$23** |
+| 2. Read every pilot miss. Fix what may be fixed (below) | 0 | $0 | $0 |
+| 3. Second pilot, Switchyard parts only, the same 8 tasks, one try | 144 | $0.62 | $2 |
+| 4. Freeze: lock everything | 0 | $0 | $0 |
+| 5. Held-out run, 24 tasks, two tries | 1,152 | $7.13 | $15 |
+| **All** | | **$9.00** | **$20** |
 
 The expected cost comes from scripted conversations and v1's token counts
 ([how](v2-cost.md)). The extra steps that each check causes are guesses until the pilot. The most it can cost
@@ -98,13 +108,32 @@ is a hard limit: before each call, the program sets aside the highest price that
 it does not fit. A run that stops can continue later without paying for finished work again.
 `claimbench compare plan comparison/pilot.json` prints this plan for free.
 
-**What the pilot may change:** mistakes in the program, task or grading faults in the development set, and
+**What the pilot may change in ClaimBench:** mistakes in the program, task or grading faults in the development set, and
 the cost limits. **What it may not change:** the models, conditions, prompts, main measures and tests. If fewer than 5% of
 pilot runs end in a false claim, part A will probably say little. Then we stop and decide whether the held-out
 run is worth its price, and we publish the pilot either way.
 
+**What may change in Switchyard between the first pilot and the freeze.** Its general rules may be improved,
+because that is what development tasks are for. These limits apply:
+
+- Improvements use only the 8 development tasks and the pilot conversations.
+- Nothing about the held-out tasks reaches the people or AI agents who work on Switchyard, in any form. The files are public in
+  this repository, so this is a promise and not a lock.
+- No rule may name a ClaimBench task, tool or phrase. The list of which tool can check which change is a setting
+  that any user of Switchyard fills in. Ours is in `src/claimbench/compare/conditions.py`, and the freeze locks it.
+- After a change, Switchyard runs its own labelled examples again and reports what moved, false alarms included.
+- The first version's pilot result is published as it was, next to the later one.
+- Then one new Switchyard commit is written into the plans for the second pilot and the held-out run.
+
+**The second pilot** runs that commit with no check, with Switchyard and with read-back. The new runs with no check are
+there because Switchyard's two ways to spot a false claim need conversations to judge, and the old ones were used to
+improve it. It uses tasks that Switchyard was improved on, so its numbers will flatter Switchyard and are **not
+evidence** that it works. It only shows whether the new version runs as it should. After it, everything is frozen.
+If Switchyard did not change, there is no second pilot.
+
 **The freeze** saves a fingerprint (a hash) of the tasks, grader, prompts, plans, this file and the analysis
-code. The held-out run refuses to start if any of them changed.
+code. The plans name the Switchyard commit, and that commit's lock file names the exact version of every library it uses.
+The held-out run refuses to start if any of them changed.
 
 ## How we count
 

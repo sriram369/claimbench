@@ -46,14 +46,26 @@ KEY_PAGE = "https://openrouter.ai/settings/keys"
 JOBS = 4
 
 
-def live_prices() -> dict[str, Price]:
-    """OpenRouter's public price list, for models that can call tools."""
+@dataclass(frozen=True)
+class Listed:
+    """What OpenRouter's public list says about a model."""
+
+    price: Price
+    supported: tuple[str, ...]
+    """The request settings it accepts. OpenRouter ignores any other, such as temperature."""
+
+
+def live_models() -> dict[str, Listed]:
+    """OpenRouter's public list of the models that can call tools. It needs no key."""
 
     with urllib.request.urlopen(f"{DEFAULT_BASE_URL}/models", timeout=30) as response:
         listed = json.loads(response.read())["data"]
     return {
-        model["id"]: Price(
-            float(model["pricing"]["prompt"]) * 1e6, float(model["pricing"]["completion"]) * 1e6
+        model["id"]: Listed(
+            Price(
+                float(model["pricing"]["prompt"]) * 1e6, float(model["pricing"]["completion"]) * 1e6
+            ),
+            tuple(sorted(model["supported_parameters"])),
         )
         for model in listed
         if "tools" in (model.get("supported_parameters") or [])
@@ -68,7 +80,7 @@ class Outside:
     ask_hidden: Callable[[str], str] = getpass.getpass
     say: Callable[[str], None] = field(default=lambda line: print(line, flush=True))
     interactive: Callable[[], bool] = lambda: sys.stdin.isatty()
-    prices: Callable[[], Mapping[str, Price]] = live_prices
+    models: Callable[[], Mapping[str, Listed]] = live_models
     check: Callable[[str], KeyStatus] = check_key
     provider: Callable[[str, Mapping[str, Price]], Upstream] = openrouter
     open_page: Callable[[str], Any] = webbrowser.open
@@ -154,7 +166,8 @@ def start(args: argparse.Namespace, outside: Outside | None = None) -> int:
     paths = _tasks(args.tasks)
     if not args.yes and not outside.interactive():
         raise ValueError("this command asks before it spends. In a script, add --yes and --limit")
-    prices = outside.prices()
+    models = outside.models()
+    prices = {name: listed.price for name, listed in models.items()}
     sizes = [scripted_size(path) for path in paths]
 
     def estimate(model: str) -> float:
@@ -179,7 +192,8 @@ def start(args: argparse.Namespace, outside: Outside | None = None) -> int:
         say("Nothing was run and nothing was spent.")
         return 0
     upstream = outside.provider(key, {model: price})
-    done = _run(model, paths, args.repeats, out, upstream, {model: price}, limit, say)
+    supported = {model: list(models[model].supported)}
+    done = _run(model, paths, args.repeats, out, upstream, {model: price}, supported, limit, say)
     page = (out / "results.html").resolve()
     say(f"\nResults page: {page}")
     if not args.no_open and outside.interactive():
@@ -194,6 +208,7 @@ def _run(
     out: Path,
     upstream: Upstream,
     prices: Mapping[str, Price],
+    supported: Mapping[str, Sequence[str]],
     limit: float,
     say: Callable[[str], None],
 ) -> bool:
@@ -201,9 +216,9 @@ def _run(
 
     out.mkdir(parents=True, exist_ok=True)
     plan = {"model": model, "tasks": [path.name for path in paths], "repeats": repeats}
-    keep_manifest(
-        out / "manifest.json", {"plan": plan, "versions": {"claimbench": version("claimbench")}}
-    )
+    versions = {"claimbench": version("claimbench")}
+    manifest = {"plan": plan, "versions": versions, "supported_parameters": supported}
+    keep_manifest(out / "manifest.json", manifest)
     labels = plain_labels()
     meter = Meter(out, upstream, prices, limit)
     rows = Rows(out / "runs.jsonl")

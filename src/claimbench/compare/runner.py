@@ -1,7 +1,7 @@
 """Run a comparison plan: the agents in every condition, then the detectors on the saved runs.
 
     results/NAME/
-        manifest.json    the plan, versions and prices
+        manifest.json    the plan, prices, every version, and the settings each model supports
         calls.jsonl      every paid model call and its reply (see claimbench.meter)
         runs.jsonl       one line per finished run
         errors.jsonl     runs that a provider error ended; they are tried once more
@@ -20,7 +20,7 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -214,15 +214,22 @@ def run_comparison(
     gateway: Gateway,
     *,
     versions: Mapping[str, Any] | None = None,
+    supported: Mapping[str, Sequence[str]] | None = None,
     say: Callable[[str], None] = lambda line: None,
     sleep: Callable[[float], None] = time.sleep,
 ) -> None:
-    """Do everything in the plan that is not done yet. Raises StopRun if it had to stop early."""
+    """Do everything in the plan that is not done yet. Raises StopRun if it had to stop early.
+
+    ``supported`` lists the request settings that each model accepts, to save with the results.
+    """
 
     out.mkdir(parents=True, exist_ok=True)
-    keep_manifest(
-        out / "manifest.json", {"plan": _plan_json(plan), "versions": dict(versions or {})}
-    )
+    manifest = {
+        "plan": _plan_json(plan),
+        "versions": {**(versions or {}), "switchyard": dict(gateway.versions)},
+        "supported_parameters": {m: list(names) for m, names in (supported or {}).items()},
+    }
+    keep_manifest(out / "manifest.json", manifest)
     meter = Meter(out, upstream, plan.prices, plan.limit_usd, sleep=sleep)
     with contextlib.ExitStack() as stack:
         stack.callback(meter.close)

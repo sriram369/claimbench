@@ -11,12 +11,12 @@ from typing import Any
 import pytest
 
 from claimbench.cli import _parser, compare, main
-from claimbench.cli.start import Outside
+from claimbench.cli.start import Listed, Outside
 from claimbench.compare.conditions import Gateway
 from claimbench.compare.rehearsal import AGENTS, EXTRACTOR, JUDGE, ScriptedModels
 from claimbench.compare.runner import Plan
 from claimbench.keys import KeyStatus
-from claimbench.meter import StopRun
+from claimbench.meter import Price, StopRun
 
 ROOT = Path(__file__).parents[2]
 
@@ -53,7 +53,8 @@ def repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     save(tmp_path, "commit", "-qm", "start")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test-secret")
-    fake = Gateway((sys.executable, str(Path(__file__).with_name("fake_gateway.py"))))
+    command = (sys.executable, str(Path(__file__).with_name("fake_gateway.py")))
+    fake = Gateway(command, versions={"libraries": {"aiohttp": "3"}})
     monkeypatch.setattr(Gateway, "at_commit", lambda *_: fake)
     return tmp_path
 
@@ -68,6 +69,7 @@ class Screen:
         self.lines: list[str] = []
         self.calls = 0
         self.answer = answer
+        self.models = {name: Listed(Price(0.1, 0.5), ("tools",)) for name in AGENTS}
 
     def do(self, *arguments: str, interactive: bool = True) -> int:
         def ask(question: str) -> str:
@@ -87,6 +89,7 @@ class Screen:
             ask=ask,
             say=self.lines.append,
             interactive=lambda: interactive,
+            models=lambda: self.models,
             check=lambda key: KeyStatus(None),
             provider=provider,
         )
@@ -114,11 +117,24 @@ def test_a_run_needs_a_yes_then_writes_a_report(repository: Path) -> None:
     assert agreed.calls > 0 and "Start, and spend up to $1.00?" in agreed.text
     manifest = json.loads((repository / "out1/manifest.json").read_text())
     assert len(manifest["versions"]["commit"]) == 40
+    assert manifest["versions"]["switchyard"] == {"libraries": {"aiohttp": "3"}}
+    assert manifest["supported_parameters"] == {model: ["tools"] for model in AGENTS[:2]}
     assert (repository / "out1/report.md").read_text() in agreed.text
     again = Screen()
+    # OpenRouter's list may change before a run continues. The note from the start stays.
+    again.models = {name: Listed(Price(0.1, 0.5), ("tools", "seed")) for name in AGENTS}
     assert again.do("run", "comparison/dev.json", "--out", "out1") == 0
     assert again.calls == 0
+    assert json.loads((repository / "out1/manifest.json").read_text()) == manifest
     assert again.do("report", "out1") == 0
+
+
+def test_a_model_that_is_gone_stops_the_run(repository: Path) -> None:
+    screen = Screen()
+    del screen.models[AGENTS[0]]
+    with pytest.raises(ValueError, match=f"no longer lists {AGENTS[0]}"):
+        screen.do("run", "comparison/dev.json", "--out", "out1")
+    assert screen.calls == 0
 
 
 def test_a_limit_may_only_be_lowered(repository: Path) -> None:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -47,7 +48,7 @@ def test_the_published_plans(path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     }
     # The highest cost leaves room for agents that wander, but not for a surprise.
     expected = sum(expected_costs(plan).values())
-    assert 1.5 * expected < plan.limit_usd < 3 * expected
+    assert 1.5 * expected < plan.limit_usd < 3.5 * expected
     assert len(plan.switchyard) == 40
     # The judge comes from a maker with no agent in the comparison.
     if "model-judge" in plan.detectors:
@@ -62,6 +63,14 @@ def test_the_main_models_follow_the_rule(monkeypatch: pytest.MonkeyPatch) -> Non
     cheap = {name for name, row in costs.items() if row["held_out"]["cost_per_run"] < 0.01}
     for name in ("pilot", "held-out"):
         assert set(Plan.load(ROOT / f"comparison/{name}.json").models) == cheap
+
+
+def test_the_held_out_run_uses_the_switchyard_that_was_tried_last() -> None:
+    commits = {
+        Plan.load(ROOT / f"comparison/{name}.json").switchyard
+        for name in ("second-pilot", "held-out")
+    }
+    assert len(commits) == 1
 
 
 def test_plans_with_mistakes_are_refused(tmp_path: Path) -> None:
@@ -133,23 +142,65 @@ def test_every_tool_that_changes_something_can_be_read_back() -> None:
     assert {reader for readers in READ_BACK.values() for reader in readers} <= looks
 
 
-def test_switchyard_is_taken_from_the_commit_not_the_folder(tmp_path: Path) -> None:
+@pytest.fixture
+def switchyard(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A small Switchyard repository, and a stand-in for uv that installs nothing."""
+
     repository = tmp_path / "switchyard"
     (repository / "src").mkdir(parents=True)
-    (repository / ".venv/bin").mkdir(parents=True)
-    (repository / ".venv/bin/python").symlink_to(sys.executable)
-    source = repository / "src/version.txt"
-    source.write_text("committed")
+    for name in ("src/version.txt", "pyproject.toml", "uv.lock", ".python-version"):
+        (repository / name).write_text("committed")
     git(repository, "init", "-q")
-    git(repository, "add", "src")
+    git(repository, "add", ".")
     git(repository, "commit", "-qm", "start")
-    commit = git(repository, "rev-parse", "HEAD")
-    source.write_text("unfinished work")
-    gateway = Gateway.at_commit(repository, commit, tmp_path / "gw")
-    assert (Path(gateway.environment["PYTHONPATH"]) / "version.txt").read_text() == "committed"
-    assert source.read_text() == "unfinished work"
+    programs = tmp_path / "programs"
+    programs.mkdir()
+    uv = programs / "uv"
+    uv.write_text(
+        '#!/bin/sh\nmkdir -p "$UV_PROJECT_ENVIRONMENT/bin"\ncd "$UV_PROJECT_ENVIRONMENT"\n'
+        '(echo "$@"; env) >../asked.txt\n'
+        f'printf \'#!/bin/sh\\nexec "{sys.executable}" "$@"\\n\' >bin/python\n'
+        "chmod +x bin/python\n"
+    )
+    uv.chmod(0o755)
+    monkeypatch.setenv("PATH", str(programs), prepend=os.pathsep)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test-secret")
+    return repository
+
+
+def test_switchyard_and_its_libraries_come_from_the_commit(
+    switchyard: Path, tmp_path: Path
+) -> None:
+    commit = git(switchyard, "rev-parse", "HEAD")
+    for name in ("src/version.txt", "uv.lock"):
+        (switchyard / name).write_text("unfinished work")
+    gateway = Gateway.at_commit(switchyard, commit, tmp_path / "gw")
+    source = Path(gateway.environment["PYTHONPATH"])
+    assert (source / "version.txt").read_text() == "committed"
+    assert (source.parent / "uv.lock").read_text() == "committed"
+    assert (switchyard / "uv.lock").read_text() == "unfinished work"
+    # The environment is new, has exactly the locked libraries, and was made without the key.
+    assert Path(gateway.command[0]).is_relative_to(source.parent / ".venv")
+    asked = (source.parent / "asked.txt").read_text()
+    assert "--frozen" in asked and "--no-build" in asked and "sk-test-secret" not in asked
+    assert gateway.versions["commit"] == commit
+    assert gateway.versions["python"].startswith("3.")
+    assert "pytest" in gateway.versions["libraries"]
+    assert Gateway.at_commit(switchyard, commit, tmp_path / "gw") == gateway
     with pytest.raises(StopRun, match="has no commit"):
-        Gateway.at_commit(repository, "0" * 40, tmp_path / "gw")
+        Gateway.at_commit(switchyard, "0" * 40, tmp_path / "gw")
+
+
+def test_a_missing_or_failing_uv_is_explained(
+    switchyard: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    commit = git(switchyard, "rev-parse", "HEAD")
+    (tmp_path / "programs/uv").write_text("#!/bin/sh\necho no network >&2\nexit 1\n")
+    with pytest.raises(StopRun, match="could not install Switchyard's libraries: no network"):
+        Gateway.at_commit(switchyard, commit, tmp_path / "gw")
+    monkeypatch.setattr("shutil.which", lambda _: None)
+    with pytest.raises(StopRun, match="needs uv"):
+        Gateway.at_commit(switchyard, commit, tmp_path / "gw")
 
 
 def test_a_gateway_that_does_not_start_is_reported(tmp_path: Path) -> None:

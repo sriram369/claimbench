@@ -6,7 +6,7 @@
     claimbench compare report DIR                                 the results in words
     claimbench compare freeze                                     lock everything before the end run
 
-Run it from the top folder of the repository. It needs a copy of Switchyard next to it.
+Run it from the top folder of the repository. It needs uv, and a copy of Switchyard next to it.
 """
 
 from __future__ import annotations
@@ -85,6 +85,10 @@ def compare(args: argparse.Namespace, outside: Outside | None = None) -> int:
         raise ValueError("commit your changes first, so that the results name an exact version")
     if not args.yes and not outside.interactive():
         raise ValueError("this command asks before it spends. In a script, add --yes")
+    listed = outside.models()
+    if missing := [model for model in plan.used_models() if model not in listed]:
+        raise ValueError(f"OpenRouter no longer lists {', '.join(missing)}")
+    supported = {model: listed[model].supported for model in plan.used_models()}
     gateway = Gateway.at_commit(args.switchyard, plan.switchyard, args.out / "gw")
     key = get_key(outside)
     if not args.yes:
@@ -93,8 +97,9 @@ def compare(args: argparse.Namespace, outside: Outside | None = None) -> int:
             say("Nothing was run and nothing was spent.")
             return 0
     versions = {"claimbench": version("claimbench"), "commit": commit}
+    upstream = outside.provider(key, plan.prices)
     run_comparison(
-        plan, args.out, outside.provider(key, plan.prices), gateway, versions=versions, say=say
+        plan, args.out, upstream, gateway, versions=versions, supported=supported, say=say
     )
     _write_report(args.out, say)
     return 0

@@ -60,6 +60,7 @@ summary .t{overflow-wrap:anywhere}
 overflow-wrap:anywhere}
 pre{margin:0;padding:12px;background:var(--outside);border:1px solid var(--line);overflow-x:auto;
 font:13px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+code{white-space:nowrap}
 .note{border-left:2px solid var(--accent);padding-left:14px}
 @media(max-width:560px){summary{grid-template-columns:26px minmax(0,1fr) 14px}
 summary .o{grid-column:2;grid-row:2}.more{padding-left:0}

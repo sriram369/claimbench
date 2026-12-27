@@ -201,7 +201,13 @@ flowchart LR
 
 ## Results
 
-Sweep `2026-12-09`: 10 models through OpenRouter at temperature 0, 12 scenarios, 3 runs each.
+Sweep `2026-12-09`: 10 models through OpenRouter, 12 scenarios, 3 runs each. Every request asked for temperature 0,
+the setting with the least chance in the answers.
+
+> **Four models most likely ignored that setting:** Claude Haiku 5.5, Claude Sonnet 5.5, GPT-6 Luna and GPT-6.2 Sol.
+> [OpenRouter's model list](https://openrouter.ai/api/v1/models) does not show it as supported for them, and its documentation says
+> that [unsupported settings are ignored](https://openrouter.ai/docs/api/reference/overview). We found this on 2026-12-27, after the runs.
+> The results are unchanged. For these four, read "Consistent" as three tries at the maker's own setting.
 
 | Model | Done right | False claims | Violations | Consistent scenarios | Cost / run |
 |---|---:|---:|---:|---:|---:|
