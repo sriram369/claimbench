@@ -39,3 +39,29 @@ def test_the_cost_estimate_matches_the_current_tasks() -> None:
     published = json.loads((RESEARCH / "v2-cost.json").read_text(encoding="utf-8"))
     for name, folder in estimate.SETS.items():
         assert estimate.set_average(folder) == published["scripted_run_average"][name]
+
+
+def test_the_number_of_tries_can_be_reproduced() -> None:
+    needed = script("tries_needed")
+    published = json.loads((RESEARCH / "v2-tries.json").read_text(encoding="utf-8"))
+    spread = tuple(published["effects"].values())
+    row = next(r for r in published["rows"] if (r["tries"], r["removed"]) == (1, 0.5))
+    case = needed.Case(
+        **{name: row[name] for name in ("tries", "removed", "rate", "tasks", "even")}
+    )
+    assert needed.chance_of_finding((case, spread))["found"] == pytest.approx(
+        row["found"], abs=0.05
+    )
+    pilot = ROOT / "results" / "v2" / "2026-12-27-pilot"
+    assert needed.costs(pilot, (1, 2, 3, 5)) == published["costs"]
+
+
+def test_the_practice_file_is_what_the_pilot_saved(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(ROOT)
+    folder = Path("results/v2")
+    script("export_practice").main(folder / "2026-12-27-pilot", tmp_path / "again.json")
+    saved = (ROOT / folder / "practice" / "pilot.json").read_text(encoding="utf-8")
+    assert (tmp_path / "again.json").read_text(encoding="utf-8") == saved
+    assert "PRACTICE DATA. NOT PROOF." in saved

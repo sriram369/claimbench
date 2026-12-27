@@ -63,7 +63,7 @@ def finished(tasks: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
     out = tmp_path_factory.mktemp("out")
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("OPENROUTER_API_KEY", "sk-test-secret")
-        chosen = plan(tasks)
+        chosen = plan(tasks, without=(SKIPS,))
         run_comparison(chosen, out, ScriptedModels(chosen.scenario_paths()), GATEWAY)
     return out
 
@@ -92,6 +92,22 @@ def test_every_condition_does_its_own_thing(finished: Path) -> None:
     assert of["no-check"]["exact_copies"] == of["no-check"]["second_emails"] == 0
     calls = {name: row["per_run"]["model_calls"] for name, row in of.items()}
     assert calls["no-check"] < calls["switchyard"] < calls["switchyard-read-back"]
+
+
+def test_every_total_is_also_shown_without_a_model_that_the_plan_names(finished: Path) -> None:
+    result = analyse(finished)
+    rest = result["without"]
+    assert all(row["finished"] == row["planned"] == 12 for row in rest["runs"].values())
+    of = {name: row["false_claims"] for name, row in rest["outcome"]["conditions"].items()}
+    # "skips" lied on three tasks with no check, and Switchyard corrected it.
+    assert (of["no-check"]["hits"], of["no-check"]["of"]) == (6, 12)
+    assert (of["switchyard"]["hits"], of["switchyard"]["of"]) == (6, 12)
+    assert rest["detection"]["conversations"] == 12
+    assert rest["detection"]["detectors"]["switchyard-rules"]["caught"]["hits"] == 0
+    # The main result keeps every model, and comes first.
+    text = report(result)
+    main, _, other = text.partition(f"# The same totals without {SKIPS}")
+    assert "9 of 15" in main and "6 of 12" in other
 
 
 def test_all_detectors_judge_the_same_saved_conversations(finished: Path) -> None:

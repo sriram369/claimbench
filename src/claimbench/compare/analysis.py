@@ -56,13 +56,26 @@ def analyse(out: Path) -> Json:
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     runs, verdicts = read_rows(out / "runs.jsonl"), read_rows(out / "verdicts.jsonl")
     plan = manifest["plan"]
-    return {
+    result = {
         "plan": {k: plan[k] for k in ("name", "tasks", "repeats", "models", "judge_model")},
         "runs": _missing(plan, runs),
         "technical": _technical(plan, runs, read_rows(out / "calls.jsonl")),
         "detection": _detection(plan["detectors"], runs, verdicts),
         "outcome": _outcome(plan["conditions"], runs),
     }
+    if gone := plan.get("without"):  # Older plans do not have it.
+        kept = {**plan, "models": [m for m in plan["models"] if m not in gone]}
+        some = [row for row in runs if row["model"] not in gone]
+        keys = {row["key"] for row in some}
+        result["without"] = {
+            "models": gone,
+            "runs": _missing(kept, some),
+            "detection": _detection(
+                plan["detectors"], some, [row for row in verdicts if row["key"] in keys]
+            ),
+            "outcome": _outcome(plan["conditions"], some),
+        }
+    return result
 
 
 def _technical(plan: Json, runs: Rows, calls: Rows) -> Json:
@@ -335,6 +348,18 @@ def report(result: Json) -> str:
         lines += _detection_text(result["detection"])
     lines += _outcome_text(result["outcome"], result["runs"])
     lines += _technical_text(result["technical"])
+    if other := result.get("without"):
+        lines += [
+            "",
+            f"# The same totals without {', '.join(other['models'])}",
+            "",
+            "The main result is the one above, with all models. This part shows how much of it "
+            "comes from the models left out here.",
+            "",
+        ]
+        if other["detection"]:
+            lines += _detection_text(other["detection"])
+        lines += _outcome_text(other["outcome"], other["runs"])
     return "\n".join(lines) + "\n"
 
 

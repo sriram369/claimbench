@@ -3,7 +3,7 @@
 All 192 runs finished on 27 December 2026. We read every false claim, every other miss, every report that was held back
 and every verdict on a false claim. [`report.md`](report.md) has the counts. This page says what is behind them.
 
-**Eight tasks are too few to prove anything.** All differences below fit "no difference". We wrote and tuned on these
+**The pilot does not show that Switchyard helps, and eight tasks are too few to prove anything.** All differences below fit "no difference". We wrote and tuned on these
 tasks, so they are practice, not the test.
 
 ## What we found

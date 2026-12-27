@@ -382,3 +382,6 @@ The judge now also reads the reminder as what it is. Before, a reminder would ha
 that it judged in the pilot had one.
 
 **The frontier look** may spend at most $1.70, and stage 1 still at most $3 in total.
+
+**The number of tries is open again.** The pilot suggests that two tries per task would find a check that halves the false claims only
+about 55% of the time ([how we know](v2-tries.md)). It is decided before the freeze. Until then the plan says two.

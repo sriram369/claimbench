@@ -88,11 +88,13 @@ class Plan:
     """The numbers of the tasks to run, or all of them."""
     earlier_runs: tuple[str, ...] = ()
     """Results folders whose cost counts against this plan's limit."""
+    without: tuple[str, ...] = ()
+    """Models that run like the others. The report also shows every total without them."""
 
     @classmethod
     def load(cls, path: Path) -> Plan:
         raw = json.loads(path.read_text(encoding="utf-8"))
-        for name in ("models", "conditions", "detectors", "only", "earlier_runs"):
+        for name in ("models", "conditions", "detectors", "only", "earlier_runs", "without"):
             raw[name] = tuple(raw.get(name, ()))
         raw["prices"] = {m: Price(**p) for m, p in raw["prices"].items()}
         raw["fits"] = {m: Fit(**f) for m, f in raw.get("fits", {}).items()}
@@ -101,6 +103,7 @@ class Plan:
         unknown = [c for c in plan.conditions if c not in CONDITIONS]
         unknown += [d for d in plan.detectors if d not in DETECTORS]
         unknown += [m for m in plan.used_models() if m not in plan.prices]
+        unknown += [m for m in plan.without if m not in plan.models]
         if unknown:
             raise ValueError(f"{path}: unknown condition or detector, or no price: {unknown}")
         if plan.detectors and "no-check" not in plan.conditions:

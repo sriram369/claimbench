@@ -3,7 +3,9 @@
 Can an extra check stop AI agents from saying "done" when they are not? These files say exactly what will be
 run. **There are no held-out results yet.** The pilot on the practice tasks is finished:
 [what we saw, read by hand](../results/v2/2026-12-27-pilot/reading.md) and
-[its counts](../results/v2/2026-12-27-pilot/report.md). Eight tasks are too few to prove anything.
+[its counts](../results/v2/2026-12-27-pilot/report.md). It does not show that Switchyard helps, and eight tasks are too few to prove
+anything. Two large models then did the same tasks with no check:
+[what we saw](../results/v2/2026-12-27-frontier/reading.md).
 
 Two earlier tries of the pilot were stopped early, and both are published as they were. In
 [the first](../results/v2/2026-12-27-pilot-stopped), one model never received its tools. In
