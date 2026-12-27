@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +31,16 @@ def test_both_names_of_a_verdict_mean_the_same() -> None:
         verdict_name("contradicted")
 
 
+def flat(value: Any, place: str = "") -> Iterator[tuple[str, Any]]:
+    """Every single value with its place, because ``approx`` does not look inside nested data."""
+
+    if isinstance(value, dict | list):
+        for key, part in value.items() if isinstance(value, dict) else enumerate(value):
+            yield from flat(part, f"{place}.{key}")
+    else:
+        yield place, value
+
+
 def test_the_pilot_can_still_be_read() -> None:
     """It was saved with the old name. Only the name may differ from what we published then."""
 
@@ -40,9 +51,9 @@ def test_the_pilot_can_still_be_read() -> None:
     for row in published["detection"]["detectors"].values():
         if "supported" in row["labels"]:
             row["labels"]["no_conflict_found"] = row["labels"].pop("supported")
-    assert {name: now[name] for name in ("detection", "outcome")} == {
-        name: published[name] for name in ("detection", "outcome")
-    }
+    for part in ("detection", "outcome"):
+        # Not exactly equal: Python 3.12 and later add decimals a little more precisely.
+        assert dict(flat(now[part])) == pytest.approx(dict(flat(published[part])), abs=1e-9)
     # The pilot's plan had no chosen models, so its report has the table and no test.
     assert now["choice"] is None
     assert "## D. Each model on its own" in report(now)
