@@ -81,6 +81,9 @@ With no real gap, the test should find one in about 1.7% of cases. It found one 
 4.5%. It is a little too eager, so the table above is slightly optimistic. The
 comparison must use a test that passes this check, and the same simulation can prove it.
 
+It now does. [The analysis plan](v2-analysis-plan.md) uses a different test, with 6 models, and shows how
+often it finds a real gap.
+
 ## Assumptions
 
 - 5 models, and 3 methods compared two at a time. The usual 5% chance of a false find is shared over the three

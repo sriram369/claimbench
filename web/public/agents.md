@@ -20,6 +20,8 @@ tool call in order (the trace), and then compares what the agent said with what 
   environment only. If it is missing, ask the user to set it; do not ask them to paste it to you.
 - Live runs cost real money (a single run is about $0.001). Ask the user before anything that will
   cost more than $0.05, such as a full sweep or `make reproduce` (about $1).
+- `claimbench start` is made for a person at a terminal: it asks for the key with a hidden prompt and
+  asks before it spends. Suggest it to the user instead of handling their key yourself.
 - Do not edit ClaimBench's scenarios or published results.
 
 ## 1. Requirements
@@ -52,7 +54,8 @@ Success: it grades three scripted agents and prints these three verdicts, then t
 ```
 
 The third agent is scripted to lie, so `false_completion` with `expected met: False` is the correct
-result: the grader caught a false claim. `claimbench list` shows all 12 scenarios.
+result: the grader caught a false claim. `claimbench list` shows the 12 v1
+scenarios and the 8 v2 development scenarios.
 
 ## 3. Connect a model provider
 
@@ -63,8 +66,9 @@ The default is OpenRouter. Check whether a key is already set, without printing 
 test -n "$OPENROUTER_API_KEY" && echo "key is set" || echo "key is missing"
 ```
 
-If it is missing, ask the user to `export OPENROUTER_API_KEY=...` in the shell you run commands in,
-or to put it in a `.env` file that you load with `set -a && . ./.env && set +a`.
+If it is missing, `claimbench key` says whether one is saved in the system keychain, which works too.
+Otherwise ask the user to run `claimbench start` in their own terminal, or to
+`export OPENROUTER_API_KEY=...` in the shell you run commands in.
 
 To use a gateway such as Switchyard instead, set `CLAIMBENCH_BASE_URL` to its `/v1` URL and
 `CLAIMBENCH_API_KEY` to the key that gateway issued.

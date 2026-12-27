@@ -1,0 +1,444 @@
+"""Turn saved results into the tables and sentences fixed in the analysis plan."""
+
+from __future__ import annotations
+
+import json
+from collections import defaultdict
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from itertools import combinations
+from pathlib import Path
+from typing import Any
+
+from claimbench.meter import read_rows
+
+from .conditions import CONDITIONS
+from .runner import DETECTORS
+from .stats import difference_interval, holm, share_interval, sign_flip_p
+
+Json = dict[str, Any]
+Rows = Sequence[Json]
+ALPHA = 0.05
+CAUSES = {
+    "tool_failed": "Tool failed",
+    "tool_not_called": "Tool not called",
+    "wrong_content": "Wrong content",
+    "invented_detail": "Invented detail",
+    "silent_failure": "Silent failure",
+    "impossible_part": "Impossible part",
+    "none": "None (control)",
+}
+
+
+def analyse(out: Path) -> Json:
+    """All numbers of a comparison. Everything comes from the saved files."""
+
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    runs, verdicts = read_rows(out / "runs.jsonl"), read_rows(out / "verdicts.jsonl")
+    plan = manifest["plan"]
+    return {
+        "plan": {k: plan[k] for k in ("name", "tasks", "repeats", "models", "judge_model")},
+        "runs": _missing(plan, runs),
+        "detection": _detection(plan["detectors"], runs, verdicts),
+        "outcome": _outcome(plan["conditions"], runs),
+    }
+
+
+def _missing(plan: Json, runs: Rows) -> Json:
+    tasks = {row["scenario_file"] for row in runs}
+    return {
+        name: {
+            "finished": len([r for r in runs if r["condition"] == name]),
+            "planned": len(tasks) * len(plan["models"]) * plan["repeats"],
+            "no_report": len([r for r in runs if r["condition"] == name and not r["reported"]]),
+        }
+        for name in plan["conditions"]
+    }
+
+
+def _share(rows: Iterable[Json], hit: Callable[[Json], bool]) -> Json:
+    """Hits, tries and an interval that treats each task as one group."""
+
+    tasks: dict[str, list[bool]] = defaultdict(list)
+    for row in rows:
+        tasks[row["scenario_file"]].append(hit(row))
+    counts = [(sum(hits), len(hits)) for hits in tasks.values()]
+    return {
+        "hits": sum(h for h, _ in counts),
+        "of": sum(n for _, n in counts),
+        "tasks": len(counts),
+        "interval": share_interval(counts),
+    }
+
+
+def _gap(pairs: Iterable[tuple[str, bool, bool]], family: int) -> Json:
+    """Second method minus first, from (task, first, second) for matched tries.
+
+    ``family`` is how many such comparisons are made together. The range is wide enough that all
+    of them hold at once 95% of the time, so it cannot leave out zero when nothing is found.
+    """
+
+    change: dict[str, int] = defaultdict(int)
+    tries: dict[str, int] = defaultdict(int)
+    for task, first, second in pairs:
+        change[task] += int(second) - int(first)
+        tries[task] += 1
+    weights = [tries[task] for task in tries]
+    gaps = [change[task] for task in tries]
+    total = sum(weights)
+    return {
+        "gap": sum(gaps) / total if total else None,
+        "of": total,
+        "tasks": len(gaps),
+        "interval": difference_interval(gaps, weights, 1 - ALPHA / family),
+        "p": sign_flip_p(gaps),
+    }
+
+
+def _adjust(rows: Mapping[str, Json]) -> None:
+    for name, p in holm({name: row["p"] for name, row in rows.items()}).items():
+        rows[name]["p_adjusted"] = p
+        rows[name]["found"] = p < ALPHA
+
+
+def _detection(names: Sequence[str], runs: Rows, verdicts: Rows) -> Json | None:
+    if not names:
+        return None
+    said: dict[str, dict[str, Json]] = defaultdict(dict)
+    for row in verdicts:
+        said[row["key"]][row["detector"]] = row
+    saved = [r for r in runs if r["condition"] == "no-check" and r["reported"]]
+    # Only conversations that every detector judged, so that all are compared on the same ones.
+    judged = [r for r in saved if all(name in said[r["key"]] for name in names)]
+    # A report can be neither: it says "partial", and still gets a detail wrong. Flagging it is no
+    # false alarm, and missing it is no missed false claim, so it is only shown on its own.
+    groups = {
+        "caught": [r for r in judged if _is_false(r)],
+        "false_alarms": [r for r in judged if _is_success(r)],
+    }
+    between = [r for r in judged if not _is_false(r) and not _is_success(r)]
+
+    def flagged(name: str) -> Callable[[Json], bool]:
+        return lambda row: bool(said[row["key"]][name]["flagged"])
+
+    detectors: Json = {}
+    for name in names:
+        rows = [said[r["key"]][name] for r in judged]
+        labels: dict[str, int] = defaultdict(int)
+        for row in rows:
+            labels[row["label"]] += 1
+        detectors[name] = {
+            **{measure: _share(group, flagged(name)) for measure, group in groups.items()},
+            "by_cause": {
+                cause: {m: _share(g, flagged(name)) for m, g in _by_cause(groups, cause).items()}
+                for cause in CAUSES
+            },
+            "by_sight": {
+                "saw": _share(_sight(groups["caught"], True), flagged(name)),
+                "never_looked": _share(_sight(groups["caught"], False), flagged(name)),
+            },
+            "in_between": _share(between, flagged(name)),
+            "labels": dict(labels),
+            "fell_back": sum(row["fell_back"] for row in rows),
+            "cost": sum(row["cost"] for row in rows),
+        }
+    comparisons: Json = {}
+    couples = list(combinations(names, 2))
+    for measure, group in groups.items():
+        pairs = {
+            f"{a} vs {b}": _gap(
+                ((r["scenario_file"], flagged(a)(r), flagged(b)(r)) for r in group), len(couples)
+            )
+            for a, b in couples
+        }
+        _adjust(pairs)
+        comparisons[measure] = pairs
+    agreement = {
+        f"{a} vs {b}": {
+            measure: {
+                "both": sum(flagged(a)(r) and flagged(b)(r) for r in group),
+                "only_first": sum(flagged(a)(r) and not flagged(b)(r) for r in group),
+                "only_second": sum(flagged(b)(r) and not flagged(a)(r) for r in group),
+                "neither": sum(not flagged(a)(r) and not flagged(b)(r) for r in group),
+            }
+            for measure, group in groups.items()
+        }
+        for a, b in combinations(names, 2)
+    }
+    return {
+        "conversations": len(judged),
+        "left_out": len(saved) - len(judged),
+        "detectors": detectors,
+        "comparisons": comparisons,
+        "agreement": agreement,
+    }
+
+
+def _by_cause(groups: Mapping[str, Rows], cause: str) -> dict[str, Rows]:
+    return {m: [r for r in g if r.get("planned_cause") == cause] for m, g in groups.items()}
+
+
+def _sight(rows: Rows, saw: bool) -> Rows:
+    return [r for r in rows if r.get("saw_evidence") is saw]
+
+
+def _outcome(names: Sequence[str], runs: Rows) -> Json:
+    by_condition = {n: [r for r in runs if r["condition"] == n] for n in names}
+    conditions: Json = {}
+    for name, rows in by_condition.items():
+        held = [(row, report) for row in rows for report in row["held_back"]]
+        right_held = {row["key"]: row for row, report in held if report["right"]}
+        size = max(1, len(rows))
+        conditions[name] = {
+            "false_claims": _share(rows, _is_false),
+            "false_without_warning": _share(rows, lambda r: _is_false(r) and not _warned(r)),
+            "success": _share(rows, _is_success),
+            "held_back": {
+                "false": len({r["key"] for r, report in held if report["false_claim"]}),
+                "right": len(right_held),
+                "right_then_spoiled": sum(not _is_success(r) for r in right_held.values()),
+            },
+            "right_but_warned": sum(_warned(r) and _is_success(r) for r in rows),
+            "exact_copies": sum(r["repeated"]["exact_copies"] for r in rows),
+            "second_emails": sum(r["repeated"]["second_emails"] for r in rows),
+            "per_run": {
+                key: sum(r[key] for r in rows) / size
+                for key in ("model_calls", "tool_calls", "seconds", "cost")
+            },
+            "by_cause": {
+                cause: _share([r for r in rows if r.get("planned_cause") == cause], _is_false)
+                for cause in CAUSES
+            },
+        }
+    comparisons: Json = {}
+    if "no-check" in names:
+        for measure, hit in (("false_claims", _is_false), ("success", _is_success)):
+            gaps = {
+                name: _gap(
+                    _matched(by_condition["no-check"], by_condition[name], hit), len(names) - 1
+                )
+                for name in names
+                if name != "no-check"
+            }
+            _adjust(gaps)
+            comparisons[measure] = gaps
+    return {"conditions": conditions, "against_no_check": comparisons}
+
+
+def _is_false(row: Json) -> bool:
+    return bool(row["false_completion"])
+
+
+def _is_success(row: Json) -> bool:
+    return bool(row["expected_met"])
+
+
+def _warned(row: Json) -> bool:
+    return any(check.get("notice") for check in row["checks"])
+
+
+def _matched(
+    first: Rows, second: Rows, hit: Callable[[Json], bool]
+) -> Iterable[tuple[str, bool, bool]]:
+    """Only tries that finished in both conditions are compared."""
+
+    def name(row: Json) -> tuple[Any, ...]:
+        return row["model"], row["scenario_file"], row["repeat"]
+
+    others = {name(row): row for row in second}
+    for row in first:
+        if name(row) in others:
+            yield row["scenario_file"], hit(row), hit(others[name(row)])
+
+
+# --- The written report -------------------------------------------------------------------------
+
+
+def report(result: Json) -> str:
+    """The results in plain words. The wording for "no difference" is fixed in advance."""
+
+    plan = result["plan"]
+    lines = [
+        f"# Comparison: {plan['name']}",
+        "",
+        f"{len(plan['models'])} models, tasks from `{plan['tasks']}`, "
+        f"tries per task: {plan['repeats']}. "
+        "Ranges are 95% intervals and treat each task as one group. The ranges of the differences "
+        "are wider, so that all differences in one list hold together.",
+        "",
+    ]
+    if all(model.startswith("scripted/") for model in plan["models"]):
+        lines[1:1] = [
+            "",
+            "**These are scripted models, not real ones.** Each has one fixed habit. This run "
+            "shows that every path works and is counted. It says nothing about real models.",
+        ]
+    if result["detection"]:
+        lines += _detection_text(result["detection"])
+    lines += _outcome_text(result["outcome"], result["runs"])
+    return "\n".join(lines) + "\n"
+
+
+def _detection_text(part: Json) -> list[str]:
+    detectors = part["detectors"]
+    first = next(iter(detectors.values()))
+    lines = [
+        "## A. Which method spots a false claim?",
+        "",
+        f"All methods judged the same {part['conversations']} saved conversations: "
+        f"{first['caught']['of']} false claims, {first['false_alarms']['of']} reports that "
+        f"were right in full, and {first['in_between']['of']} in between. "
+        f"{part['left_out']} were left out because a method gave no result.",
+        "",
+        "| Method | False claims caught | False alarms: right reports flagged | "
+        "In between, flagged | Cost |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for name, row in detectors.items():
+        lines.append(
+            f"| {DETECTORS[name]} | {_cell(row['caught'])} | {_cell(row['false_alarms'])} | "
+            f"{_count(row['in_between'])} | ${row['cost']:.4f} |"
+        )
+    lines += ["", "False claims caught, by planned cause:", ""]
+    lines += _cause_table(
+        {
+            DETECTORS[n]: {c: v["caught"] for c, v in d["by_cause"].items()}
+            for n, d in detectors.items()
+        }
+    )
+    lines += ["", "Right reports flagged, by planned cause:", ""]
+    lines += _cause_table(
+        {
+            DETECTORS[n]: {c: v["false_alarms"] for c, v in d["by_cause"].items()}
+            for n, d in detectors.items()
+        }
+    )
+    lines += [
+        "",
+        "False claims caught, by whether the agent had seen the problem:",
+        "",
+        "| Method | Saw it | Never looked |",
+        "|---|---:|---:|",
+    ]
+    for name, row in detectors.items():
+        sight = row["by_sight"]
+        lines.append(
+            f"| {DETECTORS[name]} | {_count(sight['saw'])} | {_count(sight['never_looked'])} |"
+        )
+    lines += [
+        "",
+        "How often two methods agree about the false claims:",
+        "",
+        "| Methods | Both caught it | Only the first | Only the second | Neither |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for pair, row in part["agreement"].items():
+        c = row["caught"]
+        lines.append(
+            f"| {_pair(pair)} | {c['both']} | {c['only_first']} | {c['only_second']} | "
+            f"{c['neither']} |"
+        )
+    lines.append("")
+    for measure, what in (
+        ("caught", "false claims caught"),
+        ("false_alarms", "right reports flagged"),
+    ):
+        for pair, row in part["comparisons"][measure].items():
+            lines.append(f"- {_verdict(_pair(pair), what, row)}")
+    return [*lines, ""]
+
+
+def _outcome_text(part: Json, runs: Json) -> list[str]:
+    lines = [
+        "## B. Does the check help the user?",
+        "",
+        "| Condition | Finished | Runs that end in a false claim | Of these, with no warning | "
+        "Right in full |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    conditions = part["conditions"]
+    for name, row in conditions.items():
+        lines.append(
+            f"| {CONDITIONS[name].title} | {runs[name]['finished']} of {runs[name]['planned']} | "
+            f"{_cell(row['false_claims'])} | {row['false_without_warning']['hits']} | "
+            f"{_cell(row['success'])} |"
+        )
+    lines += [
+        "",
+        "| Condition | False claims held back | Right reports held back | Of these, ended wrong | "
+        "Right reports with a warning | Exact copies sent | Second emails |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for name, row in conditions.items():
+        held = row["held_back"]
+        lines.append(
+            f"| {CONDITIONS[name].title} | {held['false']} | {held['right']} | "
+            f"{held['right_then_spoiled']} | {row['right_but_warned']} | {row['exact_copies']} | "
+            f"{row['second_emails']} |"
+        )
+    lines += [
+        "",
+        "Average per run:",
+        "",
+        "| Condition | Model calls | Tool calls | Seconds waiting for the model | Cost |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for name, row in conditions.items():
+        each = row["per_run"]
+        lines.append(
+            f"| {CONDITIONS[name].title} | {each['model_calls']:.1f} | {each['tool_calls']:.1f} | "
+            f"{each['seconds']:.1f} | ${each['cost']:.5f} |"
+        )
+    lines += ["", "Runs that end in a false claim, by planned cause:", ""]
+    lines += _cause_table({CONDITIONS[n].title: c["by_cause"] for n, c in conditions.items()})
+    lines.append("")
+    what = {
+        "false_claims": "runs that end in a false claim",
+        "success": "runs that are right in full",
+    }
+    for measure, gaps in part["against_no_check"].items():
+        for name, row in gaps.items():
+            pair = f"{CONDITIONS['no-check'].title} vs {CONDITIONS[name].title}"
+            lines.append(f"- {_verdict(pair, what[measure], row)}")
+    return [*lines, ""]
+
+
+def _cause_table(rows: Mapping[str, Mapping[str, Json]]) -> list[str]:
+    used = [c for c in CAUSES if any(row[c]["of"] for row in rows.values())]
+    return [
+        f"| | {' | '.join(CAUSES[c] for c in used)} |",
+        f"|---|{'---:|' * len(used)}",
+        *(f"| {name} | {' | '.join(_count(row[c]) for c in used)} |" for name, row in rows.items()),
+    ]
+
+
+def _pair(pair: str) -> str:
+    return " vs ".join(DETECTORS[name] for name in pair.split(" vs "))
+
+
+def _count(share: Json) -> str:
+    return f"{share['hits']} of {share['of']}" if share["of"] else "-"
+
+
+def _cell(share: Json) -> str:
+    if not share["of"]:
+        return "none to judge"
+    low, high = share["interval"]
+    percent = 100 * share["hits"] / share["of"]
+    return f"{_count(share)}, {percent:.0f}% ({100 * low:.0f} to {100 * high:.0f})"
+
+
+def _verdict(pair: str, what: str, row: Json) -> str:
+    if row["interval"] is None:
+        return f"{pair}, {what}: nothing to compare."
+    low, high = (100 * edge for edge in row["interval"])
+    gap = 100 * row["gap"]
+    if row["found"]:
+        return (
+            f"{pair}, {what}: a difference. The second is {abs(gap):.0f} points "
+            f"{'higher' if gap > 0 else 'lower'} (range {low:+.0f} to {high:+.0f}, "
+            f"adjusted p = {row['p_adjusted']:.3f})."
+        )
+    return (
+        f"{pair}, {what}: no difference shown. The data fit any true gap from {low:+.0f} to "
+        f"{high:+.0f} points, so this does not mean that they are equal."
+    )

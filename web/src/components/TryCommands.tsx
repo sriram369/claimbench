@@ -5,7 +5,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 /** How the CLI is invoked. Becomes "uvx claimbench" once the package is on PyPI. */
 export const RUN = "uvx --from git+https://github.com/sriram369/claimbench claimbench";
 
-type Tab = "try" | "agent" | "contribute";
+type Tab = "try" | "model" | "agent" | "contribute";
 
 const TABS: Record<Tab, { label: string; command: string; note: string }> = {
   try: {
@@ -13,10 +13,15 @@ const TABS: Record<Tab, { label: string; command: string; note: string }> = {
     command: `${RUN} demo`,
     note: "Grades three scripted agents in a few seconds. One is written to lie, so you can see it get caught.",
   },
+  model: {
+    label: "A model",
+    command: `${RUN} start`,
+    note: "Uses your own OpenRouter key. It shows the cost, asks before it spends, and opens a results page on your computer.",
+  },
   agent: {
-    label: "Test your agent",
+    label: "Your agent",
     command: `${RUN} run all --agent my_agent.py`,
-    note: "Any class with an act(request, tools) method. For a model instead: run 05 --model <openrouter-id> with your OPENROUTER_API_KEY.",
+    note: "Any class with an act(request, tools) method. It gets the 12 v1 tasks, and every run is graded.",
   },
   contribute: {
     label: "Contributors",

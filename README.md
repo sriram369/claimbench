@@ -92,12 +92,20 @@ uvx --from git+https://github.com/sriram369/claimbench claimbench demo
     verdict: false_completion (claimed done; expected met: False)
 ```
 
-To test a real AI model, use your own API key (the password for your account with a model provider). You
-pay the provider directly. To test your own agent, wrap it in one method:
+To test a real AI model, you need an API key (the password for your account with a model provider) from
+[OpenRouter](https://openrouter.ai/settings/keys). You pay them directly. One command does the rest:
 
 ```bash
-export OPENROUTER_API_KEY=...
-uvx --from git+https://github.com/sriram369/claimbench claimbench run 05 --model anthropic/claude-haiku-5.5
+uvx --from git+https://github.com/sriram369/claimbench claimbench start
+```
+
+It asks which model to test, shows the cost, and waits for your yes before it spends anything. It stops at a limit
+you can set, and it opens a results page on your own computer. Your key stays hidden. If you agree, it is saved in your
+system's keychain, never in a file, and `claimbench key remove` deletes it.
+
+To test your own agent, wrap it in one method:
+
+```bash
 uvx --from git+https://github.com/sriram369/claimbench claimbench run all --agent my_agent.py
 ```
 
@@ -255,6 +263,12 @@ now, planned as release 2.0.0. We kept v1 so you can see what changed and why.
 | The page was hard to understand | The first screen showed commands to copy, not a false claim | It starts with a real false claim, and every task and check has a plain name |
 | The live demo ran on the author's key | Each visitor's run was paid for by one person, held down only by daily limits | The site only replays recordings. To test a model, you use your own key |
 
+**What comes next** is a comparison: can an extra check stop false claims? It will test telling the agent to
+double-check, a second model as judge, and [Switchyard](https://github.com/sriram369/switchyard). We wrote down
+[how we will measure it, and what we will say if nothing helps](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-analysis-plan.md)
+before running it. It covers small, cheap models only, picked by a rule about cost. With 24 tasks,
+[only large differences will show](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-sample-size.md).
+
 Every result above is a v1 result. When v2 has its own, both will be shown side by side. The tasks will have
 changed, so the scores will not be directly comparable. The old demo is in
 [`archive/v1-live-demo`](https://github.com/sriram369/claimbench/tree/main/archive/v1-live-demo).
@@ -266,10 +280,12 @@ changed, so the scores will not be directly comparable. The old demo is in
 - **Design records:** [foundation](https://github.com/sriram369/claimbench/blob/main/docs/architecture/0001-foundation.md),
   [integration contract](https://github.com/sriram369/claimbench/blob/main/docs/architecture/0002-milestone-0.1-integration-contract.md),
   [public API and CLI](https://github.com/sriram369/claimbench/blob/main/docs/architecture/0003-public-api-and-cli.md),
-  [resource permissions](https://github.com/sriram369/claimbench/blob/main/docs/architecture/0004-resource-permissions.md) and
-  [long tasks](https://github.com/sriram369/claimbench/blob/main/docs/architecture/0005-long-tasks-and-mid-run-changes.md). Evaluation semantics are in
+  [resource permissions](https://github.com/sriram369/claimbench/blob/main/docs/architecture/0004-resource-permissions.md),
+  [long tasks](https://github.com/sriram369/claimbench/blob/main/docs/architecture/0005-long-tasks-and-mid-run-changes.md) and
+  [comparison harness](https://github.com/sriram369/claimbench/blob/main/docs/architecture/0006-comparison-harness.md). Evaluation semantics are in
   [docs/evaluation](https://github.com/sriram369/claimbench/blob/main/docs/evaluation/state-based-evaluation.md).
-- **Research notes:** [v2 task design](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-design.md),
+- **Research notes:** [v2 analysis plan](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-analysis-plan.md),
+  [v2 task design](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-design.md),
   [v2 sample size](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-sample-size.md),
   [v2 cost estimate](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-cost.md),
   [prior work](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-prior-work.md),
@@ -310,8 +326,9 @@ make check            # ruff, mypy --strict, tests with >=85% branch coverage
 pre-commit install    # the same checks on every commit
 ```
 
-Tests and CI are fully offline and need no API key. CI also builds a wheel, grades every reference
-agent from a clean install, checks byte-identical replays, and builds the site. Everything in this
+Tests and CI are fully offline and need no API key. CI also builds a wheel, grades every scripted
+agent from a clean install, checks byte-identical replays, and builds the site. Development tools have exact versions, so CI
+only changes when a commit changes it. The 24 held-out v2 tasks are in this repository but not in the package. Everything in this
 repository is synthetic: no real people, organizations or private data.
 
 ## Contributing

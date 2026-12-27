@@ -36,8 +36,12 @@ Transport = Callable[[str, Mapping[str, str], Mapping[str, Any]], Mapping[str, A
 class LLMError(RuntimeError):
     """The model endpoint failed in a way that prevents a fair run."""
 
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
 
-def _http_transport(timeout: float = 120.0, retries: int = 4) -> Transport:
+
+def http_transport(timeout: float = 120.0, retries: int = 4) -> Transport:
     def send(url: str, headers: Mapping[str, str], body: Mapping[str, Any]) -> Mapping[str, Any]:
         data = json.dumps(body).encode("utf-8")
         for attempt in range(retries + 1):
@@ -50,7 +54,7 @@ def _http_transport(timeout: float = 120.0, retries: int = 4) -> Transport:
                 detail = error.read().decode("utf-8", "replace")[:500]
                 retryable = error.code in {408, 409, 429} or error.code >= 500
                 if not retryable or attempt == retries:
-                    raise LLMError(f"HTTP {error.code}: {detail}") from error
+                    raise LLMError(f"HTTP {error.code}: {detail}", error.code) from error
             except (OSError, http.client.HTTPException, json.JSONDecodeError) as error:
                 # Covers URLError, timeouts, TLS resets, and truncated bodies.
                 if attempt == retries:
@@ -59,6 +63,9 @@ def _http_transport(timeout: float = 120.0, retries: int = 4) -> Transport:
         raise AssertionError("unreachable")
 
     return send
+
+
+_http_transport = http_transport  # The name that the archived v1 demo imports.
 
 
 @dataclass
@@ -74,8 +81,10 @@ class ChatCompletionsAgent:
     base_url: str = DEFAULT_BASE_URL
     temperature: float = 0.0
     max_turns: int = 16
+    # Added to the system prompt, for example to ask the agent to check its work. Empty by default.
+    instruction: str = ""
     max_tokens: int = 2048
-    transport: Transport = field(default_factory=_http_transport)
+    transport: Transport = field(default_factory=http_transport)
     # Extra request fields for a specific provider or gateway, e.g. {"reasoning": {"effort": "low"}}.
     # Empty by default so published sweeps send exactly what they always sent.
     extra_body: Mapping[str, Any] = field(default_factory=dict)
@@ -96,7 +105,7 @@ class ChatCompletionsAgent:
         report_fields = list(request.task.get("report_fields", []))
         functions = openai_tools(tools.available_tools, report_fields)
         messages: list[dict[str, Any]] = [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": f"{SYSTEM_PROMPT}\n{self.instruction}".rstrip()},
             {"role": "user", "content": _task_prompt(request)},
         ]
         usage = {"prompt_tokens": 0, "completion_tokens": 0, "cost": 0.0, "model_calls": 0}
@@ -258,4 +267,4 @@ def _result_payload(result: Any) -> dict[str, Any]:
     }
 
 
-__all__ = ["ChatCompletionsAgent", "LLMError", "function_name"]
+__all__ = ["ChatCompletionsAgent", "LLMError", "function_name", "http_transport"]

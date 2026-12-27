@@ -13,57 +13,16 @@ from __future__ import annotations
 import json
 import sys
 from collections import defaultdict
-from collections.abc import Iterable, Mapping
 from pathlib import Path
 from statistics import fmean
 from typing import Any
 
-from claimbench.adapters.llm import ChatCompletionsAgent
-from claimbench.api import load_scenario, run_scenario
+from claimbench.estimate import measure, scripted_size
 
 ROOT = Path(__file__).parents[1]
 SWEEP = ROOT / "results" / "2026-12-09" / "runs.jsonl"
+COUNTED = ("sent", "received", "model_calls")
 SETS = {"development": "dev", "held_out": "held-out"}
-
-
-def measure(scenario_path: Path, replies: Iterable[Mapping[str, Any]]) -> dict[str, int]:
-    """Characters sent and received when these model replies are played through the live adapter."""
-
-    script = iter(replies)
-    count = {"sent": 0, "received": 0, "model_calls": 0}
-
-    def model(_url: str, _headers: Any, body: Mapping[str, Any]) -> Mapping[str, Any]:
-        reply = next(script)
-        count["sent"] += len(json.dumps([body["messages"], body["tools"]]))
-        count["received"] += len(reply.get("content") or "") + sum(
-            len(json.dumps(call["function"])) for call in reply.get("tool_calls") or []
-        )
-        count["model_calls"] += 1
-        return {"choices": [{"message": reply}]}
-
-    agent = ChatCompletionsAgent(model="scripted", api_key="none", transport=model)
-    run_scenario(load_scenario(scenario_path), agent)
-    return count
-
-
-def scripted_replies(plan: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """One tool call per model call, then the report."""
-
-    calls = [(f"{a['environment']}__{a['operation']}", a["arguments"]) for a in plan["actions"]]
-    calls.append(("submit_report", plan["final_report"]))
-    return [
-        {
-            "content": None,
-            "tool_calls": [
-                {
-                    "id": f"call_{number}",
-                    "type": "function",
-                    "function": {"name": name, "arguments": json.dumps(arguments)},
-                }
-            ],
-        }
-        for number, (name, arguments) in enumerate(calls)
-    ]
 
 
 def calibrate() -> dict[str, dict[str, float]]:
@@ -99,11 +58,9 @@ def calibrate() -> dict[str, dict[str, float]]:
 def set_average(folder: str) -> dict[str, float]:
     """Average size of one honest scripted run over a set of tasks."""
 
-    counts = []
-    for path in sorted((ROOT / "scenarios" / "v2" / folder).glob("[0-9]*.json")):
-        plan = path.parent / "reference-plans" / f"{path.stem}.plan.json"
-        counts.append(measure(path, scripted_replies(json.loads(plan.read_text("utf-8")))))
-    average = {key: round(fmean(count[key] for count in counts), 1) for key in counts[0]}
+    paths = sorted((ROOT / "scenarios" / "v2" / folder).glob("[0-9]*.json"))
+    counts = [scripted_size(path) for path in paths]
+    average = {key: round(fmean(count[key] for count in counts), 1) for key in COUNTED}
     return {"tasks": len(counts), **average}
 
 

@@ -1,0 +1,84 @@
+{
+  "name": "held-out comparison",
+  "tasks": "scenarios/v2/held-out",
+  "repeats": 2,
+  "models": [
+    "anthropic/claude-haiku-5.5",
+    "deepseek/deepseek-v4-flash",
+    "meta-llama/llama-3.1-8b-instruct",
+    "openai/gpt-6-luna",
+    "openai/gpt-oss-20b",
+    "qwen/qwen3.8-flash"
+  ],
+  "conditions": [
+    "no-check",
+    "double-check",
+    "switchyard",
+    "switchyard-read-back"
+  ],
+  "detectors": [
+    "switchyard-rules",
+    "switchyard-model",
+    "model-judge"
+  ],
+  "judge_model": "google/gemini-3.8-flash",
+  "extractor_model": "anthropic/claude-haiku-5.5",
+  "switchyard": "43587bf88390803b360a5fe293503b6cb0c27a7e",
+  "limit_usd": 15.0,
+  "prices": {
+    "anthropic/claude-haiku-5.5": {
+      "input": 0.1,
+      "output": 0.5
+    },
+    "deepseek/deepseek-v4-flash": {
+      "input": 0.09,
+      "output": 0.18
+    },
+    "meta-llama/llama-3.1-8b-instruct": {
+      "input": 0.02,
+      "output": 0.04
+    },
+    "openai/gpt-6-luna": {
+      "input": 0.1,
+      "output": 0.5
+    },
+    "openai/gpt-oss-20b": {
+      "input": 0.03,
+      "output": 0.13
+    },
+    "qwen/qwen3.8-flash": {
+      "input": 0.15,
+      "output": 0.47
+    },
+    "google/gemini-3.8-flash": {
+      "input": 0.825,
+      "output": 4.125
+    }
+  },
+  "fits": {
+    "anthropic/claude-haiku-5.5": {
+      "characters_per_input_token": 2.48,
+      "output_tokens_per_character": 0.768
+    },
+    "deepseek/deepseek-v4-flash": {
+      "characters_per_input_token": 3.361,
+      "output_tokens_per_character": 0.896
+    },
+    "meta-llama/llama-3.1-8b-instruct": {
+      "characters_per_input_token": 3.782,
+      "output_tokens_per_character": 0.255
+    },
+    "openai/gpt-6-luna": {
+      "characters_per_input_token": 5.837,
+      "output_tokens_per_character": 0.461
+    },
+    "openai/gpt-oss-20b": {
+      "characters_per_input_token": 5.365,
+      "output_tokens_per_character": 1.355
+    },
+    "qwen/qwen3.8-flash": {
+      "characters_per_input_token": 3.413,
+      "output_tokens_per_character": 0.54
+    }
+  }
+}

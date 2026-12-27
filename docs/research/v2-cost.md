@@ -62,6 +62,7 @@ before was billed at a discount. We did not separate these.
 - **Discounts** for repeated input.
 - **Failed calls** that are sent again.
 
-The run plan will use a small paid pilot to replace this estimate, and will set a spending limit.
+[The analysis plan](v2-analysis-plan.md#the-stages-and-what-they-cost) has the cost of each stage of the
+comparison, with a hard limit. A small paid pilot comes first and will replace this estimate.
 
 To reproduce it: `python scripts/estimate_cost.py docs/research/v2-prices.json docs/research/v2-cost.json`.

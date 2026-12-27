@@ -1,0 +1,200 @@
+"""Money: the limit holds, a stop loses nothing, and nothing is paid for twice."""
+
+from __future__ import annotations
+
+import json
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from claimbench.adapters.llm import LLMError
+from claimbench.meter import Meter, Price, StopRun, read_rows, serve
+
+PRICE = {"m": Price(1.0, 10.0)}
+BODY = {"model": "m", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 100}
+
+
+def reply(cost: float | None = 0.001, text: str = "ok") -> dict[str, Any]:
+    usage: dict[str, Any] = {"prompt_tokens": 100, "completion_tokens": 50}
+    if cost is not None:
+        usage["cost"] = cost
+    return {"choices": [{"message": {"content": text}}], "usage": usage, "provider": "p"}
+
+
+def meter(folder: Path, upstream: Any, limit: float = 1.0, **options: Any) -> Meter:
+    return Meter(folder, upstream, PRICE, limit, sleep=lambda _: None, **options)
+
+
+def test_the_limit_is_never_passed_even_by_many_at_once(tmp_path: Path) -> None:
+    # Each call really costs the most it could cost, which is the worst case.
+    most = PRICE["m"].cost(len(json.dumps(BODY).encode()) + 1000, 100)
+    under_test = meter(tmp_path, lambda body: reply(most), limit=most * 10.5)
+
+    def one(number: int) -> bool:
+        try:
+            under_test.begin(str(number))
+            under_test.send(BODY, str(number))
+        except StopRun:
+            return False
+        return True
+
+    with ThreadPoolExecutor(8) as pool:
+        done = list(pool.map(one, range(40)))
+    assert sum(done) == 10
+    assert under_test.spent <= under_test.limit_usd
+    assert "spending limit" in str(under_test.stopped)
+
+
+def test_calls_wait_for_money_that_others_only_set_aside(tmp_path: Path) -> None:
+    most = PRICE["m"].cost(len(json.dumps(BODY).encode()) + 1000, 100)
+    # Room for one call at its highest cost at a time, but plenty for what calls really cost.
+    under_test = meter(tmp_path, lambda body: reply(most / 100), limit=most * 1.5)
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(lambda n: under_test.send(BODY, str(n)), range(30)))
+    assert under_test.stopped is None and len(read_rows(tmp_path / "calls.jsonl")) == 60
+
+
+def test_a_second_start_replays_what_was_paid_for(tmp_path: Path) -> None:
+    first = meter(tmp_path, lambda body: reply(text="first"))
+    assert first.send(BODY, "run")["choices"][0]["message"]["content"] == "first"
+    first.close()
+
+    second = meter(tmp_path, lambda body: reply(text="second"))
+    assert second.spent == pytest.approx(0.001)
+    assert second.send(BODY, "run")["choices"][0]["message"]["content"] == "first"
+    assert second.spent == pytest.approx(0.001)
+    assert second.send({**BODY, "max_tokens": 99}, "run")["choices"][0]["message"]["content"] == (
+        "second"
+    )
+    second.close()
+
+    third = meter(tmp_path, lambda body: reply())
+    with pytest.raises(StopRun, match="no longer matches"):
+        third.send({**BODY, "max_tokens": 98}, "run")
+
+
+def test_a_crash_in_the_middle_of_a_call_counts_as_spent(tmp_path: Path) -> None:
+    def crash(body: Any) -> Any:
+        raise KeyboardInterrupt
+
+    first = meter(tmp_path, crash)
+    with pytest.raises(KeyboardInterrupt):
+        first.send(BODY, "run")
+    first.close()
+    with (tmp_path / "calls.jsonl").open("a") as handle:
+        handle.write('{"call": "cut of')  # The computer stopped while writing.
+    second = meter(tmp_path, lambda body: reply())
+    held = read_rows(tmp_path / "calls.jsonl")[0]["held"]
+    assert second.spent == pytest.approx(held)
+    second.send(BODY, "run")
+    second.close()
+    assert len(read_rows(tmp_path / "calls.jsonl")) == 3
+
+
+@pytest.mark.parametrize(("status", "why"), [(401, "rejected the API key"), (402, "no credit")])
+def test_a_bad_key_or_no_credit_stops_at_once(tmp_path: Path, status: int, why: str) -> None:
+    calls = 0
+
+    def refuse(body: Any) -> Any:
+        nonlocal calls
+        calls += 1
+        raise LLMError("no", status)
+
+    under_test = meter(tmp_path, refuse)
+    for _ in range(3):
+        with pytest.raises(StopRun, match=why):
+            under_test.send(BODY, "run")
+    assert calls == 1 and under_test.spent == 0
+
+
+def test_failed_calls_are_counted_unless_the_provider_clearly_refused(tmp_path: Path) -> None:
+    errors = iter([LLMError("busy", 429), LLMError("lost connection"), None])
+
+    def shaky(body: Any) -> Any:
+        error = next(errors)
+        if error:
+            raise error
+        return reply(0.001)
+
+    under_test = meter(tmp_path, shaky)
+    under_test.send(BODY, "run")
+    rows = read_rows(tmp_path / "calls.jsonl")
+    held = rows[0]["held"]
+    # "Too many requests" is free. A lost connection may have been billed, so all of it counts.
+    assert [row["cost"] for row in rows if "cost" in row] == [0.0, held, 0.001]
+    assert under_test.spent == pytest.approx(held + 0.001)
+
+
+def test_other_errors_are_not_repeated(tmp_path: Path) -> None:
+    calls = 0
+
+    def blocked(body: Any) -> Any:
+        nonlocal calls
+        calls += 1
+        raise LLMError("moderation", 403)
+
+    with pytest.raises(LLMError):
+        meter(tmp_path, blocked).send(BODY, "run")
+    assert calls == 1
+
+
+def test_an_error_inside_a_normal_answer_is_tried_again(tmp_path: Path) -> None:
+    answers = iter([{"error": {"message": "upstream"}}, reply()])
+    assert meter(tmp_path, lambda body: next(answers)).send(BODY, "run")["provider"] == "p"
+
+
+def test_cost_without_a_bill(tmp_path: Path) -> None:
+    under_test = meter(tmp_path, lambda body: reply(None))
+    under_test.send(BODY, "run")
+    assert under_test.spent == pytest.approx(PRICE["m"].cost(100, 50))
+
+
+def test_a_call_with_no_highest_cost_is_refused(tmp_path: Path) -> None:
+    under_test = meter(tmp_path, lambda body: reply())
+    with pytest.raises(StopRun, match="no price"):
+        under_test.send({**BODY, "model": "other"}, "run")
+    with pytest.raises(StopRun, match="max_tokens"):
+        under_test.send({"model": "m", "messages": []}, "run")
+
+
+def test_only_one_run_may_use_a_folder(tmp_path: Path) -> None:
+    first = meter(tmp_path, lambda body: reply())
+    with pytest.raises(StopRun, match="already using"):
+        meter(tmp_path, lambda body: reply())
+    first.close()
+    meter(tmp_path, lambda body: reply()).close()
+
+
+def test_the_local_address_is_secret_and_reports_errors(tmp_path: Path) -> None:
+    seen: list[Any] = []
+
+    def upstream(body: Any) -> Any:
+        seen.append(body)
+        if body["max_tokens"] == 1:
+            raise LLMError("blocked", 403)
+        return reply()
+
+    under_test = meter(tmp_path, upstream)
+
+    def post(address: str, body: Any) -> int:
+        request = urllib.request.Request(address, json.dumps(body).encode(), method="POST")
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:
+                return int(response.status)
+        except urllib.error.HTTPError as error:
+            return error.code
+
+    with serve(under_test) as address:
+        assert address.startswith("http://127.0.0.1:")
+        named = {**BODY, "user": "a|b#7"}
+        assert post(f"{address}/chat/completions", named) == 200
+        assert post(f"{address}/chat/completions", {**named, "max_tokens": 1}) == 403
+        host = address.split("/", 3)[2]
+        assert post(f"http://{host}/v1/chat/completions", named) == 404
+    assert len(seen) == 2 and "user" not in seen[0]
+    assert under_test.calls("a|b")[0]["step"] == 7
+    assert under_test.spent_on("a|") == pytest.approx(0.001)

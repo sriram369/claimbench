@@ -169,7 +169,7 @@ def test_transport_retries_dropped_connections(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr(llm.urllib.request, "urlopen", flaky_urlopen)
     monkeypatch.setattr(llm.time, "sleep", lambda seconds: None)
 
-    payload = llm._http_transport()("https://example.invalid/v1/chat/completions", {}, {})
+    payload = llm.http_transport()("https://example.invalid/v1/chat/completions", {}, {})
 
     assert payload == {"choices": []} and len(attempts) == 2
 

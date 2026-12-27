@@ -16,6 +16,10 @@ const NOTES: Record<string, { title: string; summary: string }> = {
     title: "How many tasks v2 needs, and what it still cannot show",
     summary: "A free simulation, run before spending anything. Only large differences between methods will be visible.",
   },
+  "docs/research/v2-analysis-plan.md": {
+    title: "What we will measure in v2, written before we run it",
+    summary: "The questions, the counting rules, the cost limit, and what we will say if no check helps.",
+  },
   "docs/research/v2-cost.md": {
     title: "What a v2 run would cost",
     summary: "An estimate from scripted conversations and public prices, checked against what v1 was billed.",
