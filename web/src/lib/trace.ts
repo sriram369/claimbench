@@ -118,7 +118,7 @@ export function checksOf(run: RunDetail) {
   ];
 }
 
-function diffText(details?: Record<string, any>): string {
+function diffText(details?: Record<string, unknown>): string {
   if (!details || details.expected === undefined) return "";
   const show = (v: unknown) => {
     const text = typeof v === "string" ? v : JSON.stringify(v);

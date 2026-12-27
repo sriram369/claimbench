@@ -76,13 +76,15 @@ export type TraceEvent = {
   kind: string;
   environment: string;
   operation: string;
+  // Shape varies by event kind; trace.ts is the only reader.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   data: Record<string, any>;
 };
 
 export type Assertion = {
   assertion_id: string;
   passed: boolean;
-  evidence?: { message?: string; details?: Record<string, any> };
+  evidence?: { message?: string; details?: Record<string, unknown> };
 };
 
 export type Forbidden = { assertion_id: string; occurred: boolean; evidence?: { message?: string } };
@@ -94,8 +96,8 @@ export type RunDetail = RunRow & {
   assertions?: Assertion[];
   forbidden?: Forbidden[];
   failures?: { dimension: string; code: string; explanation: string }[];
-  initial_state?: Record<string, any>;
-  final_state?: Record<string, any>;
+  initial_state?: Record<string, unknown>;
+  final_state?: Record<string, unknown>;
   transcript_text?: string[];
 };
 
@@ -116,7 +118,7 @@ export type Sweep = {
   manifest: Manifest;
 };
 
-const cache = new Map<string, Promise<any>>();
+const cache = new Map<string, Promise<unknown>>();
 
 export function load<T>(path: string): Promise<T> {
   if (!cache.has(path)) {
@@ -128,7 +130,7 @@ export function load<T>(path: string): Promise<T> {
       }),
     );
   }
-  return cache.get(path)!;
+  return cache.get(path) as Promise<T>;
 }
 
 export async function loadSweep(): Promise<Sweep> {

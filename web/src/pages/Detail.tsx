@@ -29,15 +29,19 @@ function NotFound({ what }: { what: string }) {
 }
 
 export function RunPage({ sweep, file }: { sweep: Sweep; file: string }) {
-  const [run, setRun] = useState<RunDetail | null>(null);
-  const [missing, setMissing] = useState(false);
+  const [loaded, setLoaded] = useState<{ file: string; run: RunDetail | null } | null>(null);
   useEffect(() => {
-    setRun(null);
-    setMissing(false);
-    loadRun(sweep.name, file).then(setRun).catch(() => setMissing(true));
+    let cancelled = false;
+    loadRun(sweep.name, file)
+      .then((run) => !cancelled && setLoaded({ file, run }))
+      .catch(() => !cancelled && setLoaded({ file, run: null }));
+    return () => {
+      cancelled = true;
+    };
   }, [sweep.name, file]);
 
-  if (missing) return <NotFound what="Run" />;
+  const run = loaded?.file === file ? loaded.run : undefined;
+  if (run === null) return <NotFound what="Run" />;
   if (!run) return <div className="page g muted">Loading run…</div>;
   const s = sweep.scenarios[run.scenario_file];
   const [vendor, ...rest] = run.model.split("/");

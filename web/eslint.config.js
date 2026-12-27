@@ -25,4 +25,18 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Vendored AffectUI components, kept as shipped. They read refs while rendering on purpose,
+    // which the React Compiler rules forbid; this site does not use the compiler.
+    files: ['src/components/ui/**'],
+    rules: {
+      'react-hooks/refs': 'off',
+      'react-hooks/immutability': 'off',
+      'react-hooks/purity': 'off',
+      'react-hooks/set-state-in-effect': 'off',
+      'no-empty': 'off',
+      'no-useless-assignment': 'off',
+      '@typescript-eslint/no-unused-expressions': 'off',
+    },
+  },
 )
