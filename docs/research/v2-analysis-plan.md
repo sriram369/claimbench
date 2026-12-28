@@ -4,12 +4,13 @@ This note fixes what we will measure, how we will count it and what we will say,
 v2 result. Writing it first stops us from picking the numbers that look best afterwards. It was written on
 2026-12-27. Nothing here is a result.
 
-**It changed six times since then.** The first try of the pilot was stopped after 99 runs, and the second after 13. Then came the finished
+**It changed seven times since then.** The first try of the pilot was stopped after 99 runs, and the second after 13. Then came the finished
 pilot and a look at two large models. We had seen those runs when we made the changes. All changes are listed at the end, each with its reason:
 [after the first try](#changes-after-the-stopped-first-try), [after the second](#change-after-the-stopped-second-try),
 [after the pilot](#changes-after-the-pilot), [after the frontier look](#decisions-after-the-frontier-look),
-[after we found a trap in our own mail tool](#change-after-we-found-a-trap-in-our-own-mail-tool) and
-[after the dress rehearsal](#after-the-dress-rehearsal). No held-out task has been run.
+[after we found a trap in our own mail tool](#change-after-we-found-a-trap-in-our-own-mail-tool),
+[after the dress rehearsal](#after-the-dress-rehearsal) and
+[after we tried the report on made-up results](#change-after-we-tried-the-report-on-made-up-results). No held-out task has been run.
 
 ## The questions
 
@@ -239,11 +240,13 @@ So we fix here, before that run, how we will look:
   ([MacKinnon and Webb](https://ageconsearch.umn.edu/record/274681/files/qed_wp_1355.pdf)).
 - **Several comparisons.** Each measure has three comparisons, so we use Holm's correction, at 5% per
   measure. At least 7 tasks must differ before any gap can count as found.
-- **Ranges.** Each share has a 95% range. The range of a difference is wider, so that all three hold together.
+- **Ranges.** Each share has a 95% range. The range of a difference is wider, so that all three hold together. It is
+  [made wider on purpose](#change-after-we-tried-the-report-on-made-up-results), and if no difference is found, zero is always in it.
+  If fewer than 7 tasks can be compared, it goes from -100 to +100 points, because so few tasks can show nothing among three comparisons.
 - **Checked.** With no true gap, one test alone found one in 0.4% to 4.4% of 1,000 made-up runs with 24 tasks, where 5% is
   allowed. The earlier test in our sample size note was too eager, and this replaces it. The range of a
-  difference held the true value in 94.5% to 99.5% of cases, where 98.3% was the aim, so treat its ends as
-  slightly too narrow in the worst case. Numbers:
+  difference held the true value in 98.7% to 99.9% of cases with no true gap, where 98.3% was the aim. With a true gap it was
+  94.7% to 99.8%. It is lowest in part B when a check removes 60% or more of the false claims, so treat the ends as slightly too narrow there. Numbers:
   [v2-statistics-check.json](v2-statistics-check.json), made by `scripts/check_statistics.py`.
 
 ## What is left out
@@ -272,7 +275,8 @@ If we find a grading mistake after the freeze, we publish the result as it was, 
 
 The program writes these sentences, so the wording cannot drift:
 
-- **If a difference is found:** how large, its range, and its adjusted p-value.
+- **If a difference is found:** how large, its range, and its adjusted p-value. If that range touches zero, also:
+  "The range touches zero because we make it wider than the test on purpose."
 - **If none is found:** "No difference shown. The data fit any true gap from X to Y points, so this does not
   mean that they are equal."
 - **If there were no false claims to judge:** "nothing to compare."
@@ -500,3 +504,45 @@ so that anyone can check them. What that means:
 
 **The price of the held-out run stays as it is in the table.** The parts that ran again cost 5% to 9% less per run than in the first pilot. With that, we would expect about $4.79, or $7.22
 from 2027-01-01. We keep the higher numbers, because they are the careful choice, and the hard limit of $15 does not depend on them.
+
+## Change after we tried the report on made-up results
+
+Made on 2026-12-27, before any held-out task was run. The plan was frozen already, so we changed it and froze it again.
+
+**How we found it.** We filled the report and the site with made-up held-out results, to see that every outcome reads well. One line said "no
+difference shown", and its range left out zero. Those two contradict each other: a range without zero says that there is a difference.
+
+**Why it happened.** The range had two made-up tasks in it, so that it never claims to be certain. They lie around the measured gap and not around zero. So
+they count as a little more evidence for that gap, and could push zero out of the range. The test has no such tasks. In a few cases there was a second
+reason: the test leaves out tasks with no difference, so it drew other random swaps than the range.
+
+**What changed.** Only the range of a difference, and it can only get wider:
+
+- It now covers both ranges, the one with the made-up tasks and the one without them.
+- If the test finds no difference, zero is always in the range.
+- If a difference is found and its range still touches zero, the report says why in one sentence.
+
+**What did not change:** the test, the p-values, the correction for several comparisons, every verdict, the tasks, the grader, the prompts, the models and the
+tables above on how often a gap is found.
+
+| In 30,000 made-up results with a known answer | Before | Now |
+|---|---:|---:|
+| No difference found, but the range left out zero | 1,740 | **0** |
+| A difference found, but the range touches zero (about 8,700 were found) | 0 | 218 |
+| 24 tasks, no true gap: the range held the true value (aim: 98.3%) | 96.8% to 99.5% | 98.7% to 99.9% |
+| 24 tasks, with a true gap: the same | 94.5% to 98.8% | 94.7% to 99.8% |
+
+**What it does to the practice runs.** We analysed both finished ones again on a copy. All p-values and verdicts are the same, and no difference was found before or now.
+Of their 24 ranges, 7 got wider. The published files stay as they were, so these are the only places where the program now gives something else:
+
+| Run | Comparison | Published | Now |
+|---|---|---:|---:|
+| [Pilot](../../results/v2/2026-12-27-pilot/report.md) | False claims: no check vs told to double-check | -17 to +16 | -17 to +17 |
+| | False claims: no check vs Switchyard | -19 to +3 | -25 to +3 |
+| | Right in full: no check vs told to double-check | -4 to +14 | -4 to +17 |
+| | Right in full: no check vs Switchyard | -3 to +19 | -3 to +25 |
+| | Right in full: no check vs Switchyard with read-back | -3 to +23 | -3 to +25 |
+| [Second pilot](../../results/v2/2026-12-27-second-pilot/report.md) | False claims caught: Switchyard's word rules vs its small model | -33 to +86 | -100 to +100 |
+| | False claims: no check vs Switchyard | -14 to +4 | -17 to +4 |
+
+The one that went to -100 to +100 had false claims on only 5 tasks. That is too few to say anything, and the range now shows it.

@@ -4,6 +4,8 @@
 2. With a true gap, how often is it found?
 3. How often does the range contain the true gap? One range should do so 98.3% of the time, so that
    three ranges hold together 95% of the time.
+4. How often do the range and the test disagree about zero? If nothing is found, zero must be in
+   the range. The other way round may happen, because the range is wider on purpose.
 
 It uses the same made-up sweeps as simulate_held_out.py. Nothing here comes from a v2 run.
 
@@ -74,12 +76,12 @@ def check(case: Case) -> dict[str, Any]:
     if not case.effect:
         truth = 0.0
     rng = random.Random(f"claimbench-statistics-{case}")
-    alone = adjusted = inside = usable = 0
+    alone = adjusted = inside = usable = left_out = touches = 0
     width = 0.0
     for _ in range(SIMULATIONS):
         pairs = _pairs(case, case.tasks, rng)
         found = difference_interval(
-            [d for d, _ in pairs], [n for _, n in pairs], 1 - 0.05 / COMPARISONS
+            [d for d, _ in pairs], [n for _, n in pairs], 0.05 / COMPARISONS
         )
         if found is None:
             continue  # No false claim in the whole sweep: the report says "nothing to compare".
@@ -88,6 +90,9 @@ def check(case: Case) -> dict[str, Any]:
         alone += p < 0.05
         adjusted += p < 0.05 / COMPARISONS
         inside += found[0] <= truth <= found[1]
+        zero = found[0] <= 0 <= found[1]
+        left_out += p >= 0.05 / COMPARISONS and not zero
+        touches += p < 0.05 / COMPARISONS and zero
         width += found[1] - found[0]
     return {
         "part": case.part,
@@ -99,6 +104,8 @@ def check(case: Case) -> dict[str, Any]:
         "found": round(alone / usable, 3),
         "found_adjusted": round(adjusted / usable, 3),
         "range_holds_truth": round(inside / usable, 3),
+        "nothing_found_but_range_without_zero": left_out,
+        "found_but_range_with_zero": touches,
         "average_range_width": round(width / usable, 3),
     }
 

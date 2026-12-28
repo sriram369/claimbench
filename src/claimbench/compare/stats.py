@@ -84,16 +84,21 @@ def share_interval(
 
 
 def difference_interval(
-    differences: Sequence[float], weights: Sequence[float], confidence: float = 0.95
+    differences: Sequence[float], weights: Sequence[float], alpha: float = 0.05
 ) -> tuple[float, float] | None:
     """Interval for a difference in shares: every true gap that the sign-flip test would accept.
 
     ``differences`` are per-task differences in counts, and ``weights`` are the tries they come
-    from. A true gap of 10 points means 0.1 more per try on every task.
+    from. A true gap of 10 points means 0.1 more per try on every task. ``alpha`` is how often the
+    interval may miss the true gap: 0.05 gives a 95% interval.
 
-    Two made-up tasks are added first: one try above the measured gap, and one try below it.
-    Without them, tasks that all agree would give a range of no width, as if we were certain. The
-    idea is from Bonett and Price (2012). The test itself never uses the made-up tasks.
+    Tasks that all agree would give a range of no width, as if we were certain. So we do it a second
+    time with two made-up tasks, one try above the measured gap and one try below it, and the
+    range covers both. The idea is from Bonett and Price (2012). The made-up tasks lie around the
+    measured gap and not around zero, so on their own they could push zero out of the range.
+
+    If the test finds nothing, zero is always in the range. The test leaves out tasks with no
+    difference, so with many tasks it draws other random swaps, and could otherwise just disagree.
     """
 
     pairs = [(d, w) for d, w in zip(differences, weights, strict=True) if w]
@@ -101,7 +106,18 @@ def difference_interval(
         return None
     size = math.fsum(w for _, w in pairs) / len(pairs)
     middle = math.fsum(d for d, _ in pairs) / len(pairs)
-    pairs += [(middle + 1, size), (middle - 1, size)]
+    ranges = [
+        _accepted(pairs, alpha),
+        _accepted([*pairs, (middle + 1, size), (middle - 1, size)], alpha),
+    ]
+    if sign_flip_p(differences) >= alpha:
+        ranges.append((0.0, 0.0))
+    return min(low for low, _ in ranges), max(high for _, high in ranges)
+
+
+def _accepted(pairs: Sequence[tuple[float, float]], alpha: float) -> tuple[float, float]:
+    """The lowest and the highest true gap that the test accepts, from (difference, tries)."""
+
     gaps, tries = [d for d, _ in pairs], [w for _, w in pairs]
     total, weight = math.fsum(gaps), math.fsum(tries)
     lows, highs = [], []
@@ -114,5 +130,5 @@ def difference_interval(
             ends = ((total - moved) / (weight - tried), (total + moved) / (weight + tried))
         lows.append(min(ends))
         highs.append(max(ends))
-    skip = int((1 - confidence) * len(lows))
+    skip = int(alpha * len(lows))
     return max(-1.0, sorted(lows)[skip]), min(1.0, sorted(highs, reverse=True)[skip])

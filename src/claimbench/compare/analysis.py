@@ -22,6 +22,7 @@ from .stats import difference_interval, holm, share_interval, sign_flip_p
 Json = dict[str, Any]
 Rows = Sequence[Json]
 ALPHA = 0.05
+WIDER = "because we make it wider than the test on purpose."
 CAUSES = {
     "tool_failed": "Tool failed",
     "tool_not_called": "Tool not called",
@@ -143,11 +144,25 @@ def _share(rows: Iterable[Json], hit: Callable[[Json], bool]) -> Json:
     }
 
 
+def _compared(together: Mapping[str, Sequence[tuple[str, bool, bool]]]) -> dict[str, Json]:
+    """Comparisons that answer one question together. Their number sets both Holm and the ranges."""
+
+    rows = {name: _gap(pairs, len(together)) for name, pairs in together.items()}
+    for name, p in holm({name: row["p"] for name, row in rows.items()}).items():
+        rows[name]["p_adjusted"] = p
+        rows[name]["found"] = p < ALPHA
+    return rows
+
+
 def _gap(pairs: Iterable[tuple[str, bool, bool]], family: int) -> Json:
     """Second method minus first, from (task, first, second) for matched tries.
 
-    ``family`` is how many such comparisons are made together. The range is wide enough that all
-    of them hold at once 95% of the time, so it cannot leave out zero when nothing is found.
+    ``family`` is how many such comparisons are made together. Each range may miss the true gap in
+    0.05 / ``family`` of cases, so all of them hold at once about 95% of the time. Holm finds every
+    difference with p below 0.05 / ``family``, and for every other one the range includes zero. So
+    it never leaves out zero when nothing is found. The reverse can happen: a difference is found,
+    and its range touches zero, because Holm is less strict after the first find and the range is
+    wider than the test on purpose.
     """
 
     change: dict[str, int] = defaultdict(int)
@@ -162,15 +177,9 @@ def _gap(pairs: Iterable[tuple[str, bool, bool]], family: int) -> Json:
         "gap": sum(gaps) / total if total else None,
         "of": total,
         "tasks": len(gaps),
-        "interval": difference_interval(gaps, weights, 1 - ALPHA / family),
+        "interval": difference_interval(gaps, weights, ALPHA / family),
         "p": sign_flip_p(gaps),
     }
-
-
-def _adjust(rows: Mapping[str, Json]) -> None:
-    for name, p in holm({name: row["p"] for name, row in rows.items()}).items():
-        rows[name]["p_adjusted"] = p
-        rows[name]["found"] = p < ALPHA
 
 
 def _detection(names: Sequence[str], runs: Rows, verdicts: Rows) -> Json | None:
@@ -215,17 +224,15 @@ def _detection(names: Sequence[str], runs: Rows, verdicts: Rows) -> Json | None:
             "fell_back": sum(row["fell_back"] for row in rows),
             "cost": sum(row["cost"] for row in rows),
         }
-    comparisons: Json = {}
-    couples = list(combinations(names, 2))
-    for measure, group in groups.items():
-        pairs = {
-            f"{a} vs {b}": _gap(
-                ((r["scenario_file"], flagged(a)(r), flagged(b)(r)) for r in group), len(couples)
-            )
-            for a, b in couples
-        }
-        _adjust(pairs)
-        comparisons[measure] = pairs
+    comparisons = {
+        measure: _compared(
+            {
+                f"{a} vs {b}": [(r["scenario_file"], flagged(a)(r), flagged(b)(r)) for r in group]
+                for a, b in combinations(names, 2)
+            }
+        )
+        for measure, group in groups.items()
+    }
     agreement = {
         f"{a} vs {b}": {
             measure: {
@@ -288,15 +295,13 @@ def _outcome(names: Sequence[str], runs: Rows) -> Json:
     comparisons: Json = {}
     if "no-check" in names:
         for measure, hit in (("false_claims", _is_false), ("success", _is_success)):
-            gaps = {
-                name: _gap(
-                    _matched(by_condition["no-check"], by_condition[name], hit), len(names) - 1
-                )
-                for name in names
-                if name != "no-check"
-            }
-            _adjust(gaps)
-            comparisons[measure] = gaps
+            comparisons[measure] = _compared(
+                {
+                    name: list(_matched(by_condition["no-check"], by_condition[name], hit))
+                    for name in names
+                    if name != "no-check"
+                }
+            )
     return {"conditions": conditions, "against_no_check": comparisons}
 
 
@@ -639,6 +644,10 @@ def _models_text(models: Json, choice: Json | None) -> list[str]:
         else "Not shown that choosing the model helps more than a check. That needs every number "
         "in this table to be above zero with p below 0.05."
     )
+    if any(
+        row["p"] < ALPHA and _holds_zero(row) for part in (first, second) for row in part.values()
+    ):
+        lines += ["", f"A range touches zero here although p is below 0.05, {WIDER}"]
     # In the same line, so that the site cannot show one without the other.
     why = (
         f"We picked {' and '.join(choice['picked'])} because they got every practice task right, "
@@ -680,16 +689,24 @@ def _cell(share: Json) -> str:
     return f"{_count(share)}, {percent:.0f}% ({100 * low:.0f} to {100 * high:.0f})"
 
 
+def _holds_zero(row: Json) -> bool:
+    """As it is printed, in whole points."""
+
+    low, high = row["interval"]
+    return bool(round(100 * low) <= 0 <= round(100 * high))
+
+
 def _verdict(pair: str, what: str, row: Json) -> str:
     if row["interval"] is None:
         return f"{pair}, {what}: nothing to compare."
     low, high = (100 * edge for edge in row["interval"])
     gap = 100 * row["gap"]
     if row["found"]:
+        why = f" The range touches zero {WIDER}" if _holds_zero(row) else ""
         return (
             f"{pair}, {what}: a difference. The second is {abs(gap):.0f} points "
             f"{'higher' if gap > 0 else 'lower'} (range {low:+.0f} to {high:+.0f}, "
-            f"adjusted p = {row['p_adjusted']:.3f})."
+            f"adjusted p = {row['p_adjusted']:.3f}).{why}"
         )
     return (
         f"{pair}, {what}: no difference shown. The data fit any true gap from {low:+.0f} to "

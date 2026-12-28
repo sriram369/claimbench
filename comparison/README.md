@@ -22,7 +22,7 @@ lists [what changed after the first](../docs/research/v2-analysis-plan.md#change
 | [`second-pilot.json`](second-pilot.json) | Stage 3, finished: a dress rehearsal for the held-out run, with the new Switchyard version, the fixed tools and real models |
 | [`held-out.json`](held-out.json) | Stage 5: the real comparison, on tasks we never tuned on |
 | [`large-models.json`](large-models.json) | **Optional, not decided.** The two large models on the same tasks as stage 5, with no check. It has its own table and is never mixed with the six small ones |
-| [`frozen/FROZEN.json`](frozen/FROZEN.json) | Stage 4, finished: a fingerprint of the program, tasks, grader, plans and analysis. The held-out run refuses to start if one of these files has changed |
+| [`frozen/FROZEN.json`](frozen/FROZEN.json) | Stage 4, finished: a fingerprint of the program, tasks, grader, plans and analysis. The held-out run refuses to start if one of these files has changed. Frozen a second time on 2026-12-27, before any held-out task was run, after [a fix to the ranges](../docs/research/v2-analysis-plan.md#change-after-we-tried-the-report-on-made-up-results) |
 | [`rehearsal.md`](rehearsal.md) | The pilot plan with **scripted** models. It proves the counting, and says nothing about real models |
 
 How we will measure, count and report is in [the analysis plan](../docs/research/v2-analysis-plan.md). How the

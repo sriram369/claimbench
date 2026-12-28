@@ -62,7 +62,7 @@ def test_the_range_of_a_difference() -> None:
 
 def test_a_range_without_zero_goes_with_a_small_p() -> None:
     for differences in ([1, 1, 2, 1, 0, 1, 1, 2, 1, 1], [1, -1, 2, 1, 0, -1, 1, 0, 1, 1]):
-        found = difference_interval(differences, [4] * 10, 0.95)
+        found = difference_interval(differences, [4] * 10, 0.05)
         assert found
         assert (found[0] > 0) == (sign_flip_p(differences) < 0.05)
 
@@ -72,6 +72,8 @@ def test_the_published_check_of_the_statistics() -> None:
     rows = published["differences"]
     assert all(row["found"] <= 0.05 for row in rows if row["effect"] == 0)
     assert all(row["range_holds_truth"] >= 0.94 for row in rows)
+    assert all(row["range_holds_truth"] >= 0.983 for row in rows if row["effect"] == 0)
+    assert all(row["nothing_found_but_range_without_zero"] == 0 for row in rows)
     assert all(
         value >= 0.93
         for row in published["shares"]

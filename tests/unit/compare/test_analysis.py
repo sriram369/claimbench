@@ -13,7 +13,8 @@ from claimbench.adapters.llm import LLMError
 from claimbench.compare.analysis import analyse, choice_of_model, report
 from claimbench.compare.conditions import CONDITIONS, verdict_name
 
-PILOT = Path(__file__).parents[3] / "results/v2/2026-12-27-pilot"
+RESULTS = Path(__file__).parents[3] / "results/v2"
+PILOT = RESULTS / "2026-12-27-pilot"
 PLAN = {
     "conditions": list(CONDITIONS),
     "models": ["good", "poor", "toolless"],
@@ -42,6 +43,31 @@ def flat(value: Any, place: str = "") -> Iterator[tuple[str, Any]]:
         yield place, value
 
 
+def only_wider_ranges(published: Any, now: Any) -> None:
+    """Later we made the ranges of differences wider. Nothing else may differ, p included."""
+
+    for part in ("detection", "outcome"):
+        before, after = dict(flat(published[part])), dict(flat(now[part]))
+        assert before.keys() == after.keys()
+        ranges = [
+            place.removesuffix(".0")
+            for place in before
+            if place.endswith(".interval.0") and ("comparisons" in place or "against" in place)
+        ]
+        assert ranges
+        for place in ranges:
+            assert after.pop(f"{place}.0") <= before.pop(f"{place}.0") + 1e-9
+            assert after.pop(f"{place}.1") >= before.pop(f"{place}.1") - 1e-9
+        # Not exactly equal: Python 3.12 and later add decimals a little more precisely.
+        assert after == pytest.approx(before, abs=1e-9)
+
+
+def test_the_second_pilot_keeps_every_verdict_with_the_wider_ranges() -> None:
+    folder = RESULTS / "2026-12-27-second-pilot"
+    published = json.loads((folder / "analysis.json").read_text())
+    only_wider_ranges(published, json.loads(json.dumps(analyse(folder))))
+
+
 def test_the_pilot_can_still_be_read() -> None:
     """It was saved with the old name. Only the name may differ from what we published then."""
 
@@ -53,9 +79,7 @@ def test_the_pilot_can_still_be_read() -> None:
         for old, new in (("supported", "no_conflict_found"), ("unsupported", "conflict_found")):
             if old in row["labels"]:
                 row["labels"][new] = row["labels"].pop(old)
-    for part in ("detection", "outcome"):
-        # Not exactly equal: Python 3.12 and later add decimals a little more precisely.
-        assert dict(flat(now[part])) == pytest.approx(dict(flat(published[part])), abs=1e-9)
+    only_wider_ranges(published, now)
     # The pilot's plan had no chosen models, so its report has the table and no test.
     assert now["choice"] is None
     assert "## D. Each model on its own" in report(now)
@@ -107,6 +131,16 @@ def test_the_report_always_says_why_the_models_were_picked(poor: float, sentence
     (line,) = [line for line in report(result).splitlines() if line.startswith(f"- {sentence}")]
     assert "We picked good because they got every practice task right" in line
     assert "the first fair test of that choice" in line
+
+
+def test_the_report_explains_a_range_that_touches_zero_next_to_a_small_p() -> None:
+    choice = choice_of_model(PLAN, rows({"no-check": 0.25}))
+    assert choice
+    why = "A range touches zero here although p is below 0.05, because we make it wider"
+    result = {**analyse(PILOT), "choice": choice}
+    assert why not in report(result)
+    choice["measures"]["success"]["switchyard"]["interval"] = (-0.01, 0.9)
+    assert why in report(result)
 
 
 def test_a_harmful_check_does_not_make_the_choice_look_good() -> None:
