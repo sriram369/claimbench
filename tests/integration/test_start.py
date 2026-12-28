@@ -54,7 +54,8 @@ class Person:
             "say": self.screen.append,
             "interactive": lambda: True,
             "models": lambda: {
-                name: command.Listed(Price(0.1, 0.5), ("tools",)) for name in (HONEST, TRAP)
+                HONEST: command.Listed(Price(0.1, 0.5), ("tools",)),
+                TRAP: command.Listed(Price(0.1, 0.5), ("tools",), name="Trap 1"),
             },
             "check": lambda key: KeyStatus(1.5),
             "provider": self.provider,
@@ -108,7 +109,9 @@ def test_the_first_time(clean: Memory, tmp_path: Path) -> None:
     assert clean.key == SECRET and SECRET not in text
     (page,) = person.opened
     html = Path(page.removeprefix("file://")).read_text(encoding="utf-8")
-    assert "said “done” 3 times. 3 of those claims were not true." in html
+    # The name people use is in the headline, and the ID is still on the page.
+    assert "<h1>Trap 1 said “done” 3 times. None of them was true.</h1>" in html
+    assert f"Model ID: <code>{TRAP}</code>" in html
     for path in tmp_path.rglob("*"):
         assert path.is_dir() or SECRET not in path.read_text(encoding="utf-8"), path
 
@@ -197,6 +200,7 @@ def test_the_model_list(monkeypatch: pytest.MonkeyPatch) -> None:
         "data": [
             {
                 "id": "a/b",
+                "name": "Maker: Model B",
                 "pricing": {"prompt": "0.000001", "completion": "0.000002"},
                 "supported_parameters": ["tools", "max_tokens"],
             },
@@ -218,6 +222,7 @@ def test_the_model_list(monkeypatch: pytest.MonkeyPatch) -> None:
     assert list(models) == ["a/b"]
     price = models["a/b"].price
     assert (price.input, price.output) == pytest.approx((1.0, 2.0))
+    assert models["a/b"].name == "Model B"
     assert models["a/b"].supported == ("max_tokens", "tools")
 
 

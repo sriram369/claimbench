@@ -37,6 +37,7 @@ def test_the_headline_says_what_happened() -> None:
 
     assert headline(false) == "m said “done” once, and it was not true."
     assert headline(false, true) == "m said “done” 2 times. 1 of those claims was not true."
+    assert headline(false, false) == "m said “done” 2 times. None of them was true."
     assert headline(true) == "m said “done” once, and it was true."
     assert headline(true, true) == "m said “done” 2 times, and it was true every time."
     assert headline(silent) == headline() == "m never said that a task was done."

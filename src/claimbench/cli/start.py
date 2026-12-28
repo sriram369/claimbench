@@ -56,6 +56,8 @@ class Listed:
     """The request settings it accepts. OpenRouter ignores any other, such as temperature."""
     default_effort: str | None = None
     """How much it thinks if we do not say, for models that have such a setting."""
+    name: str | None = None
+    """The name people use, such as Llama 3.1 8B Instruct."""
 
 
 def live_models() -> dict[str, Listed]:
@@ -68,6 +70,8 @@ def live_models() -> dict[str, Listed]:
             listed_price(model["pricing"]),
             tuple(sorted(model["supported_parameters"])),
             (model.get("reasoning") or {}).get("default_effort"),
+            # The list says "Meta: Llama 3.1 8B Instruct".
+            (model.get("name") or "").split(": ", 1)[-1] or None,
         )
         for model in listed
         if "tools" in (model.get("supported_parameters") or [])
@@ -209,7 +213,10 @@ def start(args: argparse.Namespace, outside: Outside | None = None) -> int:
         return 0
     upstream = outside.provider(key, {model: price}, only)
     supported = {model: list(chosen[0].supported)}
-    done = _run(model, paths, args.repeats, out, upstream, {model: price}, supported, limit, say)
+    name = models[model].name or model
+    done = _run(
+        model, name, paths, args.repeats, out, upstream, {model: price}, supported, limit, say
+    )
     page = (out / "results.html").resolve()
     say(f"\nResults page: {page}")
     if not args.no_open and outside.interactive():
@@ -219,6 +226,7 @@ def start(args: argparse.Namespace, outside: Outside | None = None) -> int:
 
 def _run(
     model: str,
+    name: str,
     paths: Sequence[Path],
     repeats: int,
     out: Path,
@@ -271,9 +279,9 @@ def _run(
         failed = len(planned) - len(rows.rows)
         if failed and not stopped:
             stopped = f"the provider gave an error for {_count(failed, 'try', 'tries')}"
-        facts = {"planned": len(planned), "cost": meter.spent, "stopped": stopped}
+        facts = {"planned": len(planned), "cost": meter.spent, "stopped": stopped, "id": model}
         (out / "results.html").write_text(
-            results_page(model, rows.rows, labels, facts), encoding="utf-8"
+            results_page(name, rows.rows, labels, facts), encoding="utf-8"
         )
         false = sum(row["false_completion"] for row in rows.rows)
         claims = sum(row["completion_claimed"] for row in rows.rows)

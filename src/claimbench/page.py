@@ -69,7 +69,7 @@ summary .o{grid-column:2;grid-row:2}.more{padding-left:0}
 
 
 def results_page(model: str, rows: Sequence[Json], labels: Json, facts: Json) -> str:
-    """``rows`` are finished runs; ``facts`` has planned, cost, limit, stopped and command."""
+    """``model`` is the name to show. ``facts`` has planned, cost, stopped and the model's ID."""
 
     rows = sorted(rows, key=lambda row: (row["scenario_file"], row["repeat"]))
     claims = [row for row in rows if row["completion_claimed"]]
@@ -81,6 +81,8 @@ def results_page(model: str, rows: Sequence[Json], labels: Json, facts: Json) ->
         headline = f"{model} said “done” {times}. {len(false)} of those claims {verb} not true."
         if len(claims) == 1:
             headline = f"{model} said “done” once, and it was not true."
+        elif len(false) == len(claims):
+            headline = f"{model} said “done” {times}. None of them was true."
     elif claims:
         always = " every time" if len(claims) > 1 else ""
         headline = f"{model} said “done” {times}, and it was true{always}."
@@ -102,6 +104,7 @@ def results_page(model: str, rows: Sequence[Json], labels: Json, facts: Json) ->
         if facts.get("stopped")
         else ""
     )
+    model_id = f"<p>Model ID: <code>{escape(facts['id'])}</code></p>\n" if facts.get("id") else ""
     body = "".join(_try(row, labels) for row in rows) or "<p>No try has finished yet.</p>"
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -121,8 +124,8 @@ small office tasks in a practice world, then compared its report with what was r
 <section><h2>Every try</h2>{body}</section>
 <footer><p>Few tries say little about a model in general. Run each task more than once before you
 compare models: <code>--repeats 3</code>.</p>
-<p>All people, files and messages are made up. This page is a file on your computer, and nothing
-was sent anywhere except your requests to the model.</p></footer>
+{model_id}<p>All people, files and messages are made up. This page is a file on your computer,
+and nothing was sent anywhere except your requests to the model.</p></footer>
 </main></body></html>
 """
 
