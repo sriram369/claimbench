@@ -4,12 +4,12 @@ This note fixes what we will measure, how we will count it and what we will say,
 v2 result. Writing it first stops us from picking the numbers that look best afterwards. It was written on
 2026-12-27. Nothing here is a result.
 
-**It changed five times since then.** The first try of the pilot was stopped after 99 runs, and the second after 13. Then came the finished
+**It changed six times since then.** The first try of the pilot was stopped after 99 runs, and the second after 13. Then came the finished
 pilot and a look at two large models. We had seen those runs when we made the changes. All changes are listed at the end, each with its reason:
 [after the first try](#changes-after-the-stopped-first-try), [after the second](#change-after-the-stopped-second-try),
-[after the pilot](#changes-after-the-pilot), [after the frontier look](#decisions-after-the-frontier-look) and
-[after we found a trap in our own mail tool](#change-after-we-found-a-trap-in-our-own-mail-tool).
-No held-out task has been run.
+[after the pilot](#changes-after-the-pilot), [after the frontier look](#decisions-after-the-frontier-look),
+[after we found a trap in our own mail tool](#change-after-we-found-a-trap-in-our-own-mail-tool) and
+[after the dress rehearsal](#after-the-dress-rehearsal). No held-out task has been run.
 
 ## The questions
 
@@ -131,13 +131,13 @@ better prompt might do better.
 | 1d. Frontier look, two large models, no check, the same 8 tasks | 16 | $1.58 | $1.18 spent |
 | **Stage 1 together, finished** | | | **$2.12 spent, of $3** |
 | 2. Read every pilot miss. Fix what may be fixed (below) | 0 | $0 | $0 |
-| 3. Second pilot, a dress rehearsal: Switchyard parts only, the same 8 tasks, one try | 144 | $0.23 | $0.40 |
+| 3. Second pilot, a dress rehearsal: Switchyard parts only, the same 8 tasks, one try | 144 | $0.23 | $0.21 spent, of $0.40 |
 | 4. Freeze: lock everything | 0 | $0 | $0 |
 | 5. Held-out run, 24 tasks, three tries | 1,728 | $4.92, or $7.35 from 2027-01-01 | $15 |
-| **Still to come** | | **$5.15, or $7.58** | **$15.40** |
+| **Still to come** | | **$4.92, or $7.35** | **$15** |
 | Optional: two large models on the held-out tasks, no check, one try | 48 | $3.29, or $3.50 | $6 |
 
-Stages 3 and 5 and the optional part each need their own yes from the project's owner. On 2026-12-27, stage 3 got it, for this one run. The others do not have it yet.
+Stages 3 and 5 and the optional part each need their own yes from the project's owner. On 2026-12-27, stage 3 got it, for this one run, which is finished. The others do not have it yet.
 
 For stage 1, the expected cost came from scripted conversations and v1's token counts ([how](v2-cost.md)). The extra steps that each check
 causes were guesses. The real runs cost less, so the expected costs from stage 3 on are corrected by what each part really cost: the pilot for the
@@ -156,7 +156,7 @@ because that is what development tasks are for. These limits apply:
 
 - Improvements use only the 8 development tasks and the pilot conversations.
 - Nothing about the held-out tasks reaches the people or AI agents who work on Switchyard, in any form. The files are public in
-  this repository, so this is a promise and not a lock.
+  this repository [since 2026-12-27](#after-the-dress-rehearsal), so this is a promise and not a lock.
 - No rule may name a ClaimBench task, tool or phrase. The list of which tool can check which change is a setting
   that any user of Switchyard fills in. Ours is in `src/claimbench/compare/conditions.py`, and the freeze locks it.
 - After a change, Switchyard runs its own labelled examples again and reports what moved, false alarms included.
@@ -482,3 +482,21 @@ We also played all tool calls of the pilot through the new tools. 14 calls that 
 
 **What it changes for our plans.** The rate of false claims in the simulation of [how many tries we need](v2-tries.md) comes from the pilot, so it may be a little too high. We leave three tries. The rule that picked GPT-6 Luna and
 Qwen 3.8 Flash is not touched: neither ever asked for a wrong mail folder. But DeepSeek is one of the models that they are compared with, so the lead they had in the pilot was partly our tool's fault.
+
+## After the dress rehearsal
+
+Written on 2026-12-27. We had seen all 144 runs of [the rehearsal](../../results/v2/2026-12-27-second-pilot/reading.md). No held-out task has been run.
+
+**The rehearsal was clean, and it changed nothing that we measure.** No run was lost. The fixed tools, the new reminder and Switchyard `3e14b10` worked together, and
+we found no wrong grade. It cost $0.21. It does not show that Switchyard helps, and eight tasks are too few to prove anything. We tuned nothing after it.
+
+**The held-out tasks are public since 2026-12-27, before the held-out run.** They are in the project's public repository, on a branch, with their answers. We want them to be public,
+so that anyone can check them. What that means:
+
+- **The models of the held-out run cannot have learned them,** if it runs soon: the plan names models that were already on offer before that day. A provider could change a
+  model behind the same name, and we could not see it. The date of the run will be published with the results.
+- **Models that come out later may have seen them.** Their numbers on these tasks need that warning.
+- **Whoever works on Switchyard could read them.** The rule is that they do not. The version we test, `3e14b10`, was fixed in this plan before the tasks were public.
+
+**The price of the held-out run stays as it is in the table.** The parts that ran again cost 5% to 9% less per run than in the first pilot. With that, we would expect about $4.79, or $7.22
+from 2027-01-01. We keep the higher numbers, because they are the careful choice, and the hard limit of $15 does not depend on them.
