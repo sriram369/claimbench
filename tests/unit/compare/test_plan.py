@@ -140,11 +140,18 @@ def test_the_order_of_runs_is_mixed_but_fixed(monkeypatch: pytest.MonkeyPatch) -
     assert len({key.split("|")[0] for key in order[:20]}) > 1
 
 
+def test_nothing_changed_since_the_real_freeze() -> None:
+    """If this fails before the held-out run, undo the change or freeze again and say why."""
+
+    check_frozen(Plan.load(ROOT / "comparison/held-out.json"), ROOT)
+
+
 def test_the_held_out_run_needs_an_unchanged_freeze(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     for name in ("comparison", "schemas", "scenarios/v2", "src/claimbench/compare"):
-        shutil.copytree(ROOT / name, tmp_path / name, ignore=shutil.ignore_patterns("__pycache__"))
+        skip = shutil.ignore_patterns("__pycache__", "frozen")
+        shutil.copytree(ROOT / name, tmp_path / name, ignore=skip)
     git(tmp_path, "init", "-q")
     git(tmp_path, "add", ".")
     git(tmp_path, "commit", "-qm", "start")
