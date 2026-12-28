@@ -13,7 +13,7 @@ from claimbench.cli import main
 ROOT = Path(__file__).parents[2]
 EXAMPLE = (ROOT / "web/src/data/my_agent.py").read_text()
 README = (ROOT / "README.md").read_text()
-STEPS = README.split("## Use it on your own agent")[1].split("\n## ")[0]
+STEPS = README.split("## Test your own agent")[1].split("\n## ")[0]
 RUN = "uvx --from git+https://github.com/sriram369/claimbench claimbench "
 
 

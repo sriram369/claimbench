@@ -1,4 +1,4 @@
-"""Print the README results table for a sweep, computed only from its summary.json.
+"""Print the results table in docs/v1-results.md for a sweep, computed only from its summary.json.
 
 python scripts/results_table.py results/2026-12-09
 """

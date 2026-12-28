@@ -36,8 +36,12 @@ def test_v2_numbers_come_from_a_held_out_run_or_are_absent(tmp_path: Path) -> No
     committed = json.loads((ROOT / "web/src/data/v2.json").read_text())
     source = committed["source"]
     assert script().v2_places(source and ROOT / source) == committed
-    waiting = "There are no v2 results yet" in (ROOT / "README.md").read_text()
-    assert waiting is not committed["published"]
+    waiting = {
+        "README.md": "has not run yet",
+        "docs/v1-to-v2.md": "The full v2 test has not run yet",
+    }
+    for name, sentence in waiting.items():
+        assert (sentence in (ROOT / name).read_text()) is not committed["published"], name
     pilot = {"plan": {"tasks": "scenarios/v2/dev"}}
     (tmp_path / "analysis.json").write_text(json.dumps(pilot))
     with pytest.raises(ValueError, match="not a run of the held-out tasks"):
@@ -105,9 +109,38 @@ def test_the_worked_example_is_a_real_false_claim() -> None:
     assert (ROOT / "web/public/data" / headline()["sweep"] / "runs" / example["run"]).exists()
 
 
-def test_readme_states_the_same_numbers() -> None:
+def test_readme_shows_the_same_model_table_as_the_home_page() -> None:
+    home = json.loads((ROOT / "web/src/data/home.json").read_text())
     readme = (ROOT / "README.md").read_text()
+    shown = readme.split("## Which model")[1].split("## What we would")[0]
+    table = [line for line in shown.splitlines() if line.startswith("| ")][1:]
+    expected = []
+    for row in home["models"]["rows"]:
+        cost, earlier = row["cost_per_right"], row["v1"]
+        price = "none right" if cost is None else f"${cost:.4f}"
+        before = f"{earlier['right']} of {earlier['of']}" if earlier else "not tested"
+        right = f"{row['right']} of {row['of']}"
+        expected.append(f"| {right} | {row['false_claims']} | {price} | {before} |")
+    assert [line[line.index(" |") + 1 :] for line in table] == expected
+    claims, refused = home["false_claims"], home["confidential"]
+    assert f"In {claims['email_or_booking']} of the {claims['of']} false" in readme
+    assert f"tried {refused['asked']} times" in readme and refused["asked"] == refused["blocked"]
+
+
+def test_the_first_look_is_never_shown_without_its_limit() -> None:
+    """The practice runs did not show that Switchyard helps. Wherever they appear, so does that."""
+
+    for name in ("README.md", "docs/v1-to-v2.md"):
+        said = " ".join((ROOT / name).read_text().split()).replace("*", "")
+        assert "not show that it helps, and 8 tasks are too few to prove anything" in said, name
+
+
+def test_the_docs_state_the_same_v1_numbers() -> None:
+    first = (ROOT / "README.md").read_text()
+    readme = (ROOT / "docs/v1-results.md").read_text()
     h = headline()
+    assert f"We caught {h['false_claims']} false claims, and missed at\nleast one" in first
+    assert h["example"]["sent_body"] in first
     assert f"**{h['false_claims']} false claims caught.**" in readme
     assert f"**{h['correct_runs']} of {h['scored_runs']} tries were done right.**" in readme
     assert f"**{h['perfect_models']} of {h['models']} models got everything right,**" in readme
@@ -143,7 +176,8 @@ def test_the_audit_names_every_unmarked_completed_report() -> None:
         28,
     )
     assert (
-        "Of the first 28, 13 had a problem only in the report" in (ROOT / "README.md").read_text()
+        "Of the first 28, 13 had a problem only in the report"
+        in (ROOT / "docs/v1-results.md").read_text()
     )
 
 
