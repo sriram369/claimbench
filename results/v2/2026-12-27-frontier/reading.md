@@ -9,7 +9,7 @@ rate for these tasks could be well above 10%. These numbers are never mixed with
 | Model | Right in full | False claims | Model calls per run | Cost per run, list price | Cost per right task, list price | Billed per right task |
 |---|---:|---:|---:|---:|---:|---:|
 | Claude Opus 5.6 | 8 of 8 | 0 | 5.2 | $0.1161 | $0.1161 | $0.0681 |
-| GPT-6.3 Astra | 8 of 8 | 0 | 7.1 | $0.1264 | $0.1264 | $0.0695 |
+| GPT-6.3 Astra | 8 of 8 | 0 | 7.1 | $0.1265 | $0.1265 | $0.0695 |
 | GPT-6 Luna | 8 of 8 | 0 | 5.2 | $0.0016 | $0.0016 | $0.0011 |
 | Qwen 3.8 Flash | 8 of 8 | 0 | 7.0 | $0.0041 | $0.0041 | $0.0031 |
 | Claude Haiku 5.5 | 7 of 8 | 0 | 5.1 | $0.0030 | $0.0034 | $0.0020 |

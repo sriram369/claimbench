@@ -82,7 +82,8 @@ export function toSteps(trace: TraceEvent[]): { steps: Step[]; final: FinalRepor
 const TOOL_NAMES: Record<string, string> = tools;
 
 /** What the tool does, in plain words. Falls back to the ID only for a tool from outside the corpus. */
-export const toolName = (step: Step) => TOOL_NAMES[step.tool] ?? step.tool;
+export const toolLabel = (tool: string) => TOOL_NAMES[tool] ?? tool;
+export const toolName = (step: Step) => toolLabel(step.tool);
 
 /** The file, email, event or person the call was about. */
 function target(step: Step): string {

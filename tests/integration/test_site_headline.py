@@ -44,6 +44,33 @@ def test_v2_numbers_come_from_a_held_out_run_or_are_absent(tmp_path: Path) -> No
         script().v2_places(tmp_path)
 
 
+def test_the_home_page_is_generated_from_the_published_results() -> None:
+    committed = json.loads((ROOT / "web/src/data/home.json").read_text())
+    source = json.loads((ROOT / "web/src/data/v2.json").read_text())["source"]
+    sweep = ROOT / "results" / headline()["sweep"]
+    assert script().home(sweep, source and ROOT / source) == committed
+
+
+def test_a_held_out_run_replaces_the_first_look(tmp_path: Path) -> None:
+    pilot = ROOT / "results/v2/2026-12-27-pilot"
+    analysis = json.loads((pilot / "analysis.json").read_text())
+    analysis["plan"]["tasks"] = "scenarios/v2/held-out"
+    (tmp_path / "analysis.json").write_text(json.dumps(analysis))
+    (tmp_path / "runs.jsonl").write_bytes((pilot / "runs.jsonl").read_bytes())
+    sweep = ROOT / "results" / headline()["sweep"]
+    models = script().home(sweep, tmp_path)["models"]
+    assert models["practice"] is False
+    assert {row["source"] for row in models["rows"]} == {tmp_path.name}
+
+
+def test_our_mail_tool_said_ok_and_hid_a_real_email() -> None:
+    home = json.loads((ROOT / "web/src/data/home.json").read_text())
+    story = home["tool_story"]
+    assert (story["ok"], story["answer"], story["false_claim"]) == (True, [], True)
+    assert story["asked"] != story["missed"]["folder"]
+    assert story["booked"]["start"] not in story["missed"]["body"]
+
+
 def test_the_worked_example_is_a_real_false_claim() -> None:
     example = headline()["example"]
     assert example["false_claim"] is True

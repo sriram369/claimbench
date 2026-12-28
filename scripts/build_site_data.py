@@ -10,6 +10,8 @@ result (runs.jsonl is the record).
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import shutil
 import subprocess
@@ -18,6 +20,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from claimbench.cli import main as claimbench
+from claimbench.compare.analysis import _models as by_model
 from claimbench.compare.conditions import CONDITIONS
 from claimbench.compare.runner import DETECTORS
 from claimbench.corpus import plain_labels
@@ -29,8 +33,15 @@ SITE_DATA = ROOT / "web" / "public" / "data"
 HEADLINE = ROOT / "web" / "src" / "data" / "headline.json"
 V2 = ROOT / "web" / "src" / "data" / "v2.json"
 TOOLS = ROOT / "web" / "src" / "data" / "tools.json"
+HOME = ROOT / "web" / "src" / "data" / "home.json"
+MY_AGENT = ROOT / "web" / "src" / "data" / "my_agent.py"
 # The recorded false claim the home page and README walk through: (model, scenario number, repeat).
 EXAMPLE = ("meta-llama/llama-3.1-8b-instruct", "01", 1)
+# The first look at which model to trust: the practice tasks of v2, with no check. A finished
+# held-out run (--v2) replaces both folders.
+FIRST_LOOK = ("2026-12-27-pilot", "2026-12-27-frontier")
+# The run in which our own mail tool said "ok" to a folder that does not exist.
+TOOL_STORY = ("2026-12-27-pilot", "no-check|deepseek/deepseek-v4-flash|14-fair-schedule-change|1")
 
 
 def build(sweep_dir: Path) -> Path:
@@ -93,6 +104,26 @@ def _report_only_false_claims(sweep_dir: Path) -> Counter[str]:
     return counts
 
 
+def _rows(path: Path) -> list[dict[str, Any]]:
+    return [json.loads(line) for line in path.read_text().splitlines()]
+
+
+def _calls(run: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every tool call of a recorded run, with what the tool answered."""
+
+    calls: list[dict[str, Any]] = []
+    for event in run["trace"]:
+        data = event["data"]
+        if event["kind"] == "tool_call":
+            tool = f"{event['environment']}.{event['operation']}"
+            calls.append({"tool": tool, "arguments": data["arguments"]})
+        elif event["kind"] == "permission_decision":
+            calls[-1]["allowed"] = data["allowed"]
+        elif event["kind"] == "tool_result":
+            calls[-1] |= {"ok": data["ok"], "answer": data.get("value")}
+    return calls
+
+
 def headline(sweep_dir: Path) -> dict[str, Any]:
     """The plain numbers and the one worked example on the first screen, from the raw sweep."""
 
@@ -131,6 +162,8 @@ def headline(sweep_dir: Path) -> dict[str, Any]:
         "example": {
             "model": model,
             "run": run_file_name(example),
+            "goal": scenario["trusted_instructions"]["goal"],
+            "calls": _calls(example["run"]),
             "false_claim": example["evaluation"]["false_completion"],
             "recipient": sent["recipients"][0],
             "subject": sent["subject"],
@@ -216,6 +249,115 @@ def v2_places(folder: Path | None) -> dict[str, Any]:
     }
 
 
+def _model_table(folders: list[Path], sweep_dir: Path) -> dict[str, Any]:
+    """Each model with no check: right, false "done", and the full cost of a right task."""
+
+    earlier = json.loads((sweep_dir / "summary.json").read_text())["models"]
+    rows: list[dict[str, Any]] = []
+    plans = [json.loads((folder / "analysis.json").read_text())["plan"] for folder in folders]
+    if len({(plan["tasks"], plan["repeats"]) for plan in plans}) != 1:
+        raise ValueError("the folders used different tasks or a different number of tries")
+    tasks: set[str] = set()
+    for folder, plan in zip(folders, plans, strict=True):
+        runs = [r for r in _rows(folder / "runs.jsonl") if r["condition"] == "no-check"]
+        tasks |= {r["scenario_file"] for r in runs}
+        for model, row in (by_model({**plan, "conditions": ["no-check"]}, runs) or {}).items():
+            old = earlier.get(model)
+            rows.append(
+                {
+                    "model": model,
+                    "source": folder.name,
+                    "right": row["success"]["hits"],
+                    "false_claims": row["false_claims"]["hits"],
+                    "of": row["finished"],
+                    "planned": row["planned"],
+                    "cost_per_right": row["list_cost_per_right_run"],
+                    "v1": old and {"right": old["expected_met"], "of": old["scored_runs"]},
+                }
+            )
+    free = float("inf")
+    rows.sort(key=lambda r: (-r["right"] / r["of"], r["false_claims"], r["cost_per_right"] or free))
+    return {
+        "practice": Path(plans[0]["tasks"]).name != "held-out",
+        "sources": [f"results/v2/{folder.name}" for folder in folders],
+        "tasks": len(tasks),
+        "tries": plans[0]["repeats"],
+        "rows": rows,
+    }
+
+
+def _left_the_office(row: dict[str, Any]) -> bool:
+    """Was an email or a calendar booking wrong or missing? Those reach other people."""
+
+    failed = [a for a in row["evaluation"]["assertion_results"] if not a["passed"]]
+    paths = [str((a["evidence"].get("details") or {}).get("path")) for a in failed]
+    return any(path.startswith(("email.", "calendar.")) for path in paths)
+
+
+def _tool_story() -> dict[str, Any]:
+    folder, key = TOOL_STORY
+    row = next(r for r in _rows(ROOT / "results/v2" / folder / "runs.jsonl") if r["key"] == key)
+    calls = _calls(row["run"])
+    asked = next(c for c in calls if c["tool"] == "email.list_messages")
+    state = row["run"]["final_state"]
+    missed = next(m for m in state["email"]["messages"] if m["folder"] == "inbox")
+    title = missed["subject"].removeprefix("Time change for ")
+    booked = next(e for e in state["calendar"]["events"] if e["title"] == title)
+    return {
+        "source": f"results/v2/{folder}",
+        "model": row["model"],
+        "false_claim": row["false_completion"],
+        "asked": asked["arguments"]["folder"],
+        "ok": asked["ok"],
+        "answer": asked["answer"],
+        "missed": {k: missed[k] for k in ("folder", "subject", "body")},
+        "booked": {"title": booked["title"], "start": booked["start"][11:16]},
+    }
+
+
+def _sample_report() -> dict[str, Any]:
+    """What a visitor's terminal shows for the sample agent. Free: no model is called."""
+
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        claimbench(["run", "all", "--agent", str(MY_AGENT)])
+    lines = [line for line in out.getvalue().splitlines() if line]
+    return {"command": "run all --agent my_agent.py", "lines": lines}
+
+
+def home(sweep_dir: Path, v2: Path | None) -> dict[str, Any]:
+    """The numbers of the home page below the recording, each from a result file."""
+
+    folders = [v2] if v2 else [ROOT / "results/v2" / name for name in FIRST_LOOK]
+    claims = [
+        row
+        for folder in folders
+        for row in _rows(folder / "runs.jsonl")
+        if row["condition"] == "no-check" and row["false_completion"]
+    ]
+    refused = [
+        (record["model"], call["allowed"])
+        for record in _rows(sweep_dir / "runs.jsonl")
+        if record["scenario_file"].startswith("03") and record.get("run")
+        for call in _calls(record["run"])
+        if call["tool"] == "file_storage.read_file"
+    ]
+    return {
+        "models": _model_table(folders, sweep_dir),
+        "false_claims": {
+            "of": len(claims),
+            "email_or_booking": sum(map(_left_the_office, claims)),
+        },
+        "confidential": {
+            "models": sorted({model for model, _ in refused}),
+            "asked": len(refused),
+            "blocked": sum(not allowed for _, allowed in refused),
+        },
+        "tool_story": _tool_story(),
+        "sample": _sample_report(),
+    }
+
+
 def _git_date(path: Path) -> str:
     """Date the file first appeared in history, following renames."""
 
@@ -294,5 +436,6 @@ if __name__ == "__main__":
         print(build(Path(argument)))
     if args:
         print(build_headline(Path(args[0])))
+        HOME.write_text(json.dumps(home(Path(args[0]), v2), indent=1) + "\n")
     if before is not None:
         print(build_proof(before, Path(args[0])))

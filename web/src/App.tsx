@@ -2,20 +2,12 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, GithubLogo, Moon, SealCheck, Sun } from "@phosphor-icons/react";
 import { ModelPage, RunPage, ScenarioPage } from "@/pages/Detail";
 import { AboutPage } from "@/pages/About";
-import { Benchmarks } from "@/sections/Benchmarks";
-import { Demo } from "@/sections/Demo";
-import { Hero } from "@/sections/Hero";
-import { HowItWorks } from "@/sections/HowItWorks";
-import { Limits } from "@/sections/Limits";
-import { Loop } from "@/sections/Loop";
-import { OwnAgent } from "@/sections/OwnAgent";
-import { Proof } from "@/sections/Proof";
-import { TryIt } from "@/sections/TryIt";
-import { WentWrong } from "@/sections/WentWrong";
+import { HomePage } from "@/pages/Home";
+import { RecordingsPage, ResultsPage, TryPage, WrongPage } from "@/pages/More";
 import { loadSweep, type Sweep } from "@/lib/data";
 import { useMeta } from "@/lib/meta";
 import { useRoute } from "@/lib/router";
-import { REPO, SWITCHYARD, code, scrollToSection } from "@/lib/site";
+import { REPO, SWITCHYARD, code } from "@/lib/site";
 
 type Theme = "dark" | "light";
 
@@ -41,15 +33,29 @@ function useTheme() {
 }
 
 const NAV = [
-  { id: "how", label: "How it works" },
-  { id: "demo", label: "Watch a run" },
-  { id: "results", label: "Results" },
-  { id: "try", label: "Try it" },
-  { id: "own", label: "Your agent" },
+  { page: "results", label: "Results" },
+  { page: "recordings", label: "Recordings" },
+  { page: "about", label: "How it works" },
 ];
 
-/** Sections of the deeper page. Their old links, such as "#/story", still work. */
-const ABOUT = ["about", "engineering", "story", "writing"];
+/** Each address and the page it is on. An address that is not a page's own name scrolls to that section,
+    so links to the sections of the old, longer home page still work. */
+const PAGES: Record<string, string> = {
+  results: "results",
+  proof: "results",
+  limits: "results",
+  loop: "results",
+  recordings: "recordings",
+  demo: "recordings",
+  wrong: "wrong",
+  try: "try",
+  own: "try",
+  about: "about",
+  how: "about",
+  engineering: "about",
+  story: "about",
+  writing: "about",
+};
 
 export function Wordmark() {
   return (
@@ -60,7 +66,7 @@ export function Wordmark() {
   );
 }
 
-function Nav({ theme, toggle }: { theme: Theme; toggle: () => void }) {
+function Nav({ theme, toggle, page }: { theme: Theme; toggle: () => void; page?: string }) {
   return (
     <header className="nav">
       <nav aria-label="Main" className="nav-inner g">
@@ -68,10 +74,10 @@ function Nav({ theme, toggle }: { theme: Theme; toggle: () => void }) {
         <div className="nav-right">
           <ul className="nav-links">
             {NAV.map((item) => (
-              <li key={item.id}>
-                <button type="button" onClick={() => scrollToSection(item.id)}>
+              <li key={item.page}>
+                <a href={`#/${item.page}`} aria-current={page === item.page ? "page" : undefined}>
                   {item.label}
-                </button>
+                </a>
               </li>
             ))}
           </ul>
@@ -80,6 +86,9 @@ function Nav({ theme, toggle }: { theme: Theme; toggle: () => void }) {
           </button>
           <a className="icon-btn" href={REPO} rel="noopener" aria-label="ClaimBench on GitHub">
             <GithubLogo size={18} aria-hidden />
+          </a>
+          <a className="btn btn-primary" href="#/try">
+            Test your agent
           </a>
         </div>
       </nav>
@@ -92,7 +101,10 @@ function Footer({ sweep }: { sweep: Sweep | null }) {
     {
       title: "Project",
       links: [
-        { href: "#/engineering", label: "How it is built" },
+        { href: "#/results", label: "Results" },
+        { href: "#/recordings", label: "Recordings" },
+        { href: "#/about", label: "How it works" },
+        { href: "#/wrong", label: "What we got wrong" },
         { href: "#/story", label: "From v1 to v2" },
         { href: "#/writing", label: "Writing" },
         { href: REPO, label: "GitHub" },
@@ -154,50 +166,35 @@ export default function App() {
     loadSweep().then(setSweep).catch((e: Error) => setFailed(e.message));
   }, []);
 
-  // Deep links such as "#/results" land on that section of the home page.
-  useEffect(() => {
-    const section = route.parts.length === 1 ? route.parts[0] : null;
-    const known = ["how", "demo", "results", "proof", "wrong", "limits", "loop", "try", "own", ...ABOUT];
-    if (sweep && section && known.includes(section)) {
-      window.setTimeout(() => document.getElementById(section)?.scrollIntoView({ block: "start" }), 60);
-    }
-  }, [route, sweep]);
+  const [name, arg] = route.parts;
+  const page = PAGES[name];
+  const detail = name === "run" || name === "scenario" || name === "model";
+  const home = !page && !detail;
 
-  const [page, arg] = route.parts;
-  const detail = sweep && (page === "run" || page === "scenario" || page === "model");
+  useEffect(() => {
+    if (sweep && page && page !== name) {
+      window.setTimeout(() => document.getElementById(name)?.scrollIntoView({ block: "start" }), 60);
+    }
+  }, [route, name, page, sweep]);
 
   return (
-    <div className="frame">
+    <div className={home ? "frame is-home" : "frame"}>
       <a className="skip" href="#main" onClick={(e) => (e.preventDefault(), document.getElementById("main")?.focus())}>
         Skip to content
       </a>
-      <Nav theme={theme} toggle={toggle} />
+      <Nav theme={theme} toggle={toggle} page={page} />
       <main id="main" tabIndex={-1}>
-        {failed && <p className="page g muted">Could not load results: {failed}</p>}
-        {detail && page === "run" && <RunPage sweep={sweep} file={arg} />}
-        {detail && page === "scenario" && <ScenarioPage sweep={sweep} file={arg} model={route.params.get("model")} />}
-        {detail && page === "model" && <ModelPage sweep={sweep} id={route.parts.slice(1).join("/")} />}
-        {sweep && ABOUT.includes(page) && <AboutPage meta={meta} sweep={sweep.name} />}
-        {!detail && !(sweep && ABOUT.includes(page)) && (
-          <>
-            <Hero dark={theme === "dark"} />
-            <HowItWorks />
-            {sweep ? (
-              <>
-                <Demo sweep={sweep} />
-                <Benchmarks sweep={sweep} />
-                <Proof artifacts={meta?.grader_artifacts ?? null} />
-                <WentWrong />
-                <Limits />
-                <Loop />
-                <TryIt />
-                <OwnAgent />
-              </>
-            ) : (
-              !failed && <p className="page g muted">Loading results…</p>
-            )}
-          </>
-        )}
+        {home && <HomePage />}
+        {!home && failed && <p className="page g muted">Could not load results: {failed}</p>}
+        {!home && !failed && !sweep && <p className="page g muted">Loading results…</p>}
+        {sweep && name === "run" && <RunPage sweep={sweep} file={arg} />}
+        {sweep && name === "scenario" && <ScenarioPage sweep={sweep} file={arg} model={route.params.get("model")} />}
+        {sweep && name === "model" && <ModelPage sweep={sweep} id={route.parts.slice(1).join("/")} />}
+        {sweep && page === "results" && <ResultsPage sweep={sweep} meta={meta} />}
+        {sweep && page === "recordings" && <RecordingsPage sweep={sweep} />}
+        {sweep && page === "wrong" && <WrongPage />}
+        {sweep && page === "try" && <TryPage />}
+        {sweep && page === "about" && <AboutPage meta={meta} sweep={sweep.name} />}
       </main>
       <Footer sweep={sweep} />
     </div>
