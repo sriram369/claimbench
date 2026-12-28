@@ -75,8 +75,9 @@ def test_the_pilot_and_the_frontier_look_count_all_money_spent_before() -> None:
     own = "results/v2/2026-12-27-pilot"
     assert pilot.limit_usd == 3.0
     assert 1.69 < frontier.limit_usd - spent_before(frontier) <= 1.70
-    # The rehearsal came later and has its own limit.
-    later = {own, own.replace("pilot", "frontier"), own.replace("pilot", "second-pilot")}
+    # The rehearsal and the two final runs came later, each with its own limit.
+    names = ("2026-12-27-second-pilot", "2026-12-27-held-out", "2026-12-28-large-models")
+    later = {own, own.replace("pilot", "frontier"), *(f"results/v2/{name}" for name in names)}
     assert set(pilot.earlier_runs) >= spent - later
     assert set(frontier.earlier_runs) == {*pilot.earlier_runs, own}
 
