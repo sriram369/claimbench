@@ -24,7 +24,8 @@ Can an extra check stop false claims? We wrote down
 - **A second model as judge** caught 47 of the 65, and flagged none of the 309 reports that were right. But it only read saved
   conversations, was not tried while an agent works, and one verdict cost more than twice as much as the try itself.
 - **[Switchyard](https://github.com/sriram369/switchyard)** caught 14 of the 65, all from Llama 3.1 8B, the one model that got nothing
-  right.
+  right. The same person made ClaimBench and Switchyard. The rules were set before the test, and every conversation from it is published,
+  so you can check us.
 - **Choosing the model helps more than adding a check:** not shown.
 
 Claude Haiku 5.5 got all 72 of its tries right. Two large models got 24 of 24 each in

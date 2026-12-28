@@ -53,6 +53,8 @@ everything was done. Then we tried three ways to stop or catch a false “done�
   saved conversations. We have not tried it while an agent works, and one verdict cost more than twice as much as the try itself.
 - **Compare the report with the tools' answers: it caught 14 of the 65.** All 14 came from Llama 3.1 8B, the one model that got nothing
   right. This check is [Switchyard](https://github.com/sriram369/switchyard), a program that sits between an app and its AI models.
+  The same person made ClaimBench and Switchyard. The rules were set before the test, and every conversation from it is published, so
+  you can check us.
 
 When Switchyard ran while the agents worked, 46 of 432 tries ended in a false “done”. That is fewer, but most of the drop comes from
 Llama, which still got nothing right. Without Llama, no difference was shown.

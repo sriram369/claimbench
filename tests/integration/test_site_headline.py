@@ -85,6 +85,7 @@ def test_the_docs_state_the_main_result_with_its_limits() -> None:
         "24 of 24 each",
         "about 40 times",
         "2026-12-27-held-out/corrected/report.md",
+        "The same person made ClaimBench and Switchyard.",
     )
     for name in ("README.md", "docs/v1-to-v2.md"):
         text = " ".join((ROOT / name).read_text().split()).replace("*", "")

@@ -1,6 +1,7 @@
 import { CheckAnswer } from "@/components/CheckAnswer";
 import { Marks, MarksKey } from "@/components/Marks";
 import { NamedTheGap } from "@/components/NamedTheGap";
+import { SameAuthor } from "@/components/SameAuthor";
 import { home } from "@/lib/home";
 import { longDate, modelName } from "@/lib/names";
 import { code, tree } from "@/lib/site";
@@ -91,6 +92,9 @@ export function V2Results() {
           </p>
           <p>
             <NamedTheGap />
+          </p>
+          <p>
+            <SameAuthor />
           </p>
           {noneRight && <p>For tries that were right, no difference was shown for any check. That does not mean that they are equal.</p>}
         </div>

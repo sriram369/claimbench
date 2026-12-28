@@ -1,5 +1,6 @@
 import { Ext } from "@/components/Ext";
 import { NamedTheGap } from "@/components/NamedTheGap";
+import { SameAuthor } from "@/components/SameAuthor";
 import { home } from "@/lib/home";
 import { modelName } from "@/lib/names";
 import { SWITCHYARD, code } from "@/lib/site";
@@ -29,7 +30,7 @@ export function CatchIt() {
         <>
           {v2.without.detectors["switchyard-rules"].caught.hits === 0 &&
             `All ${rules.caught.hits} came from ${modelName(alone)}, the one model that got nothing right. `}
-          This check is <Ext href={SWITCHYARD}>Switchyard</Ext>, a program that sits between an app and its AI models.
+          This check is <Ext href={SWITCHYARD}>Switchyard</Ext>, a program that sits between an app and its AI models. <SameAuthor />
         </>
       ),
     },
