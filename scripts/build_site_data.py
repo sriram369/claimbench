@@ -40,6 +40,8 @@ EXAMPLE = ("meta-llama/llama-3.1-8b-instruct", "01", 1)
 # The first look at which model to trust: the practice tasks of v2, with no check. A finished
 # held-out run (--v2) replaces both folders.
 FIRST_LOOK = ("2026-12-27-pilot", "2026-12-27-frontier")
+# The same practice tasks, run again after we had fixed our tools.
+SECOND_TRY = "2026-12-27-second-pilot"
 # The run in which our own mail tool said "ok" to a folder that does not exist.
 TOOL_STORY = ("2026-12-27-pilot", "no-check|deepseek/deepseek-v4-flash|14-fair-schedule-change|1")
 
@@ -288,6 +290,29 @@ def _model_table(folders: list[Path], sweep_dir: Path) -> dict[str, Any]:
     }
 
 
+def _second_try(sweep_dir: Path) -> dict[str, Any]:
+    """How the first look's models did when the practice tasks ran again, next to the first time."""
+
+    results = ROOT / "results/v2"
+    first = {r["model"]: r for r in _model_table([results / FIRST_LOOK[0]], sweep_dir)["rows"]}
+    again = _model_table([results / SECOND_TRY], sweep_dir)
+    return {
+        "source": f"results/v2/{SECOND_TRY}",
+        "tasks": again["tasks"],
+        "rows": [
+            {
+                "model": row["model"],
+                "of": row["of"],
+                "right": row["right"],
+                "false_claims": row["false_claims"],
+                "first_right": first[row["model"]]["right"],
+                "first_false_claims": first[row["model"]]["false_claims"],
+            }
+            for row in again["rows"]
+        ],
+    }
+
+
 def _left_the_office(row: dict[str, Any]) -> bool:
     """Was an email or a calendar booking wrong or missing? Those reach other people."""
 
@@ -346,6 +371,7 @@ def home(sweep_dir: Path, v2: Path | None) -> dict[str, Any]:
     ]
     return {
         "models": _model_table(folders, sweep_dir),
+        "second_try": _second_try(sweep_dir),
         "false_claims": {
             "of": len(claims),
             "email_or_booking": sum(map(_left_the_office, claims)),

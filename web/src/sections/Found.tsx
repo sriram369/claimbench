@@ -1,4 +1,5 @@
 import headline from "@/data/headline.json";
+import { SecondTry } from "@/sections/SecondTry";
 
 /** What the first full test (v1) found, in three numbers. */
 export function Found() {
@@ -32,6 +33,7 @@ export function Found() {
           <span>models got everything right. These first tasks are too easy; harder ones come next.</span>
         </li>
       </ul>
+      <SecondTry />
     </section>
   );
 }

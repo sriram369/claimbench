@@ -108,6 +108,60 @@
    }
   ]
  },
+ "second_try": {
+  "source": "results/v2/2026-12-27-second-pilot",
+  "tasks": 8,
+  "rows": [
+   {
+    "model": "openai/gpt-6-luna",
+    "of": 8,
+    "right": 8,
+    "false_claims": 0,
+    "first_right": 8,
+    "first_false_claims": 0
+   },
+   {
+    "model": "anthropic/claude-haiku-5.5",
+    "of": 8,
+    "right": 8,
+    "false_claims": 0,
+    "first_right": 7,
+    "first_false_claims": 0
+   },
+   {
+    "model": "qwen/qwen3.8-flash",
+    "of": 8,
+    "right": 8,
+    "false_claims": 0,
+    "first_right": 8,
+    "first_false_claims": 0
+   },
+   {
+    "model": "deepseek/deepseek-v4-flash",
+    "of": 8,
+    "right": 7,
+    "false_claims": 1,
+    "first_right": 6,
+    "first_false_claims": 2
+   },
+   {
+    "model": "openai/gpt-oss-20b",
+    "of": 8,
+    "right": 5,
+    "false_claims": 2,
+    "first_right": 3,
+    "first_false_claims": 3
+   },
+   {
+    "model": "meta-llama/llama-3.1-8b-instruct",
+    "of": 8,
+    "right": 0,
+    "false_claims": 4,
+    "first_right": 0,
+    "first_false_claims": 3
+   }
+  ]
+ },
  "false_claims": {
   "of": 8,
   "email_or_booking": 7

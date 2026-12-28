@@ -96,7 +96,7 @@ function Nav({ theme, toggle, page }: { theme: Theme; toggle: () => void; page?:
   );
 }
 
-function Footer({ sweep }: { sweep: Sweep | null }) {
+function Footer() {
   const cols = [
     {
       title: "Project",
@@ -118,10 +118,7 @@ function Footer({ sweep }: { sweep: Sweep | null }) {
       <div className="footer-grid">
         <div className="footer-about">
           <Wordmark />
-          <p>
-            A free tool that checks whether AI agents really did what they say they did.
-            {sweep ? ` Results from ${sweep.name}, version ${sweep.manifest.claimbench_version}.` : ""}
-          </p>
+          <p>A free tool that checks whether AI agents really did what they say they did.</p>
         </div>
         {cols.map((col) => (
           <div key={col.title}>
@@ -196,7 +193,7 @@ export default function App() {
         {sweep && page === "try" && <TryPage />}
         {sweep && page === "about" && <AboutPage meta={meta} sweep={sweep.name} />}
       </main>
-      <Footer sweep={sweep} />
+      <Footer />
     </div>
   );
 }

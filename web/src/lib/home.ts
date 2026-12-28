@@ -16,6 +16,11 @@ export type ModelRow = Score & {
 /** The home page's numbers. scripts/build_site_data.py writes them from the result files. */
 export const home = data as unknown as {
   models: { practice: boolean; sources: string[]; tasks: number; tries: number; rows: ModelRow[] };
+  second_try: {
+    source: string;
+    tasks: number;
+    rows: (Score & { model: string; false_claims: number; first_right: number; first_false_claims: number })[];
+  };
   false_claims: { of: number; email_or_booking: number };
   confidential: { models: string[]; asked: number; blocked: number };
   tool_story: {

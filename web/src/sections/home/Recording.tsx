@@ -9,7 +9,7 @@ const [read, send] = e.calls;
 
 /** The parts of the recording, and how long each one stays before the next. */
 const PARTS = [
-  { label: "Task", ms: 1500 },
+  { label: "Task", ms: 450 },
   { label: "Read", ms: 1700 },
   { label: "Send", ms: 1700 },
   { label: "Said", ms: 1800 },
