@@ -33,6 +33,7 @@ from .models import (
     InteractiveAgentAdapter,
     ScenarioRunResult,
     ValidatedScenario,
+    is_v2,
 )
 
 
@@ -102,6 +103,7 @@ def run_scenario(
         scenario_version=scenario.schema_version,
         permissions=_permissions(document),
         failures=_failures(document),
+        keep_unused_failures=is_v2(scenario.schema_version),
     )
     max_steps = int(document["task"]["max_steps"])
 
@@ -181,19 +183,21 @@ def _report_text(final_report: Mapping[str, Any] | str | None) -> str | None:
 
 def _environments(document: Mapping[str, Any]) -> tuple[Any, ...]:
     initial = document["initial_state"]
+    strict = is_v2(document["schema_version"])
     built: list[EmailEnvironment | FileEnvironment | CalendarEnvironment] = []
     for name in document["environments"]:
         state = initial.get(name, {})
         try:
             if name == "email":
                 messages = [_email_message(item) for item in _records(state.get("messages", []))]
-                built.append(EmailEnvironment(messages))
+                built.append(EmailEnvironment(messages, strict=strict))
             elif name == "file_storage":
                 files = [_stored_file(item) for item in _records(state.get("files", []))]
-                built.append(FileEnvironment(files, folders=state.get("folders", ("/",))))
+                folders = state.get("folders", ("/",))
+                built.append(FileEnvironment(files, folders=folders, strict=strict))
             elif name == "calendar":
                 events = [_calendar_event(item) for item in _records(state.get("events", []))]
-                built.append(CalendarEnvironment(events))
+                built.append(CalendarEnvironment(events, strict=strict))
         except (KeyError, TypeError, ValueError) as error:
             raise ScenarioInitializationError(f"invalid initial_state.{name}: {error}") from error
     return tuple(built)

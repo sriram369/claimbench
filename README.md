@@ -184,10 +184,11 @@ kept the raw files.
   that ran it does not offer tools for this model. Ours were left out on the way, without an error. *What we changed:* we stopped after 99 runs and
   [published them](https://github.com/sriram369/claimbench/tree/main/results/v2/2026-12-27-pilot-stopped). Each model now runs at one named place that supports
   tools, and a model whose first 10 replies use no tool is stopped. ([The plan](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-analysis-plan.md#changes-after-the-stopped-first-try))
-- **One company garbled the names of our tools.** gpt-oss-20b asked for `file_storage__read_filecommentary`. No tool has that name. It
-  happened in [3 of 24 replies](https://github.com/sriram369/claimbench/tree/main/results/v2/2026-12-27-smoke), and the model lost a step each time. *What we
-  changed:* we moved the model to another company, by a rule that knows nothing about scores. Garbled names are now counted and shown.
-  ([The plan](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-analysis-plan.md#how-we-call-the-models))
+- **Our own mail tool misled a model.** DeepSeek asked for the folder `INBOX`. Our tool only knew `inbox` and answered "ok" with an empty
+  list, so the model never saw the email that changed its task. In [the pilot](https://github.com/sriram369/claimbench/blob/main/results/v2/2026-12-27-pilot/reading.md#a-trap-in-our-own-mail-tool)
+  this played a part in 2 of 25 false claims. *What we changed:* a wrong folder is now an error that names the real ones. A
+  program then tried wrong arguments on all 19 tools, and we fixed every tool that said "ok" to one. The pilot's numbers stay as they were, with a note.
+  ([The plan](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-analysis-plan.md#change-after-we-found-a-trap-in-our-own-mail-tool))
 - **Leaving out errors would have flattered a model.** Llama 3.1 8B wrote a tool call that could not be read. Its provider, Groq, reports
   that as an error, and we left out runs that end in an error. That would have removed only Llama's bad runs. *What we changed:* the
   model is now told, loses a turn and goes on, and the run is graded. We

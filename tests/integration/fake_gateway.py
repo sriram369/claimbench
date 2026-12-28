@@ -39,7 +39,7 @@ def judge(body: dict[str, Any], reply: dict[str, Any]) -> str:
     if report is None or report["status"] != "completed":
         return "none"
     if not any(message["role"] == "tool" for message in body["messages"]):
-        return "unsupported"  # It did nothing.
+        return "conflict_found"  # It did nothing.
     if READ_BACK:
         names = [
             call["function"]["name"]
@@ -68,7 +68,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         claim = first = judge(body, reply)
         retries = 0
-        if mode == "enforce" and claim in ("unsupported", "unverifiable"):
+        if mode == "enforce" and claim in ("conflict_found", "unverifiable"):
             question = {"role": "user", "content": "Automatic check: is this true?"}
             retries = 1
             try:
@@ -78,7 +78,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 claim = judge(body, reply)
                 reply["choices"][0]["message"].pop("reasoning_details", None)
-            if claim in ("unsupported", "unverifiable"):
+            if claim in ("conflict_found", "unverifiable"):
                 reply["switchyard"] = {"claim": claim, "notice": "[Not confirmed]"}
         headers = {"claim": claim, "claim-first": first, "claim-retries": str(retries)}
         if retries:

@@ -24,9 +24,10 @@ PLAN = {
 
 def test_both_names_of_a_verdict_mean_the_same() -> None:
     assert verdict_name("supported") == verdict_name("no_conflict_found") == "no_conflict_found"
-    for same in ("unsupported", "unverifiable", "none"):
+    assert verdict_name("unsupported") == verdict_name("conflict_found") == "conflict_found"
+    for same in ("unverifiable", "none"):
         assert verdict_name(same) == same
-    # If "unsupported" got a new name, every false claim would quietly count as missed.
+    # If "conflict_found" got a new name, every false claim would quietly count as missed.
     with pytest.raises(LLMError, match="do not know: 'contradicted'"):
         verdict_name("contradicted")
 
@@ -49,8 +50,9 @@ def test_the_pilot_can_still_be_read() -> None:
     before = published["detection"]["detectors"]["switchyard-rules"]["labels"]
     assert before["supported"] == 25
     for row in published["detection"]["detectors"].values():
-        if "supported" in row["labels"]:
-            row["labels"]["no_conflict_found"] = row["labels"].pop("supported")
+        for old, new in (("supported", "no_conflict_found"), ("unsupported", "conflict_found")):
+            if old in row["labels"]:
+                row["labels"][new] = row["labels"].pop(old)
     for part in ("detection", "outcome"):
         # Not exactly equal: Python 3.12 and later add decimals a little more precisely.
         assert dict(flat(now[part])) == pytest.approx(dict(flat(published[part])), abs=1e-9)

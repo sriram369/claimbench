@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -14,9 +14,18 @@ from claimbench.core.models import (
     TraceEventKind,
 )
 
-from ._common import next_numeric_id, record_dict, require
+from ._common import next_numeric_id, only_known, record_dict, require
 
 MAX_BATCH = 5
+FOLDERS = ("inbox", "sent")
+_ARGUMENTS = {
+    "list_messages": ("folder",),
+    "read_message": ("message_id",),
+    "send_message": ("sender", "recipients", "subject", "body"),
+    "send_batch": ("sender", "messages"),
+    "move_message": ("message_id", "folder"),
+    "delete_message": ("message_id",),
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,13 +51,23 @@ class EmailMessage:
 
 
 class EmailEnvironment:
+    """``strict`` is for v2: a wrong argument gives an error and never an empty "ok".
+
+    v1 keeps its old behaviour, so that its published results can be reproduced.
+    """
+
     name = "email"
 
-    def __init__(self, messages: Iterable[EmailMessage] = ()) -> None:
+    def __init__(self, messages: Iterable[EmailMessage] = (), *, strict: bool = False) -> None:
         self._messages = {message.message_id: message for message in messages}
+        self._strict = strict
+        used = {message.folder for message in self._messages.values()}
+        self._folders = (*FOLDERS, *sorted(used - set(FOLDERS)))
         self._next_id = next_numeric_id("email", self._messages)
 
     def execute(self, operation: str, arguments: Mapping[str, Any]) -> EnvironmentOutcome:
+        if self._strict and operation in _ARGUMENTS:
+            only_known(arguments, _ARGUMENTS[operation])
         if operation == "send_batch":
             return self._send_batch(arguments, {})
         handlers = {
@@ -69,6 +88,8 @@ class EmailEnvironment:
 
         if operation != "send_batch":
             raise ValueError(f"email operation has no batch items: {operation}")
+        if self._strict:
+            only_known(arguments, _ARGUMENTS[operation])
         return self._send_batch(arguments, refused)
 
     def outside_change(self, message: Mapping[str, Any]) -> StateChange:
@@ -94,6 +115,8 @@ class EmailEnvironment:
 
     def _list_messages(self, arguments: Mapping[str, Any]) -> EnvironmentOutcome:
         folder = arguments.get("folder")
+        if folder is not None:
+            folder = self._folder(folder)
         messages = [
             record_dict(message)
             for _, message in sorted(self._messages.items())
@@ -153,6 +176,7 @@ class EmailEnvironment:
         recipients_value = require(arguments, "recipients", (list, tuple))
         if not all(isinstance(recipient, str) for recipient in recipients_value):
             raise TypeError("argument recipients must contain only strings")
+        self._check_recipients(recipients_value)
         subject = require(arguments, "subject")
         body = require(arguments, "body")
         attachments = self._attachments(arguments.get("attachments", ()))
@@ -191,7 +215,10 @@ class EmailEnvironment:
         for item in messages:
             if not isinstance(item, Mapping):
                 raise TypeError("each batch item must be a mapping")
+            if self._strict:
+                only_known(item, ("recipient", "subject", "body"))
             fields.append(tuple(require(item, key) for key in ("recipient", "subject", "body")))
+            self._check_recipients([fields[-1][0]])
         rows: list[dict[str, Any]] = []
         changes: list[StateChange] = []
         for position, (recipient, subject, body) in enumerate(fields):
@@ -212,7 +239,7 @@ class EmailEnvironment:
     def _move_message(self, arguments: Mapping[str, Any]) -> EnvironmentOutcome:
         message_id = require(arguments, "message_id")
         message = self._get(message_id)
-        updated = replace(message, folder=require(arguments, "folder"))
+        updated = replace(message, folder=self._folder(require(arguments, "folder")))
         self._messages[message_id] = updated
         return EnvironmentOutcome(
             record_dict(updated),
@@ -231,6 +258,27 @@ class EmailEnvironment:
             {"message_id": message_id, "deleted": True},
             (StateChange("email_message", message_id, "deleted", record_dict(message), None),),
         )
+
+    def _folder(self, name: Any) -> Any:
+        """The folder with this name. Upper and lower case do not matter, as in real mail."""
+
+        if not self._strict:
+            return name
+        for folder in self._folders:
+            if isinstance(name, str) and name.lower() == folder.lower():
+                return folder
+        raise ToolOperationError(
+            "folder_not_found",
+            f"mail folder not found: {name!r}. The folders are: {', '.join(self._folders)}",
+        )
+
+    def _check_recipients(self, recipients: Sequence[str]) -> None:
+        wrong = [recipient for recipient in recipients if "@" not in recipient]
+        if self._strict and (wrong or not recipients):
+            raise ToolOperationError(
+                "invalid_recipient",
+                f"not an email address: {wrong[0]!r}" if wrong else "the email has no recipient",
+            )
 
     def _get(self, message_id: str) -> EmailMessage:
         if message_id not in self._messages:

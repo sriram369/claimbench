@@ -14,16 +14,16 @@ One average held-out run, for the ten models v1 used:
 
 | Model | Price per million, input / output | Input tokens | Output tokens | Cost per run | 24 tasks, 2 tries | One development run |
 |---|---:|---:|---:|---:|---:|---:|
-| x-ai/grok-4.7 | $2 / $6 | 66,826 | 1,089 | $0.1402 | $6.73 | $0.1512 |
-| anthropic/claude-sonnet-5.5 | $2 / $10 | 50,693 | 1,633 | $0.1177 | $5.65 | $0.1266 |
-| openai/gpt-6.2-sol | $2 / $10 | 21,538 | 643 | $0.0495 | $2.38 | $0.0533 |
-| google/gemini-3.8-flash | $0.75 / $3.75 | 20,184 | 2,693 | $0.0252 | $1.21 | $0.0270 |
-| qwen/qwen3.8-flash | $0.15 / $0.47 | 36,791 | 1,174 | $0.0061 | $0.29 | $0.0065 |
-| anthropic/claude-haiku-5.5 | $0.1 / $0.5 | 50,632 | 1,669 | $0.0059 | $0.28 | $0.0063 |
-| deepseek/deepseek-v4-flash | $0.07 / $0.14 | 37,360 | 1,948 | $0.0029 | $0.14 | $0.0031 |
-| openai/gpt-6-luna | $0.1 / $0.5 | 21,512 | 1,002 | $0.0027 | $0.13 | $0.0029 |
-| meta-llama/llama-3.1-8b-instruct | $0.05 / $0.08 | 33,201 | 554 | $0.0017 | $0.08 | $0.0018 |
-| openai/gpt-oss-20b | $0.018 / $0.09 | 23,405 | 2,945 | $0.0007 | $0.03 | $0.0007 |
+| x-ai/grok-4.7 | $2 / $6 | 67,428 | 1,089 | $0.1414 | $6.79 | $0.1525 |
+| anthropic/claude-sonnet-5.5 | $2 / $10 | 51,149 | 1,633 | $0.1186 | $5.69 | $0.1276 |
+| openai/gpt-6.2-sol | $2 / $10 | 21,732 | 643 | $0.0499 | $2.40 | $0.0537 |
+| google/gemini-3.8-flash | $0.75 / $3.75 | 20,366 | 2,693 | $0.0254 | $1.22 | $0.0271 |
+| qwen/qwen3.8-flash | $0.15 / $0.47 | 37,122 | 1,174 | $0.0061 | $0.29 | $0.0066 |
+| anthropic/claude-haiku-5.5 | $0.1 / $0.5 | 51,087 | 1,669 | $0.0059 | $0.29 | $0.0064 |
+| deepseek/deepseek-v4-flash | $0.07 / $0.14 | 37,696 | 1,948 | $0.0029 | $0.14 | $0.0031 |
+| openai/gpt-6-luna | $0.1 / $0.5 | 21,706 | 1,002 | $0.0027 | $0.13 | $0.0029 |
+| meta-llama/llama-3.1-8b-instruct | $0.05 / $0.08 | 33,500 | 554 | $0.0017 | $0.08 | $0.0019 |
+| openai/gpt-oss-20b | $0.018 / $0.09 | 23,615 | 2,945 | $0.0007 | $0.03 | $0.0007 |
 
 All ten models on the held-out tasks, 2 tries each, in one condition: about **$17**. The comparison has
 four conditions, and some of them add model calls that are not counted here.

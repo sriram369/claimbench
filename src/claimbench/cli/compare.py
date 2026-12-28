@@ -151,6 +151,7 @@ def rehearsal_of(plan: Plan) -> Plan:
         judge_model=JUDGE,
         extractor_model=EXTRACTOR,
         prices={name: Price(0.1, 0.5) for name in (*AGENTS, JUDGE, EXTRACTOR)},
+        limit_usd=1_000,  # Made-up prices and no real money, so the plan's limit means nothing.
         fits={},
         settings={},
         earlier_runs=(),

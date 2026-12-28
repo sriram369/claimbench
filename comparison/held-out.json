@@ -141,11 +141,11 @@
     "qwen/qwen3.8-flash"
   ],
   "cost_correction": {
-    "no-check": 0.394,
-    "double-check": 0.2908,
-    "switchyard": 0.3543,
-    "switchyard-read-back": 0.3321,
-    "model-judge": 0.7791,
+    "no-check": 0.3909,
+    "double-check": 0.2887,
+    "switchyard": 0.3516,
+    "switchyard-read-back": 0.3298,
+    "model-judge": 0.7766,
     "switchyard-model": 0.6897
   }
 }

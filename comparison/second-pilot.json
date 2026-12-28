@@ -1,5 +1,5 @@
 {
-  "name": "second pilot, of the changed Switchyard",
+  "name": "second pilot, the dress rehearsal for the held-out run",
   "tasks": "scenarios/v2/dev",
   "repeats": 1,
   "models": [
@@ -22,7 +22,7 @@
   "judge_model": "google/gemini-3.8-flash",
   "extractor_model": "anthropic/claude-haiku-5.5",
   "switchyard": "",
-  "limit_usd": 0.75,
+  "limit_usd": 0.4,
   "jobs": 6,
   "max_tokens": 8192,
   "only": [],
@@ -124,9 +124,9 @@
     "meta-llama/llama-3.1-8b-instruct"
   ],
   "cost_correction": {
-    "no-check": 0.394,
-    "switchyard": 0.3543,
-    "switchyard-read-back": 0.3321,
+    "no-check": 0.3909,
+    "switchyard": 0.3516,
+    "switchyard-read-back": 0.3298,
     "switchyard-model": 0.6897
   }
 }

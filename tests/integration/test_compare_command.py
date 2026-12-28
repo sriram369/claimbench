@@ -259,6 +259,9 @@ def test_a_plan_without_a_switchyard_version_can_be_read_but_not_run(
 
 
 def test_a_rehearsal_never_uses_the_key(repository: Path) -> None:
+    # Its prices are made up, so a low limit in the plan must not stop it either.
+    path = repository / "comparison/dev.json"
+    path.write_text(json.dumps({**json.loads(path.read_text()), "limit_usd": 0.0001}))
     screen = Screen()
     assert screen.do("rehearse", "comparison/dev.json", "--out", "out3") == 0
     assert screen.calls == 0 and "These are scripted models, not real ones." in screen.text

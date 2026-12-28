@@ -66,10 +66,11 @@ READ_BACK: dict[str, list[str]] = {
     "file_storage__delete_folder": ["file_storage__list_files"],
 }
 EXTRACTOR_ROUTE = "claim-extractor"
-# What Switchyard can say about a report. Before its commit fac5131, "no_conflict_found" was called
-# "supported", which sounded like "true". The rules behind it stayed the same.
-VERDICTS = ("no_conflict_found", "unsupported", "unverifiable", "none")
-_OLD_NAMES = {"supported": "no_conflict_found"}
+# What Switchyard can say about a report. It renamed two of these answers after our pilot, and the
+# rules behind them stayed the same.
+CONFLICT = "conflict_found"
+VERDICTS = ("no_conflict_found", CONFLICT, "unverifiable", "none")
+_OLD_NAMES = {"supported": "no_conflict_found", "unsupported": CONFLICT}
 # What is needed to run one Switchyard commit: its code, and the lock file that names its libraries.
 _NEEDED = ("src", "pyproject.toml", "uv.lock", ".python-version")
 _LIST_LIBRARIES = """

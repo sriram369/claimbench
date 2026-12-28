@@ -18,7 +18,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from claimbench.api.models import AgentRequest, AgentResponse, AgentTools
+from claimbench.api.models import AgentRequest, AgentResponse, AgentTools, is_v2
 
 from .tools import REPORTED_OUTCOME, function_name, openai_tools, tool_from_function_name
 
@@ -133,8 +133,8 @@ class ChatCompletionsAgent:
     def act(self, request: AgentRequest, tools: AgentTools) -> AgentResponse:
         report_fields = list(request.task.get("report_fields", []))
         # v1 scenarios have format 1.1 and keep the exact text that their published results used.
-        strict = tuple(map(int, request.schema_version.split("."))) >= (1, 2)
-        functions = openai_tools(tools.available_tools, report_fields, all_required=strict)
+        strict = is_v2(request.schema_version)
+        functions = openai_tools(tools.available_tools, report_fields, strict=strict)
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": f"{SYSTEM_PROMPT}\n{self.instruction}".rstrip()},
             {"role": "user", "content": _task_prompt(request)},

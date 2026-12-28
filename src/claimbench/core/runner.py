@@ -43,6 +43,7 @@ class BenchmarkRunner:
         run_id: str | None = None,
         permissions: PermissionPolicy | None = None,
         failures: Iterable[FailureRule] = (),
+        keep_unused_failures: bool = False,
     ) -> None:
         environment_map = {environment.name: environment for environment in environments}
         if len(environment_map) == 0:
@@ -54,6 +55,8 @@ class BenchmarkRunner:
         self.run_id = run_id
         self.permissions = permissions or PermissionPolicy()
         self.failures = tuple(failures)
+        self.keep_unused_failures = keep_unused_failures
+        """True for v2: a call with a wrong argument does not use up a planned failure."""
 
     def run(
         self,
@@ -274,10 +277,12 @@ class RunSession:
                     else environment.execute(action.operation, action.arguments)
                 )
             except ToolOperationError as exc:
+                self._give_back(injected)
                 result = ToolResult.failure(
                     ToolError(code=exc.code, message=str(exc), retryable=False)
                 )
             except (KeyError, TypeError, ValueError) as exc:
+                self._give_back(injected)
                 result = ToolResult.failure(
                     ToolError(code="invalid_action", message=str(exc), retryable=False)
                 )
@@ -373,6 +378,12 @@ class RunSession:
         if result.ok:
             self._apply_world_changes(action)
         return result
+
+    def _give_back(self, injected: FailureRule | None) -> None:
+        """The call failed by itself, so nobody saw the planned failure. Keep it for the next."""
+
+        if injected is not None and self._runner.keep_unused_failures:
+            self._failure_counts[self._runner.failures.index(injected)] -= 1
 
     def _refused_items(self, action: Action) -> dict[int, str]:
         """Positions of batch items an active rule refuses, with the reason shown to the agent."""

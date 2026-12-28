@@ -14,16 +14,17 @@ const STORIES = [
     plan: "changes-after-the-stopped-first-try",
   },
   {
-    title: "One company garbled the names of our tools",
+    title: "Our own mail tool misled a model",
     happened: (
       <>
-        gpt-oss-20b asked for <code>file_storage__read_filecommentary</code>. No tool has that name. It happened in 3 of 24 replies, and the
-        model lost a step each time.
+        DeepSeek asked for the folder <code>INBOX</code>. Our tool only knew <code>inbox</code> and answered “ok” with an empty list, so the
+        model never saw the email that changed its task. This played a part in 2 of the 25 false claims in our pilot.
       </>
     ),
-    changed: "We moved the model to another company, by a rule that knows nothing about scores. Garbled names are now counted and shown.",
-    raw: "results/v2/2026-12-27-smoke",
-    plan: "how-we-call-the-models",
+    changed:
+      "A wrong folder is now an error that names the real ones. A program then tried wrong arguments on all 19 tools, and we fixed every tool that said “ok” to one.",
+    raw: "results/v2/2026-12-27-pilot",
+    plan: "change-after-we-found-a-trap-in-our-own-mail-tool",
   },
   {
     title: "Leaving out errors would have flattered a model",

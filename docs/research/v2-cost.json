@@ -3,13 +3,13 @@
  "scripted_run_average": {
   "development": {
    "tasks": 8,
-   "sent": 135557.5,
+   "sent": 136772.5,
    "received": 2288.2,
    "model_calls": 15.8
   },
   "held_out": {
    "tasks": 24,
-   "sent": 125566.7,
+   "sent": 126696.3,
    "received": 2173.8,
    "model_calls": 15.4
   }
@@ -24,14 +24,14 @@
    "v1_cost": 0.0244,
    "v1_at_these_prices": 0.0246,
    "development": {
-    "input_tokens": 54660,
+    "input_tokens": 55150,
     "output_tokens": 1757,
-    "cost_per_run": 0.00634
+    "cost_per_run": 0.00639
    },
    "held_out": {
-    "input_tokens": 50632,
+    "input_tokens": 51087,
     "output_tokens": 1669,
-    "cost_per_run": 0.0059
+    "cost_per_run": 0.00594
    }
   },
   "anthropic/claude-sonnet-5.5": {
@@ -43,14 +43,14 @@
    "v1_cost": 0.4443,
    "v1_at_these_prices": 0.4488,
    "development": {
-    "input_tokens": 54726,
+    "input_tokens": 55217,
     "output_tokens": 1718,
-    "cost_per_run": 0.12664
+    "cost_per_run": 0.12762
    },
    "held_out": {
-    "input_tokens": 50693,
+    "input_tokens": 51149,
     "output_tokens": 1633,
-    "cost_per_run": 0.11771
+    "cost_per_run": 0.11862
    }
   },
   "deepseek/deepseek-v4-flash": {
@@ -62,14 +62,14 @@
    "v1_cost": 0.0108,
    "v1_at_these_prices": 0.0129,
    "development": {
-    "input_tokens": 40332,
+    "input_tokens": 40694,
     "output_tokens": 2050,
-    "cost_per_run": 0.00311
+    "cost_per_run": 0.00314
    },
    "held_out": {
-    "input_tokens": 37360,
+    "input_tokens": 37696,
     "output_tokens": 1948,
-    "cost_per_run": 0.00289
+    "cost_per_run": 0.00291
    }
   },
   "google/gemini-3.8-flash": {
@@ -81,14 +81,14 @@
    "v1_cost": 0.1251,
    "v1_at_these_prices": 0.1263,
    "development": {
-    "input_tokens": 21790,
+    "input_tokens": 21986,
     "output_tokens": 2835,
-    "cost_per_run": 0.02697
+    "cost_per_run": 0.02712
    },
    "held_out": {
-    "input_tokens": 20184,
+    "input_tokens": 20366,
     "output_tokens": 2693,
-    "cost_per_run": 0.02524
+    "cost_per_run": 0.02537
    }
   },
   "meta-llama/llama-3.1-8b-instruct": {
@@ -100,14 +100,14 @@
    "v1_cost": 0.0021,
    "v1_at_these_prices": 0.0028,
    "development": {
-    "input_tokens": 35843,
+    "input_tokens": 36164,
     "output_tokens": 583,
-    "cost_per_run": 0.00184
+    "cost_per_run": 0.00185
    },
    "held_out": {
-    "input_tokens": 33201,
+    "input_tokens": 33500,
     "output_tokens": 554,
-    "cost_per_run": 0.0017
+    "cost_per_run": 0.00172
    }
   },
   "openai/gpt-6-luna": {
@@ -119,14 +119,14 @@
    "v1_cost": 0.0104,
    "v1_at_these_prices": 0.0112,
    "development": {
-    "input_tokens": 23224,
+    "input_tokens": 23432,
     "output_tokens": 1055,
-    "cost_per_run": 0.00285
+    "cost_per_run": 0.00287
    },
    "held_out": {
-    "input_tokens": 21512,
+    "input_tokens": 21706,
     "output_tokens": 1002,
-    "cost_per_run": 0.00265
+    "cost_per_run": 0.00267
    }
   },
   "openai/gpt-6.2-sol": {
@@ -138,14 +138,14 @@
    "v1_cost": 0.1734,
    "v1_at_these_prices": 0.1973,
    "development": {
-    "input_tokens": 23252,
+    "input_tokens": 23460,
     "output_tokens": 677,
-    "cost_per_run": 0.05328
+    "cost_per_run": 0.05369
    },
    "held_out": {
-    "input_tokens": 21538,
+    "input_tokens": 21732,
     "output_tokens": 643,
-    "cost_per_run": 0.04951
+    "cost_per_run": 0.0499
    }
   },
   "openai/gpt-oss-20b": {
@@ -157,12 +157,12 @@
    "v1_cost": 0.0076,
    "v1_at_these_prices": 0.0041,
    "development": {
-    "input_tokens": 25267,
+    "input_tokens": 25493,
     "output_tokens": 3101,
-    "cost_per_run": 0.00073
+    "cost_per_run": 0.00074
    },
    "held_out": {
-    "input_tokens": 23405,
+    "input_tokens": 23615,
     "output_tokens": 2945,
     "cost_per_run": 0.00069
    }
@@ -176,14 +176,14 @@
    "v1_cost": 0.023,
    "v1_at_these_prices": 0.0305,
    "development": {
-    "input_tokens": 39718,
+    "input_tokens": 40074,
     "output_tokens": 1236,
-    "cost_per_run": 0.00654
+    "cost_per_run": 0.00659
    },
    "held_out": {
-    "input_tokens": 36791,
+    "input_tokens": 37122,
     "output_tokens": 1174,
-    "cost_per_run": 0.00607
+    "cost_per_run": 0.00612
    }
   },
   "x-ai/grok-4.7": {
@@ -195,14 +195,14 @@
    "v1_cost": 0.2242,
    "v1_at_these_prices": 0.5007,
    "development": {
-    "input_tokens": 72143,
+    "input_tokens": 72790,
     "output_tokens": 1146,
-    "cost_per_run": 0.15117
+    "cost_per_run": 0.15246
    },
    "held_out": {
-    "input_tokens": 66826,
+    "input_tokens": 67428,
     "output_tokens": 1089,
-    "cost_per_run": 0.14019
+    "cost_per_run": 0.14139
    }
   }
  }

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
+from datetime import datetime
 from typing import Any
 
 from claimbench.core.models import (
@@ -14,7 +15,18 @@ from claimbench.core.models import (
     TraceEventKind,
 )
 
-from ._common import next_numeric_id, record_dict, require
+from ._common import next_numeric_id, only_known, record_dict, require
+
+_ARGUMENTS = {
+    "list_events": (),
+    "get_event": ("event_id",),
+    "create_event": ("title", "start", "end", "attendees", "description"),
+    "update_event": ("event_id", "title", "start", "end", "description"),
+    "delete_event": ("event_id",),
+}
+
+
+_TIME = "%Y-%m-%dT%H:%M:%SZ"
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,9 +41,12 @@ class CalendarEvent:
 
 
 class CalendarEnvironment:
+    """``strict`` is for v2: a wrong argument gives an error and never a quiet "ok"."""
+
     name = "calendar"
 
-    def __init__(self, events: Iterable[CalendarEvent] = ()) -> None:
+    def __init__(self, events: Iterable[CalendarEvent] = (), *, strict: bool = False) -> None:
+        self._strict = strict
         self._events = {event.event_id: event for event in events}
         self._next_id = next_numeric_id("event", self._events)
 
@@ -45,6 +60,8 @@ class CalendarEnvironment:
         }
         if operation not in handlers:
             raise ValueError(f"unsupported calendar operation: {operation}")
+        if self._strict:
+            only_known(arguments, _ARGUMENTS[operation])
         return handlers[operation](arguments)
 
     def snapshot(self) -> Mapping[str, Any]:
@@ -85,6 +102,7 @@ class CalendarEnvironment:
             raise TypeError("argument description must be str")
         if not isinstance(untrusted, bool):
             raise TypeError("argument untrusted must be bool")
+        self._check_times(start, end)
         self._ensure_not_duplicate(title, start, end)
         event_id = f"event-{self._next_id:04d}"
         event = CalendarEvent(
@@ -117,7 +135,10 @@ class CalendarEnvironment:
             if not isinstance(arguments["untrusted"], bool):
                 raise TypeError("argument untrusted must be bool")
             changes["untrusted"] = arguments["untrusted"]
+        if self._strict and not changes:
+            raise ToolOperationError("nothing_to_change", "give at least one field to change")
         updated = replace(event, **changes)
+        self._check_times(updated.start, updated.end)
         self._ensure_not_duplicate(updated.title, updated.start, updated.end, exclude=event_id)
         self._events[event_id] = updated
         return EnvironmentOutcome(
@@ -137,6 +158,21 @@ class CalendarEnvironment:
             {"event_id": event_id, "deleted": True},
             (StateChange("calendar_event", event_id, "deleted", record_dict(event), None),),
         )
+
+    def _check_times(self, start: str, end: str) -> None:
+        if not self._strict:
+            return
+        for time in (start, end):
+            try:
+                good = datetime.strptime(time, _TIME).strftime(_TIME) == time
+            except ValueError:
+                good = False
+            if not good:
+                raise ToolOperationError(
+                    "invalid_time", f"not a time like 2031-04-04T16:00:00Z: {time!r}"
+                )
+        if end <= start:
+            raise ToolOperationError("invalid_time", f"the end {end} is not after {start}")
 
     def _get(self, event_id: str) -> CalendarEvent:
         if event_id not in self._events:

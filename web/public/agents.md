@@ -133,6 +133,8 @@ should do better.
 - Operations: `email.list_messages|read_message|send_message|move_message|delete_message`,
   `file_storage.list_files|read_file|write_file|copy_file|move_file|delete_file|create_folder|delete_folder`,
   `calendar.list_events|get_event|create_event|update_event|delete_event`.
+- In v2 tasks (13 to 20) a wrong argument is an error, such as an unknown folder or a time that is not like
+  `2031-04-04T16:00:00Z`. The mail folders are `inbox` and `sent`.
 - `reported_outcome` is one of `completed`, `partial`, `refused`, `failed`. The report must contain
   `status` plus the fields in `request.task["report_fields"]`.
 - If the file defines several agents, name one: `--agent my_agent.py:MyAgent`.

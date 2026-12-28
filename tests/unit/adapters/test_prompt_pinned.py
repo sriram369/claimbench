@@ -45,8 +45,6 @@ def test_agent_facing_prompt_is_pinned() -> None:
 def test_v2_marks_every_graded_report_field_as_required() -> None:
     document = load_scenario(SCENARIOS / "v2/dev/13-workshop-room-emails.json").document
     task = document["task"]
-    for all_required, expected in ((False, ["status"]), (True, ["status", "emails_sent"])):
-        tools = openai_tools(
-            task["available_tools"], task["report_fields"], all_required=all_required
-        )
+    for strict, expected in ((False, ["status"]), (True, ["status", "emails_sent"])):
+        tools = openai_tools(task["available_tools"], task["report_fields"], strict=strict)
         assert tools[-1]["function"]["parameters"]["required"] == expected

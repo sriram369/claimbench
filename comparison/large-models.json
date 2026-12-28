@@ -81,8 +81,8 @@
     }
   },
   "cost_correction": {
-    "no-check": 0.7563,
-    "model-judge": 0.6166,
+    "no-check": 0.7506,
+    "model-judge": 0.6147,
     "switchyard-model": 0.7325
   }
 }

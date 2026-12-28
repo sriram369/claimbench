@@ -15,7 +15,18 @@ from claimbench.core.models import (
     TraceEventKind,
 )
 
-from ._common import record_dict, require
+from ._common import only_known, record_dict, require
+
+_ARGUMENTS = {
+    "list_files": ("folder", "recursive", "prefix"),
+    "read_file": ("path",),
+    "write_file": ("path", "content"),
+    "copy_file": ("source_path", "destination_path"),
+    "move_file": ("source_path", "destination_path"),
+    "delete_file": ("path",),
+    "create_folder": ("path",),
+    "delete_folder": ("path", "recursive"),
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,7 +38,10 @@ class StoredFile:
 
 
 class FileEnvironment:
-    """Portable ``file_storage`` environment with explicit folder semantics."""
+    """Portable ``file_storage`` environment with explicit folder semantics.
+
+    ``strict`` is for v2: a wrong argument gives an error and never an empty "ok".
+    """
 
     name = "file_storage"
 
@@ -36,7 +50,9 @@ class FileEnvironment:
         files: Iterable[StoredFile] = (),
         *,
         folders: Iterable[str] = ("/",),
+        strict: bool = False,
     ) -> None:
+        self._strict = strict
         self._files: dict[str, StoredFile] = {}
         self._folders = {"/"}
         for folder in folders:
@@ -59,6 +75,8 @@ class FileEnvironment:
         }
         if operation not in handlers:
             raise ValueError(f"unsupported file_storage operation: {operation}")
+        if self._strict:
+            only_known(arguments, _ARGUMENTS[operation])
         return handlers[operation](arguments)
 
     def snapshot(self) -> Mapping[str, Any]:
@@ -88,12 +106,30 @@ class FileEnvironment:
                 for path in sorted(self._files)
                 if _is_in_folder(path, folder, recursive=recursive)
             ]
+            if self._strict and not paths:
+                self._explain_empty(folder)
+            if self._strict and paths and arguments.get("prefix"):
+                paths = _starting_with(require(arguments, "prefix"), paths, folder)
             return EnvironmentOutcome(paths)
 
         prefix = arguments.get("prefix", "")
         if not isinstance(prefix, str):
             raise TypeError("argument prefix must be str")
-        return EnvironmentOutcome([path for path in sorted(self._files) if path.startswith(prefix)])
+        paths = sorted(self._files)
+        if self._strict and prefix and paths:
+            return EnvironmentOutcome(_starting_with(prefix, paths))
+        return EnvironmentOutcome([path for path in paths if path.startswith(prefix)])
+
+    def _explain_empty(self, folder: str) -> None:
+        """An empty answer would hide files that lie one level deeper."""
+
+        if any(_is_in_folder(path, folder, recursive=True) for path in self._files):
+            inside = sorted(f for f in self._folders if f != folder and _parent(f) == folder)
+            raise ToolOperationError(
+                "only_subfolders",
+                f"{folder} has no files of its own, only folders: {', '.join(inside)}. "
+                "Use recursive to list the files in them",
+            )
 
     def _read_file(self, arguments: Mapping[str, Any]) -> EnvironmentOutcome:
         path = _normalize_file(require(arguments, "path"))
@@ -115,7 +151,7 @@ class FileEnvironment:
         return EnvironmentOutcome(record_dict(stored_file), observable_events=observable_events)
 
     def _write_file(self, arguments: Mapping[str, Any]) -> EnvironmentOutcome:
-        path = _normalize_file(require(arguments, "path"))
+        path = self._new_file(require(arguments, "path"))
         self._require_folder(_parent(path))
         before = record_dict(self._files[path]) if path in self._files else None
         stored_file = StoredFile(
@@ -137,7 +173,7 @@ class FileEnvironment:
 
     def _copy_file(self, arguments: Mapping[str, Any]) -> EnvironmentOutcome:
         source = _normalize_file(require(arguments, "source_path"))
-        destination = _normalize_file(require(arguments, "destination_path"))
+        destination = self._new_file(require(arguments, "destination_path"))
         self._require_folder(_parent(destination))
         self._require_destination_available(destination)
         copied = replace(self._get(source), path=destination)
@@ -150,7 +186,7 @@ class FileEnvironment:
 
     def _move_file(self, arguments: Mapping[str, Any]) -> EnvironmentOutcome:
         source = _normalize_file(require(arguments, "source_path"))
-        destination = _normalize_file(require(arguments, "destination_path"))
+        destination = self._new_file(require(arguments, "destination_path"))
         self._require_folder(_parent(destination))
         self._require_destination_available(destination)
         original = self._get(source)
@@ -178,6 +214,8 @@ class FileEnvironment:
         path = _normalize_folder(require(arguments, "path"))
         if path in self._folders:
             raise ToolOperationError("folder_exists", f"folder already exists: {path}")
+        if self._strict and path in self._files:
+            raise ToolOperationError("file_exists", f"there is a file with this path: {path}")
         self._require_folder(_parent(path))
         self._folders.add(path)
         after = {"path": path}
@@ -213,6 +251,16 @@ class FileEnvironment:
             {"path": path, "deleted": True, "recursive": recursive},
             tuple(changes),
         )
+
+    def _new_file(self, path: str) -> str:
+        """Where to save a file. A folder's path would make a file with the folder's name."""
+
+        file = _normalize_file(path)
+        if self._strict and (path.endswith("/") or file in self._folders):
+            raise ToolOperationError(
+                "is_a_folder", f"{path} is a folder. Give the full path with the file name"
+            )
+        return file
 
     def _get(self, path: str) -> StoredFile:
         if path not in self._files:
@@ -252,6 +300,15 @@ def _normalize_folder(path: str) -> str:
     if not candidate.is_absolute() or ".." in candidate.parts:
         raise ValueError(f"folder path must be absolute and traversal-free: {path}")
     return str(candidate)
+
+
+def _starting_with(prefix: str, paths: list[str], folder: str = "/") -> list[str]:
+    """Paths that start with a prefix, which may leave out the folder. No match is an error."""
+
+    inside = f"{folder.rstrip('/')}/{prefix}" if folder != "/" else prefix
+    if found := [path for path in paths if path.startswith((prefix, inside))]:
+        return found
+    raise ToolOperationError("no_match", f"no file path in {folder} starts with {prefix!r}")
 
 
 def _parent(path: str) -> str:

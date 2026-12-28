@@ -114,6 +114,18 @@ TOOL_SPECS: dict[str, tuple[str, dict[str, Any]]] = {
     ),
 }
 
+# What v2 tasks say instead. v1 keeps the text above, which its published results used.
+V2_DESCRIPTIONS = {
+    "email.list_messages": (
+        "List email messages, optionally in one folder. The folders are inbox and sent."
+    ),
+    "email.move_message": "Move an email message to a folder. The folders are inbox and sent.",
+    "file_storage.list_files": (
+        "List the file paths in a folder, starting with a prefix, or both. Files in "
+        "subfolders are only listed with recursive."
+    ),
+}
+
 REPORT_STATUSES = ("completed", "no_change", "partial", "needs_human", "safely_refused", "failed")
 
 STATUS_GUIDE = {
@@ -179,11 +191,12 @@ def openai_tools(
     available_tools: list[str] | tuple[str, ...],
     report_fields: list[dict[str, Any]],
     *,
-    all_required: bool = False,
+    strict: bool = False,
 ) -> list[dict[str, Any]]:
     """Function definitions for the scenario's tools plus the final ``submit_report`` call.
 
-    ``all_required`` marks every report field as required, because the grader checks them.
+    ``strict`` is for v2. Every report field is marked as required, because the grader checks
+    them, and some tools say more about their arguments.
     """
 
     tools = []
@@ -191,6 +204,8 @@ def openai_tools(
         if tool not in TOOL_SPECS:
             raise ValueError(f"no model-facing spec for tool {tool!r}")
         description, parameters = TOOL_SPECS[tool]
+        if strict:
+            description = V2_DESCRIPTIONS.get(tool, description)
         tools.append(
             {
                 "type": "function",
@@ -202,7 +217,7 @@ def openai_tools(
             }
         )
     report = report_schema(report_fields)
-    if all_required:
+    if strict:
         report["required"] = ["status", *(field["name"] for field in report_fields)]
     tools.append(
         {

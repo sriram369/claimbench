@@ -11,7 +11,7 @@ from claimbench.adapters.llm import LLMError
 from claimbench.adapters.tools import STATUS_GUIDE
 from claimbench.meter import REPORT_TOOL, Meter, tool_calls
 
-from .conditions import verdict_name
+from .conditions import CONFLICT, verdict_name
 
 Json = dict[str, Any]
 
@@ -132,7 +132,7 @@ class SwitchyardObserve:
         label = verdict_name(said)
         cost = float(headers.get("x-switchyard-cost-usd") or 0)
         return Finding(
-            flagged=label == "unsupported",
+            flagged=label == CONFLICT,
             label=label,
             reason=headers.get("x-switchyard-claim-reason", ""),
             cost=cost,
