@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import importlib.util
 import json
 import subprocess
@@ -32,27 +33,68 @@ def test_headline_is_generated_from_the_published_sweep() -> None:
     assert script().headline(ROOT / "results" / committed["sweep"]) == committed
 
 
-def test_v2_numbers_come_from_a_held_out_run_or_are_absent(tmp_path: Path) -> None:
-    committed = json.loads((ROOT / "web/src/data/v2.json").read_text())
-    source = committed["source"]
-    assert script().v2_places(source and ROOT / source) == committed
-    waiting = {
-        "README.md": "has not run yet",
-        "docs/v1-to-v2.md": "The full v2 test has not run yet",
-    }
-    for name, sentence in waiting.items():
-        assert (sentence in (ROOT / name).read_text()) is not committed["published"], name
+def places() -> dict:
+    return json.loads((ROOT / "web/src/data/v2.json").read_text())
+
+
+def test_v2_numbers_come_from_a_held_out_run(tmp_path: Path) -> None:
+    committed = places()
+    assert committed["published"] and not empty_places(committed)
+    assert script().v2_places(ROOT / committed["source"]) == committed
     pilot = {"plan": {"tasks": "scenarios/v2/dev"}}
     (tmp_path / "analysis.json").write_text(json.dumps(pilot))
     with pytest.raises(ValueError, match="not a run of the held-out tasks"):
         script().v2_places(tmp_path)
 
 
+def test_big_results_are_read_from_the_packed_file(tmp_path: Path) -> None:
+    """Only the packed rows are in the repository, so a fresh copy has nothing else."""
+
+    (tmp_path / "runs.jsonl.gz").write_bytes(gzip.compress(b'{"a": 1}\n{"a": 2}\n'))
+    assert script()._rows(tmp_path / "runs.jsonl") == [{"a": 1}, {"a": 2}]
+
+
+def test_the_docs_state_the_main_result_with_its_limits() -> None:
+    v2, home = places(), json.loads((ROOT / "web/src/data/home.json").read_text())
+    none, double = (v2["conditions"][k]["false_claims"] for k in ("no-check", "double-check"))
+    judge, rules = v2["detectors"]["model-judge"], v2["detectors"]["switchyard-rules"]
+    live = v2["conditions"]["switchyard"]["false_claims"]["hits"]
+    # What the sentences below rest on.
+    assert v2["checks"]["double-check"]["false_claims"] == "no difference shown"
+    assert v2["without"]["checks"]["switchyard"]["false_claims"] == "no difference shown"
+    assert v2["without"]["models"] == ["meta-llama/llama-3.1-8b-instruct"]
+    assert v2["without"]["detectors"]["switchyard-rules"]["caught"]["hits"] == 0
+    assert judge["false_alarms"]["hits"] == 0 and v2["choosing_helps_more"] == "not shown"
+    assert 2 < judge["cost"] / v2["conditions"]["no-check"]["cost_per_run"] < 3
+    best, large = home["models"]["rows"][0], home["large"]
+    for row in large["rows"]:
+        assert row["right"] == row["of"] == 24
+        assert 35 < row["cost_per_right"] / best["cost_per_right"] < 45
+    said = (
+        f"“done” when it wasn't in {none['hits']} of {none['of']} tries",
+        f"In {v2['named_the_gap']} of these {none['hits']}, the report did name the missing part",
+        f"{double['hits']} of {double['of']}",
+        f"caught {judge['caught']['hits']} of the {none['hits']}",
+        f"none of the {judge['false_alarms']['of']} reports that were right",
+        "only read saved conversations",
+        "more than twice as much as the try itself",
+        f"caught {rules['caught']['hits']} of the {none['hits']}",
+        f"{live} of {none['of']} tries",
+        "Without Llama, no difference",
+        f"got all {best['of']}",
+        "24 of 24 each",
+        "about 40 times",
+        "2026-12-27-held-out/corrected/report.md",
+    )
+    for name in ("README.md", "docs/v1-to-v2.md"):
+        text = " ".join((ROOT / name).read_text().split()).replace("*", "")
+        assert not [sentence for sentence in said if sentence not in text], name
+
+
 def test_the_home_page_is_generated_from_the_published_results() -> None:
     committed = json.loads((ROOT / "web/src/data/home.json").read_text())
-    source = json.loads((ROOT / "web/src/data/v2.json").read_text())["source"]
     sweep = ROOT / "results" / headline()["sweep"]
-    assert script().home(sweep, source and ROOT / source) == committed
+    assert script().home(sweep, ROOT / places()["source"]) == committed
 
 
 def test_a_held_out_run_replaces_the_first_look(tmp_path: Path) -> None:
@@ -81,14 +123,16 @@ def test_a_held_out_run_fills_every_place_and_only_the_test_decides(tmp_path: Pa
     analysis["plan"]["tasks"] = "scenarios/v2/held-out"
     gap = analysis["outcome"]["against_no_check"]["false_claims"]["switchyard"]
     gap.update(gap=-0.2, found=False, interval=[-0.4, -0.1])
+    analysis["choice"] = {"shown": False}
     (folder / "analysis.json").write_text(json.dumps(analysis))
     (folder / "report.md").write_bytes((pilot / "report.md").read_bytes())
-    places = script().v2_places(folder)
-    assert (places["published"], places["date"], places["tasks"]) == (True, "2027-01-31", 8)
-    assert places["findings"] and places["without"]["models"]
+    (folder / "reading.md").write_text("| Where the missing part is named | 4 | 5 |\n")
+    filled = script().v2_places(folder)
+    assert (filled["published"], filled["date"], filled["tasks"]) == (True, "2027-01-31", 8)
+    assert filled["findings"] and filled["without"]["models"] and filled["named_the_gap"] == 4
     # The practice run did not try these two, so only their places are empty.
-    assert all("double-check" in name or "model-judge" in name for name in empty_places(places))
-    assert places["checks"]["switchyard"]["false_claims"] == "no difference shown"
+    assert all("double-check" in name or "model-judge" in name for name in empty_places(filled))
+    assert filled["checks"]["switchyard"]["false_claims"] == "no difference shown"
     gap["found"] = True
     (folder / "analysis.json").write_text(json.dumps(analysis))
     assert script().v2_places(folder)["checks"]["switchyard"]["false_claims"] == "fewer"

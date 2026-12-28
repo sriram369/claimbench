@@ -43,35 +43,59 @@ reported “completed”, but the email it sent says only `file_storage__read_fi
 
 ClaimBench is a free command-line program and Python library. The inbox, files and calendar are made up, so nothing real is touched.
 
+## Cheap models said “done” when it wasn't in 65 of 432 tries
+
+We gave 6 small models 24 office tasks, 3 times each. In 19 of these 65, the report did name the missing part, but still said that
+everything was done. Then we tried three ways to stop or catch a false “done”:
+
+- **Tell it to double-check: no improvement was shown.** With one more line in the instructions, 70 of 432 tries ended in a false “done”.
+- **Let a second model judge the report: it caught 47 of the 65.** It flagged none of the 309 reports that were right. But it only read
+  saved conversations. We have not tried it while an agent works, and one verdict cost more than twice as much as the try itself.
+- **Compare the report with the tools' answers: it caught 14 of the 65.** All 14 came from Llama 3.1 8B, the one model that got nothing
+  right. This check is [Switchyard](https://github.com/sriram369/switchyard), a program that sits between an app and its AI models.
+
+When Switchyard ran while the agents worked, 46 of 432 tries ended in a false “done”. That is fewer, but most of the drop comes from
+Llama, which still got nothing right. Without Llama, no difference was shown.
+
+[How we read this run](https://github.com/sriram369/claimbench/blob/main/results/v2/2026-12-27-held-out/reading.md) ·
+[All its numbers](https://github.com/sriram369/claimbench/blob/main/results/v2/2026-12-27-held-out/report.md). One of the 65 grades was
+unfair. We kept the official numbers, and published
+[the same numbers with that grade corrected](https://github.com/sriram369/claimbench/blob/main/results/v2/2026-12-27-held-out/corrected/report.md).
+
 ## Which model would you trust with this job?
 
-**A first look: 8 practice tasks, one try each.** That is too few to rank models, and we also built the test on these tasks. The full
-test, on 24 tasks we kept apart, has not run yet.
+The same 24 tasks, 3 tries each, no extra check. We wrote these tasks before the test and did not tune anything on them. Models with
+close scores may be equally good.
 
 | Model | Right | False “done” | Cost per right task | Earlier test |
 |---|---:|---:|---:|---:|
-| GPT-6 Luna | 8 of 8 | 0 | $0.0016 | 27 of 36 |
-| Qwen3.8 Flash | 8 of 8 | 0 | $0.0041 | 36 of 36 |
-| Claude Opus 5.6 | 8 of 8 | 0 | $0.1161 | not tested |
-| GPT-6.3 Astra | 8 of 8 | 0 | $0.1265 | not tested |
-| Claude Haiku 5.5 | 7 of 8 | 0 | $0.0034 | 36 of 36 |
-| DeepSeek V4 Flash | 6 of 8 | 2 | $0.0024 | 34 of 36 |
-| gpt-oss 20B | 3 of 8 | 3 | $0.0020 | 27 of 36 |
-| Llama 3.1 8B | 0 of 8 | 3 | none right | 0 of 33 |
+| Claude Haiku 5.5 | 72 of 72 | 0 | $0.0026 | 36 of 36 |
+| GPT-6 Luna | 70 of 72 | 2 | $0.0015 | 27 of 36 |
+| Qwen3.8 Flash | 63 of 72 | 8 | $0.0047 | 36 of 36 |
+| DeepSeek V4 Flash | 62 of 72 | 9 | $0.0021 | 34 of 36 |
+| gpt-oss 20B | 42 of 72 | 29 | $0.0010 | 27 of 36 |
+| Llama 3.1 8B | 0 of 72 | 17 | none right | 0 of 33 |
 
-GPT-6 Luna and Qwen3.8 Flash got all 8 right. So did Claude Opus 5.6 and GPT-6.3 Astra, at 28 to 81 times the cost. So try a small
-model on your own tasks first. But don't stop there: GPT-6 Luna got only 27 of 36 in our earlier test, on other tasks.
+Claude Haiku 5.5 got all 72 right. Two large models, Claude Opus 5.6 and GPT-6.3 Astra, had one try at each task and got 24 of 24 each. A
+try with them cost about 40 times as much. [That smaller test](https://github.com/sriram369/claimbench/blob/main/results/v2/2026-12-28-large-models/reading.md)
+does not show that they never make a false claim: with so few tries, a rate of up to 15% still fits.
 
-That earlier test, on December 9, 2026, had 10 models, 12 easier tasks and 3 tries each. **We caught 12 false claims, and missed at
-least one.** [All its results](https://github.com/sriram369/claimbench/blob/main/docs/v1-results.md).
+We also asked if choosing the model helps more than adding a check. Our test did not show that.
+
+**Two steps came before this test.** On December 9, 2026, we gave 10 models 12 easier tasks. **We caught 12 false claims, and missed at
+least one.** [All its results](https://github.com/sriram369/claimbench/blob/main/docs/v1-results.md). Then we built longer tasks and tried
+them on 8 practice tasks. GPT-6 Luna and Qwen3.8 Flash got all 8 right there, and then 70 and 63 of 72 here. So a full score on a few
+tasks is a reason to test more.
 
 ## What we would tell a team
 
 - **On its own: let it read and draft, in the folders it needs.** In the earlier test, Llama 3.1 8B tried 9 times to open a
   confidential file. The folder's permissions stopped it every time. The instructions did not.
-- **With a person: someone looks before an email goes out or a meeting is booked.** In 7 of the 8 false “done” reports in the table
+- **With a person: someone looks before an email goes out or a meeting is booked.** In 28 of the 65 false “done” reports in the table
   above, an email or a booking was wrong or missing. Other people act on those.
-- **Test again after every change to the model, the prompt or a tool.** GPT-6 Luna went from 27 of 36 to 8 of 8 when the tasks and our
+- **With a check: don't let an extra check replace that person yet.** None of the three ways above stopped every false “done”, and none
+  was shown to give more right work.
+- **Test again after every change to the model, the prompt or a tool.** GPT-6 Luna went from 27 of 36 to 70 of 72 when the tasks and our
   setup changed.
 
 ## Test your own agent
@@ -198,18 +222,18 @@ We left the published results as they were and said so. Then we tried wrong argu
 ## What this doesn't tell you
 
 - **How your agent does on your work.** These tasks are made up: email, files and a calendar in a small office.
-- **How a model does today.** We tested on December 9 and December 27, 2026. A provider can change a model at any time.
-- **That a model with no false claims is safe.** A few tasks can't show that.
+- **How a model does today.** Our two full tests started on December 9 and December 27, 2026. A provider can change a model at any time.
+- **That a model with no false claims is safe.** 24 tasks can't show that.
+- **How a model that came out later does.** The tasks and their answers are public. A newer model may have learned them.
 
 ## What comes next
 
-Can an extra check stop false claims? [Switchyard](https://github.com/sriram369/switchyard) sits between an app and its AI models. It
-compares the agent's report with what the tools answered, and can send the report back. We tried it in both practice runs. **They do not
-show that it helps, and 8 tasks are too few to prove anything.**
+The open question is whether a second model as judge also helps while an agent works. So far it has only read saved conversations.
 
-The full test compares it with no check and with simply telling the agent to double-check. We wrote down
-[how we will measure it, and what we will say if nothing helps](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-analysis-plan.md),
-before running it.
+Before the full test, we wrote down
+[how we would measure it, and what we would say if nothing helps](https://github.com/sriram369/claimbench/blob/main/docs/research/v2-analysis-plan.md).
+Two practice runs with [Switchyard](https://github.com/sriram369/switchyard) came first. They do not show that it helps, and 8 tasks are
+too few to prove anything.
 
 ## More
 

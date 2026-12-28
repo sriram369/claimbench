@@ -13,13 +13,15 @@ export type ModelRow = Score & {
   v1: Score | null;
 };
 
-type ModelScores = { practice: boolean; sources: string[]; tasks: number; tries: number; rows: ModelRow[] };
+type ModelScores = { sources: string[]; tasks: number; tries: number; rows: ModelRow[] };
 
 /** The home page's numbers. scripts/build_site_data.py writes them from the result files. */
 export const home = data as unknown as {
   models: ModelScores;
-  /** The practice tasks, the first time. Null while `models` still shows them. */
-  first_look: ModelScores | null;
+  /** The practice tasks, the first time. */
+  first_look: ModelScores;
+  /** Two large models on the same tasks as `models`, one try each. Never mixed with the small ones. */
+  large: ModelScores & { /** The highest rate of false claims that so few tries still allow. */ up_to: number };
   second_try: {
     source: string;
     tasks: number;
@@ -36,4 +38,11 @@ export const home = data as unknown as {
     booked: { title: string; start: string };
   };
   sample: { command: string; lines: string[] };
+};
+
+/** How much more a try with a large model cost than one with this model, to the nearest ten.
+    Both got every task right, so the cost per right task is the cost per try. */
+export const priceTimes = (small: ModelRow) => {
+  const costs = home.large.rows.map((r) => r.cost_per_right! / small.cost_per_right!);
+  return Math.round(costs.reduce((a, b) => a + b, 0) / costs.length / 10) * 10;
 };

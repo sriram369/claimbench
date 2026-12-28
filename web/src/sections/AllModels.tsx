@@ -2,7 +2,6 @@ import { useMemo, type ReactNode } from "react";
 import { Heatmap } from "@/components/Charts";
 import { Marks, MarksKey } from "@/components/Marks";
 import headline from "@/data/headline.json";
-import { home } from "@/lib/home";
 import { modelRows, runFile, type Sweep } from "@/lib/data";
 import { longDate, modelName } from "@/lib/names";
 import { tree } from "@/lib/site";
@@ -11,12 +10,12 @@ const h = headline;
 const [missed] = h.missed_false_claims;
 
 /** The first full test (v1): each model in one row, then each model on each task. */
-export function AllModels({ sweep, heading }: { sweep: Sweep; heading?: ReactNode }) {
+export function AllModels({ sweep, heading }: { sweep: Sweep; heading: ReactNode }) {
   const rows = useMemo(() => modelRows(sweep.summary), [sweep]);
   const m = sweep.manifest;
   return (
     <>
-      <section aria-label="Every model" className={heading ? "block" : "first"}>
+      <section aria-label="Every model" className="block">
         {heading}
         <table className="trust has-links">
           <caption className="sr-only">Results of each model in the first full test</caption>
@@ -63,7 +62,7 @@ export function AllModels({ sweep, heading }: { sweep: Sweep; heading?: ReactNod
           </p>
           <p>
             {h.perfect_models} of {h.models} models got everything right, so these tasks are too easy. We wrote longer ones, and the{" "}
-            <a href="#/">home page</a> {home.models.practice ? "has a first look at them" : "shows how the models did on them"}.
+            <a href="#/">home page</a> shows how the models did on them.
           </p>
         </div>
         <p className="method">

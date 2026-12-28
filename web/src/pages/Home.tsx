@@ -1,3 +1,4 @@
+import { CatchIt } from "@/sections/home/CatchIt";
 import { Decisions } from "@/sections/home/Decisions";
 import { ModelTable } from "@/sections/home/ModelTable";
 import { Recording } from "@/sections/home/Recording";
@@ -13,6 +14,7 @@ export function HomePage() {
         <p>ClaimBench gives an AI agent a practice job, then opens the inbox, files and calendar to see if what it said is true.</p>
         <Recording />
       </section>
+      <CatchIt />
       <ModelTable />
       <Decisions />
       <YourAgent />

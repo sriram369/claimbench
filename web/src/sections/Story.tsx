@@ -11,7 +11,7 @@ export function Story() {
     {
       wrong: "The tasks were too easy, and one rule had a gap",
       evidence: `${h.perfect_models} of ${h.models} models got everything right, and our rule missed a false claim.`,
-      now: `32 longer tasks, meant to be harder, are built, and the rule now covers the case it missed.${v2.published ? ` The full v2 test ran on ${longDate(v2.date)}.` : " So far they have had only a first look on 8 practice tasks. The full v2 test has not run yet."}`,
+      now: `32 longer tasks, meant to be harder, are built, and the rule now covers the case it missed. The full v2 test started on ${longDate(v2.date)}, and is done.`,
     },
     {
       wrong: "The page was hard to understand",
@@ -30,7 +30,7 @@ export function Story() {
         From v1 to v2
       </h2>
       <p className="under">
-        v1 is what was published before this work (release 0.3.0). v2 is the work happening now, planned as release 2.0.0. We kept v1, so you
+        v1 is what was published before this work (release 0.3.0). v2 is the work since then, planned as release 2.0.0. We kept v1, so you
         can see what changed and why.
       </p>
       <div className="story-shots">

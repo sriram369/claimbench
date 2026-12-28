@@ -1,7 +1,11 @@
 # The v2 comparison
 
 Can an extra check stop AI agents from saying "done" when they are not? These files say exactly what will be
-run. **There are no held-out results yet.** The pilot on the practice tasks is finished:
+run. **The held-out run is finished:** [what we saw, read by hand](../results/v2/2026-12-27-held-out/reading.md) and
+[its counts](../results/v2/2026-12-27-held-out/report.md). Two large models then did the same tasks with no check:
+[what we saw](../results/v2/2026-12-28-large-models/reading.md).
+
+The steps before it: the pilot on the practice tasks,
 [what we saw, read by hand](../results/v2/2026-12-27-pilot/reading.md) and
 [its counts](../results/v2/2026-12-27-pilot/report.md). It does not show that Switchyard helps, and eight tasks are too few to prove
 anything. Two large models then did the same tasks with no check:
@@ -20,9 +24,9 @@ lists [what changed after the first](../docs/research/v2-analysis-plan.md#change
 | [`pilot.json`](pilot.json) | Stage 1: a small run on the development tasks |
 | [`frontier.json`](frontier.json) | Two large models on the same tasks, with no check. A first impression, never mixed with the six small ones |
 | [`second-pilot.json`](second-pilot.json) | Stage 3, finished: a dress rehearsal for the held-out run, with the new Switchyard version, the fixed tools and real models |
-| [`held-out.json`](held-out.json) | Stage 5: the real comparison, on tasks we never tuned on |
-| [`large-models.json`](large-models.json) | **Optional, not decided.** The two large models on the same tasks as stage 5, with no check. It has its own table and is never mixed with the six small ones |
-| [`frozen/FROZEN.json`](frozen/FROZEN.json) | Stage 4, finished: a fingerprint of the program, tasks, grader, plans and analysis. The held-out run refuses to start if one of these files has changed. Frozen a second time on 2026-12-27, before any held-out task was run, after [a fix to the ranges](../docs/research/v2-analysis-plan.md#change-after-we-tried-the-report-on-made-up-results) |
+| [`held-out.json`](held-out.json) | Stage 5, finished: the real comparison, on tasks we never tuned on |
+| [`large-models.json`](large-models.json) | Optional, finished. The two large models on the same tasks as stage 5, with no check. It has its own table and is never mixed with the six small ones |
+| [`frozen/FROZEN.json`](frozen/FROZEN.json) | Stage 4, finished: a fingerprint of the program, tasks, grader, plans and analysis. The held-out run refused to start if one of these files had changed. Frozen a second time on 2026-12-27, before any held-out task was run, after [a fix to the ranges](../docs/research/v2-analysis-plan.md#change-after-we-tried-the-report-on-made-up-results) |
 | [`rehearsal.md`](rehearsal.md) | The pilot plan with **scripted** models. It proves the counting, and says nothing about real models |
 
 How we will measure, count and report is in [the analysis plan](../docs/research/v2-analysis-plan.md). How the

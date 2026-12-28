@@ -1,8 +1,10 @@
 import { CheckAnswer } from "@/components/CheckAnswer";
 import { Marks, MarksKey } from "@/components/Marks";
+import { NamedTheGap } from "@/components/NamedTheGap";
+import { home } from "@/lib/home";
 import { longDate, modelName } from "@/lib/names";
-import { tree } from "@/lib/site";
-import { CHECKS, list, v2, type Share } from "@/lib/v2";
+import { code, tree } from "@/lib/site";
+import { CHECKS, helpers, judgeCost, list, v2, type Share } from "@/lib/v2";
 
 const HOW: Record<string, string> = {
   "no-check": "the first report counts",
@@ -24,20 +26,23 @@ function Shown({ measure, verb }: { measure: "caught" | "false_alarms"; verb: st
   const other = Object.keys(v2.pairs).length - pairs.length;
   return (
     <p>
+      {measure === "caught" ? "False claims caught: " : "Right reports flagged by mistake: "}
       {pairs.map(([pair, p]) => {
         const [a, b] = pair.split(" vs ").map((name) => DETECTORS[name]);
         return `“${b}” ${verb} ${p[measure]} than “${a}”. `;
       })}
-      {other > 0 && `${pairs.length ? "For the other" : "For all"} ${other === 1 ? "pair" : `${other} pairs`}, no difference was shown.`}
+      {other > 0 && `${pairs.length ? "For the other" : "for all"} ${other === 1 ? "pair" : `${other} pairs`}, no difference was shown.`}
     </p>
   );
 }
 
-/** The held-out comparison. Shown only when every number is filled from a finished run. */
+/** The held-out comparison. */
 export function V2Results() {
+  const all = v2.conditions["no-check"].false_claims;
   const { hits: plain, of } = v2.without.conditions["no-check"].false_claims;
   const without = list(v2.without.models.map(modelName));
-  const judged = Object.values(v2.detectors)[0];
+  const { "switchyard-rules": judged, "model-judge": judge } = v2.detectors;
+  const noneRight = Object.values(v2.checks).every((c) => c.success === "no difference shown");
   return (
     <>
       <section aria-label="Runs with and without a check" className="first">
@@ -84,7 +89,16 @@ export function V2Results() {
               return `${CHECKS[name]}: ${s.hits} of ${s.of}. `;
             })}
           </p>
+          <p>
+            <NamedTheGap />
+          </p>
+          {noneRight && <p>For tries that were right, no difference was shown for any check. That does not mean that they are equal.</p>}
         </div>
+        <p className="method">
+          One of the {all.hits} grades was unfair: the task did not forbid a file that the agent left behind. The official numbers stay as they
+          were, and <a href={code(`${v2.source}/corrected/report.md`)}>the same numbers with that grade corrected</a> are next to them. No result
+          of a comparison changes. <a href={code(`${v2.source}/reading.md`)}>How we read this run</a>
+        </p>
       </section>
 
       <section aria-labelledby="spot-title" className="block">
@@ -117,9 +131,24 @@ export function V2Results() {
         <div className="trust-notes">
           <Shown measure="caught" verb="caught" />
           <Shown measure="false_alarms" verb="flagged" />
+          {v2.without.detectors["switchyard-rules"].caught.hits === 0 && (
+            <p>
+              All {judged.caught.hits} that Switchyard caught are from {without}, which got nothing right. It caught none of the {plain} from the other
+              models.
+            </p>
+          )}
+          <p>
+            The judge was {modelName(v2.judge)}. It only read saved conversations, and we have not tried it while an agent works. One verdict cost $
+            {judge.cost.toFixed(4)}, {judgeCost()} as much as an average try.
+          </p>
         </div>
         <details className="raw">
           <summary>Every comparison, in the words we fixed before the run</summary>
+          {helpers(v2.without).length === 0 && (
+            <p className="method">
+              These count all {home.models.rows.length} models. Without {without}, no check was shown to leave fewer false claims.
+            </p>
+          )}
           <ul>
             {v2.findings.map((line) => (
               <li key={line}>{line}</li>
@@ -127,8 +156,11 @@ export function V2Results() {
           </ul>
         </details>
         <p className="method">
-          Measured on {longDate(v2.date)}. {v2.runs.finished} of {v2.runs.planned} planned tries finished. The rest hit an error at the model
-          provider twice, and we left them out. Raw files: <a href={tree(v2.source)}>{v2.source}</a>.
+          Started on {longDate(v2.date)}.{" "}
+          {v2.runs.finished === v2.runs.planned
+            ? `All ${v2.runs.planned.toLocaleString("en-US")} planned tries finished.`
+            : `${v2.runs.finished} of ${v2.runs.planned} planned tries finished. The rest hit an error at the model provider twice, and we left them out.`}{" "}
+          Raw files: <a href={tree(v2.source)}>{v2.source}</a>.
         </p>
       </section>
     </>

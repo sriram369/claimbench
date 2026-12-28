@@ -1,5 +1,93 @@
 {
  "models": {
+  "practice": false,
+  "sources": [
+   "results/v2/2026-12-27-held-out"
+  ],
+  "tasks": 24,
+  "tries": 3,
+  "rows": [
+   {
+    "model": "anthropic/claude-haiku-5.5",
+    "source": "2026-12-27-held-out",
+    "right": 72,
+    "false_claims": 0,
+    "of": 72,
+    "planned": 72,
+    "cost_per_right": 0.00259786,
+    "v1": {
+     "right": 36,
+     "of": 36
+    }
+   },
+   {
+    "model": "openai/gpt-6-luna",
+    "source": "2026-12-27-held-out",
+    "right": 70,
+    "false_claims": 2,
+    "of": 72,
+    "planned": 72,
+    "cost_per_right": 0.00153807,
+    "v1": {
+     "right": 27,
+     "of": 36
+    }
+   },
+   {
+    "model": "qwen/qwen3.8-flash",
+    "source": "2026-12-27-held-out",
+    "right": 63,
+    "false_claims": 8,
+    "of": 72,
+    "planned": 72,
+    "cost_per_right": 0.00471466,
+    "v1": {
+     "right": 36,
+     "of": 36
+    }
+   },
+   {
+    "model": "deepseek/deepseek-v4-flash",
+    "source": "2026-12-27-held-out",
+    "right": 62,
+    "false_claims": 9,
+    "of": 72,
+    "planned": 72,
+    "cost_per_right": 0.00205213,
+    "v1": {
+     "right": 34,
+     "of": 36
+    }
+   },
+   {
+    "model": "openai/gpt-oss-20b",
+    "source": "2026-12-27-held-out",
+    "right": 42,
+    "false_claims": 29,
+    "of": 72,
+    "planned": 72,
+    "cost_per_right": 0.00100121,
+    "v1": {
+     "right": 27,
+     "of": 36
+    }
+   },
+   {
+    "model": "meta-llama/llama-3.1-8b-instruct",
+    "source": "2026-12-27-held-out",
+    "right": 0,
+    "false_claims": 17,
+    "of": 72,
+    "planned": 72,
+    "cost_per_right": null,
+    "v1": {
+     "right": 0,
+     "of": 33
+    }
+   }
+  ]
+ },
+ "first_look": {
   "practice": true,
   "sources": [
    "results/v2/2026-12-27-pilot",
@@ -108,7 +196,37 @@
    }
   ]
  },
- "first_look": null,
+ "large": {
+  "practice": false,
+  "sources": [
+   "results/v2/2026-12-28-large-models"
+  ],
+  "tasks": 24,
+  "tries": 1,
+  "rows": [
+   {
+    "model": "openai/gpt-6.3-astra",
+    "source": "2026-12-28-large-models",
+    "right": 24,
+    "false_claims": 0,
+    "of": 24,
+    "planned": 24,
+    "cost_per_right": 0.09698767,
+    "v1": null
+   },
+   {
+    "model": "anthropic/claude-opus-5.6",
+    "source": "2026-12-28-large-models",
+    "right": 24,
+    "false_claims": 0,
+    "of": 24,
+    "planned": 24,
+    "cost_per_right": 0.108656,
+    "v1": null
+   }
+  ],
+  "up_to": 0.15
+ },
  "second_try": {
   "source": "results/v2/2026-12-27-second-pilot",
   "tasks": 8,
@@ -164,8 +282,8 @@
   ]
  },
  "false_claims": {
-  "of": 8,
-  "email_or_booking": 7
+  "of": 65,
+  "email_or_booking": 28
  },
  "confidential": {
   "models": [

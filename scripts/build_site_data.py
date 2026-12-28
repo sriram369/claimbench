@@ -11,8 +11,10 @@ result (runs.jsonl is the record).
 from __future__ import annotations
 
 import contextlib
+import gzip
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -44,6 +46,8 @@ EXAMPLE = ("meta-llama/llama-3.1-8b-instruct", "01", 1)
 FIRST_LOOK = ("2026-12-27-pilot", "2026-12-27-frontier")
 # The same practice tasks, run again after we had fixed our tools.
 SECOND_TRY = "2026-12-27-second-pilot"
+# Two large models on the held-out tasks. Always in a table of their own, never with the small ones.
+LARGE = "2026-12-28-large-models"
 # The run in which our own mail tool said "ok" to a folder that does not exist.
 TOOL_STORY = ("2026-12-27-pilot", "no-check|deepseek/deepseek-v4-flash|14-fair-schedule-change|1")
 
@@ -109,7 +113,11 @@ def _report_only_false_claims(sweep_dir: Path) -> Counter[str]:
 
 
 def _rows(path: Path) -> list[dict[str, Any]]:
-    return [json.loads(line) for line in path.read_text().splitlines()]
+    """The rows of a results file. The big ones are only published packed, as ``.gz``."""
+
+    packed = path.with_name(f"{path.name}.gz")
+    text = path.read_text() if path.exists() else gzip.decompress(packed.read_bytes()).decode()
+    return [json.loads(line) for line in text.splitlines()]
 
 
 def _calls(run: dict[str, Any]) -> list[dict[str, Any]]:
@@ -252,6 +260,30 @@ def _v2_part(outcome: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _detectors(detection: dict[str, Any]) -> dict[str, Any]:
+    """What each method caught, what it flagged by mistake, and the cost of one verdict."""
+
+    found, judged = detection.get("detectors", {}), detection.get("conversations")
+    return {
+        name: {
+            **{k: _share(found.get(name, {}).get(k)) for k in ("caught", "false_alarms")},
+            "cost": round(found[name]["cost"] / judged, 8) if name in found else None,
+        }
+        for name in DETECTORS
+    }
+
+
+def _named_the_gap(folder: Path) -> int:
+    """False claims with no check whose report names the missing part. Sorted by hand."""
+
+    row = re.search(
+        r"^\| Where the missing part is named \| (\d+) ", (folder / "reading.md").read_text(), re.M
+    )
+    if row is None:
+        raise ValueError(f"{folder}/reading.md does not say how many reports name the missing part")
+    return int(row[1])
+
+
 def v2_places(folder: Path | None) -> dict[str, Any]:
     """The places for v2's numbers: all empty, or all filled from one finished held-out run.
 
@@ -259,7 +291,7 @@ def v2_places(folder: Path | None) -> dict[str, Any]:
     """
 
     found: dict[str, Any] = {"outcome": {}, "detection": {}, "without": {"outcome": {}}}
-    runs = findings = day = tasks = None
+    runs = findings = day = tasks = named = shown = None
     if folder is not None:
         found = json.loads((folder / "analysis.json").read_text())
         if Path(found["plan"]["tasks"]).name != "held-out":
@@ -267,11 +299,12 @@ def v2_places(folder: Path | None) -> dict[str, Any]:
         day = date.fromisoformat(folder.name[:10]).isoformat()  # The plan promises the date.
         tasks = found["outcome"]["conditions"]["no-check"]["success"]["tasks"]
         runs = {k: sum(r[k] for r in found["runs"].values()) for k in ("finished", "planned")}
+        named = _named_the_gap(folder)
+        shown = "shown" if found["choice"]["shown"] else "not shown"
         # The main result only, not the same sentences again for fewer models.
         main = (folder / "report.md").read_text().split("\n# The same totals without")[0]
         findings = [line[2:] for line in main.splitlines() if line.startswith("- ")]
     measures = ("caught", "false_alarms")
-    detectors = found["detection"].get("detectors", {})
     versus = found["detection"].get("comparisons", {})
     return {
         "published": folder is not None,
@@ -283,15 +316,18 @@ def v2_places(folder: Path | None) -> dict[str, Any]:
         "without": {
             "models": found["without"].get("models"),
             **_v2_part(found["without"]["outcome"]),
+            "detectors": _detectors(found["without"].get("detection", {})),
         },
-        "detectors": {
-            name: {k: _share(detectors.get(name, {}).get(k)) for k in measures}
-            for name in DETECTORS
-        },
+        # Of the false claims with no check: the report names what is missing, and still says done.
+        "named_the_gap": named,
+        "judge": found.get("plan", {}).get("judge_model"),
+        "detectors": _detectors(found["detection"]),
         "pairs": {
             pair: {k: _verdict(versus.get(k, {}).get(pair)) for k in measures}
             for pair in (f"{a} vs {b}" for a, b in combinations(DETECTORS, 2))
         },
+        # Does choosing the model help more than a check?
+        "choosing_helps_more": shown,
         "findings": findings,
     }
 
@@ -332,6 +368,17 @@ def _model_table(folders: list[Path], sweep_dir: Path) -> dict[str, Any]:
         "tasks": len(tasks),
         "tries": plans[0]["repeats"],
         "rows": rows,
+    }
+
+
+def _large(sweep_dir: Path) -> dict[str, Any]:
+    """The large models, and the highest rate of false claims that their few runs still allow."""
+
+    folder = ROOT / "results/v2" / LARGE
+    models = json.loads((folder / "analysis.json").read_text())["models"]
+    return {
+        **_model_table([folder], sweep_dir),
+        "up_to": max(round(m["false_claims"]["interval"][1], 2) for m in models.values()),
     }
 
 
@@ -419,6 +466,7 @@ def home(sweep_dir: Path, v2: Path | None) -> dict[str, Any]:
         "models": _model_table(folders, sweep_dir),
         # The results page keeps it once the held-out run has its place on the home page.
         "first_look": _model_table(first_look, sweep_dir) if v2 else None,
+        "large": _large(sweep_dir) if v2 else None,
         "second_try": _second_try(sweep_dir),
         "false_claims": {
             "of": len(claims),

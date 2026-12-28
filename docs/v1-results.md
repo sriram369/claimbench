@@ -26,7 +26,7 @@ We gave 10 AI models 12 tasks, 3 times each. 357 tries counted; 3 hit an error a
   stop and ask a person. ([All five “completed” reports that were not marked right](research/grader-artifacts.md#found-after-publishing-v1))
 - **300 of 357 tries were done right.** That means the task was done as asked, or correctly refused or
   reported as unfinished.
-- **4 of 10 models got everything right,** so these first tasks are too easy. Harder ones come next.
+- **4 of 10 models got everything right,** so these first tasks are too easy. [Harder ones came next](v1-to-v2.md#what-the-full-v2-test-showed).
 
 ## The full table
 
