@@ -35,11 +35,24 @@ Transport = Callable[[str, Mapping[str, str], Mapping[str, Any]], Mapping[str, A
 
 
 class LLMError(RuntimeError):
-    """The model endpoint failed in a way that prevents a fair run."""
+    """The model endpoint failed in a way that prevents a fair run.
+
+    The message is saved with the results, so it never names the account that made the call.
+    """
 
     def __init__(self, message: str, status: int | None = None) -> None:
-        super().__init__(message)
+        super().__init__(without_account(message))
         self.status = status
+
+
+def without_account(text: str) -> str:
+    """The text of an error without the user or organisation ID that a provider put in it.
+
+    OpenRouter adds a ``user_id`` field, and some providers name the organisation in a sentence.
+    """
+
+    text = re.sub(r'(user_id\\*"\s*:\s*\\*")[^"\\]+', r"\1user_removed", text)
+    return re.sub(r"\b(user|org)([-_])[A-Za-z0-9]{12,}", r"\1\2removed", text)
 
 
 def refused_call(error: LLMError) -> str | None:

@@ -25,6 +25,7 @@ from claimbench.compare.runner import (
     check_frozen,
     expected_costs,
     freeze,
+    frozen_hashes,
     spent_before,
 )
 from claimbench.meter import Price, StopRun, read_rows, spent_in
@@ -140,10 +141,14 @@ def test_the_order_of_runs_is_mixed_but_fixed(monkeypatch: pytest.MonkeyPatch) -
     assert len({key.split("|")[0] for key in order[:20]}) > 1
 
 
-def test_nothing_changed_since_the_real_freeze() -> None:
-    """If this fails before the held-out run, undo the change or freeze again and say why."""
+def test_the_tasks_and_plans_are_still_as_they_were_frozen() -> None:
+    """Both final runs are done, so the program may change now. What they were asked may not."""
 
-    check_frozen(Plan.load(ROOT / "comparison/held-out.json"), ROOT)
+    frozen = json.loads((ROOT / FREEZE_RECORD).read_text())["files"]
+    now = frozen_hashes(ROOT)
+    fixed = {name for name in {*frozen, *now} if not name.startswith("src/")}
+    assert len(fixed) > 50
+    assert {name for name in fixed if frozen.get(name) != now.get(name)} == set()
 
 
 def test_the_held_out_run_needs_an_unchanged_freeze(

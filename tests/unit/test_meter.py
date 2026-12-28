@@ -7,13 +7,14 @@ import threading
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from claimbench.adapters.llm import LLMError
-from claimbench.meter import Meter, Price, StopRun, cut_off, read_rows, serve
+from claimbench.meter import Meter, Price, StopRun, cut_off, openrouter, read_rows, serve
 
 PRICE = {"m": Price(1.0, 10.0)}
 BODY = {"model": "m", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 100}
@@ -283,3 +284,56 @@ def test_a_long_list_of_tool_calls_can_also_reach_the_limit() -> None:
 
     assert cut_off(call("length", 5), 100) and cut_off(call("tool_calls", 100), 100)
     assert not cut_off(call("tool_calls", 99), 100)
+
+
+ACCOUNT = "user_2abcDEF345ghiJKL678mnoPQR9"
+ORGANISATION = "org-abcDEF345ghiJKL678mnoPQR"
+
+
+@pytest.mark.parametrize("cut", [False, True], ids=["whole", "cut inside the ID"])
+def test_the_account_is_removed_before_an_error_is_saved(tmp_path: Path, cut: bool) -> None:
+    """Groq's refusal comes back with the account's ID. People may share their results."""
+
+    raw = json.dumps({"error": {"message": f"Rate limit in organization {ORGANISATION}"}})
+    error: dict[str, Any] = {
+        "error": {"message": "", "code": 400, "metadata": {"raw": raw}},
+        "user_id": ACCOUNT,
+    }
+    if cut:  # Only the first 300 characters are saved.
+        start = len("HTTP 400: ") + json.dumps(error).index(ACCOUNT)
+        error["error"]["message"] = "x" * (290 - start)
+
+    class Provider(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            self.rfile.read(int(self.headers["Content-Length"]))
+            data = json.dumps(error).encode()
+            self.send_response(400)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, format: str, *args: Any) -> None:
+            del format, args
+
+    provider = HTTPServer(("127.0.0.1", 0), Provider)
+    threading.Thread(target=provider.serve_forever, daemon=True).start()
+    address = f"http://127.0.0.1:{provider.server_address[1]}"
+    try:
+        with pytest.raises(LLMError) as raised:
+            meter(tmp_path, openrouter("k", PRICE, {}, address)).send(BODY, "a")
+    finally:
+        provider.shutdown()
+        provider.server_close()
+    saved = (tmp_path / "calls.jsonl").read_text()
+    assert "HTTP 400" in saved
+    for text in (saved, str(raised.value)):
+        # A part of an ID counts too.
+        assert ACCOUNT[:9] not in text
+        assert ORGANISATION[:9] not in text
+
+
+def test_an_error_inside_a_normal_answer_does_not_name_the_account(tmp_path: Path) -> None:
+    answer = {"error": {"code": 403, "message": "no", "user_id": ACCOUNT}}
+    with pytest.raises(LLMError, match="user_removed"):
+        meter(tmp_path, lambda _: answer).send(BODY, "a")
+    assert ACCOUNT not in (tmp_path / "calls.jsonl").read_text()
