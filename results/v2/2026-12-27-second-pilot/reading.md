@@ -69,4 +69,7 @@ could have cost.
 Per run, it was 5% to 9% cheaper than the same parts of the first pilot. If that holds, the held-out run costs about $4.79, or $7.22 when the price of the judge doubles on 1 January 2027. The
 double-check instruction and the judge did not run here, so for them this uses the first pilot's cost. The plan keeps its older, slightly higher numbers: $4.92 and $7.35.
 
+**One thing was replaced later.** On 28 December 2026, we replaced the ID of the OpenRouter account that paid for the calls with `user_removed`. It was in one line of `calls.jsonl`, in an error that
+came back from Groq. It is not a key, and it changes no number.
+
 Nothing was tuned after this run.

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import gzip
 import json
+import re
+import subprocess
 from pathlib import Path
 
 import jsonschema
@@ -111,3 +114,25 @@ def test_todays_grader_gives_every_published_run_the_same_grade() -> None:
         assert expected_outcome_met(scenario, evaluation) == row["expected_met"], name
         replayed += 1
     assert replayed == 357
+
+
+def test_no_published_result_names_an_account() -> None:
+    """A provider's error can contain the ID of the account that paid for the call."""
+
+    account = re.compile(
+        rb'user_id\\*"\s*:\s*\\*"(?!user_removed)|\buser_(?!removed)[A-Za-z0-9]{8}'
+        rb"|\borg[-_](?!removed)[A-Za-z0-9]{12}|\bsk-(?:or|ant|proj)-"
+    )
+    listed = subprocess.run(
+        ["git", "-C", str(ROOT), "ls-files", "-z", "results"], capture_output=True, check=True
+    )
+    paths = [ROOT / name for name in listed.stdout.decode().split("\0") if name]
+    assert any(path.suffix == ".gz" for path in paths)
+    found = []
+    for path in paths:
+        content = path.read_bytes()
+        if path.suffix == ".gz":
+            content = gzip.decompress(content)
+        # Only the name of the file: the test must not print an ID.
+        found += [str(path.relative_to(ROOT))] * bool(account.search(content))
+    assert not found
