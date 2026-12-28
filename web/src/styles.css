@@ -252,16 +252,21 @@ main:focus { outline: none; }
 .marks-key span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .marks-key i { width: 14px; height: 14px; }
 .first > .trust { margin-top: 0; }
+.block > :is(.big, .under) + .trust { margin-top: 36px; }
+.trust + .under { margin-top: 32px; }
 .trust-notes { display: grid; gap: 16px; margin-top: 28px; }
 .trust-notes p { max-width: 58ch; font-size: 16px; line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
 .trust-notes .more { justify-self: start; }
 @media (min-width: 768px) {
   .trust th:not(:first-child, .trust-marks), .trust td:not(.trust-marks) { min-width: 104px; padding-left: 16px; white-space: nowrap; }
   .trust tbody th { white-space: nowrap; }
-  .trust.has-links :is(th, td):nth-child(n + 4) { padding-left: 28px; }
+  .trust :is(th, td):nth-child(n + 4) { padding-left: 28px; }
   .trust-notes { grid-template-columns: 1fr 1fr; gap: 24px 48px; }
 }
-@media (min-width: 768px) and (max-width: 899px) { .trust .trust-marks { padding-inline: 14px; } }
+@media (min-width: 768px) and (max-width: 899px) {
+  .trust .trust-marks { padding-inline: 14px; }
+  .trust.is-checks tbody th { min-width: 180px; white-space: normal; }
+}
 /* Six columns need more room than four */
 @media (min-width: 768px) and (max-width: 1099px) {
   .trust.has-links :is(th, td):not(:first-child, .trust-marks) { min-width: 0; padding-left: 16px; }
@@ -281,6 +286,7 @@ main:focus { outline: none; }
   .trust tbody td:not(.trust-marks) { padding: 0; text-align: left; font-size: 19px; line-height: 26px; }
   .trust td[data-unit]::after { content: " " attr(data-unit); font-size: 14px; letter-spacing: 0; font-weight: 400; color: var(--muted); }
   .trust tbody td:last-child { white-space: nowrap; }
+  .trust.is-checks tbody tr { grid-template-columns: 4fr 2.4fr 3fr; }
   .trust.has-links tbody tr { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 359px) {
@@ -396,6 +402,8 @@ a.heat-cell:hover { box-shadow: inset 0 0 0 2px var(--ink); }
 .list td strong { font-weight: 600; }
 .list caption { padding-bottom: 8px; text-align: left; font-size: 16px; font-weight: 500; }
 .v2-table tbody th { font-size: 17px; }
+.trust-notes + .raw { margin-top: 28px; }
+.raw ul { max-width: 92ch; margin: 14px 0 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
 .list .unit { display: none; }
 .outcome { white-space: nowrap; }
 .outcome i { display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; }

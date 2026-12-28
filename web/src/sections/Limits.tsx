@@ -1,5 +1,6 @@
 import headline from "@/data/headline.json";
 import { longDate } from "@/lib/names";
+import { v2 } from "@/lib/v2";
 
 const h = headline;
 
@@ -17,7 +18,10 @@ export function Limits() {
         <li>
           <h3>How a model does today</h3>
           <p>
-            We tested {h.models} models on one date, {longDate(h.sweep)}. A provider can change a model at any time.
+            {v2.published
+              ? `We tested on two dates, ${longDate(h.sweep)} and ${longDate(v2.date)}.`
+              : `We tested ${h.models} models on one date, ${longDate(h.sweep)}.`}{" "}
+            A provider can change a model at any time.
           </p>
         </li>
         <li>
@@ -26,6 +30,12 @@ export function Limits() {
             {h.scenarios} tasks are few, and {h.perfect_models} of {h.models} models got every one right.
           </p>
         </li>
+        {v2.published && (
+          <li>
+            <h3>How a model that came out later does</h3>
+            <p>The harder tasks and their answers have been public since December 27, 2026. A newer model may have learned them.</p>
+          </li>
+        )}
       </ul>
     </section>
   );

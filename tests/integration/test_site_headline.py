@@ -63,6 +63,33 @@ def test_a_held_out_run_replaces_the_first_look(tmp_path: Path) -> None:
     assert {row["source"] for row in models["rows"]} == {tmp_path.name}
 
 
+def empty_places(value: object, name: str = "") -> list[str]:
+    if isinstance(value, dict):
+        return [e for k, v in value.items() for e in empty_places(v, f"{name}.{k}")]
+    return [name] if value in (None, "", []) else []
+
+
+def test_a_held_out_run_fills_every_place_and_only_the_test_decides(tmp_path: Path) -> None:
+    pilot = ROOT / "results/v2/2026-12-27-second-pilot"
+    folder = tmp_path / "2027-01-31-try"
+    folder.mkdir()
+    analysis = json.loads((pilot / "analysis.json").read_text())
+    analysis["plan"]["tasks"] = "scenarios/v2/held-out"
+    gap = analysis["outcome"]["against_no_check"]["false_claims"]["switchyard"]
+    gap.update(gap=-0.2, found=False, interval=[-0.4, -0.1])
+    (folder / "analysis.json").write_text(json.dumps(analysis))
+    (folder / "report.md").write_bytes((pilot / "report.md").read_bytes())
+    places = script().v2_places(folder)
+    assert (places["published"], places["date"], places["tasks"]) == (True, "2027-01-31", 8)
+    assert places["findings"] and places["without"]["models"]
+    # The practice run did not try these two, so only their places are empty.
+    assert all("double-check" in name or "model-judge" in name for name in empty_places(places))
+    assert places["checks"]["switchyard"]["false_claims"] == "no difference shown"
+    gap["found"] = True
+    (folder / "analysis.json").write_text(json.dumps(analysis))
+    assert script().v2_places(folder)["checks"]["switchyard"]["false_claims"] == "fewer"
+
+
 def test_our_mail_tool_said_ok_and_hid_a_real_email() -> None:
     home = json.loads((ROOT / "web/src/data/home.json").read_text())
     story = home["tool_story"]

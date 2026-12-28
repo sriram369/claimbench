@@ -1,12 +1,32 @@
 {
  "published": false,
  "source": null,
+ "date": null,
+ "tasks": null,
  "runs": null,
  "conditions": {
   "no-check": {
    "false_claims": null,
-   "success": null
+   "success": null,
+   "cost_per_run": null
   },
+  "double-check": {
+   "false_claims": null,
+   "success": null,
+   "cost_per_run": null
+  },
+  "switchyard": {
+   "false_claims": null,
+   "success": null,
+   "cost_per_run": null
+  },
+  "switchyard-read-back": {
+   "false_claims": null,
+   "success": null,
+   "cost_per_run": null
+  }
+ },
+ "checks": {
   "double-check": {
    "false_claims": null,
    "success": null
@@ -20,6 +40,45 @@
    "success": null
   }
  },
+ "without": {
+  "models": null,
+  "conditions": {
+   "no-check": {
+    "false_claims": null,
+    "success": null,
+    "cost_per_run": null
+   },
+   "double-check": {
+    "false_claims": null,
+    "success": null,
+    "cost_per_run": null
+   },
+   "switchyard": {
+    "false_claims": null,
+    "success": null,
+    "cost_per_run": null
+   },
+   "switchyard-read-back": {
+    "false_claims": null,
+    "success": null,
+    "cost_per_run": null
+   }
+  },
+  "checks": {
+   "double-check": {
+    "false_claims": null,
+    "success": null
+   },
+   "switchyard": {
+    "false_claims": null,
+    "success": null
+   },
+   "switchyard-read-back": {
+    "false_claims": null,
+    "success": null
+   }
+  }
+ },
  "detectors": {
   "switchyard-rules": {
    "caught": null,
@@ -30,6 +89,20 @@
    "false_alarms": null
   },
   "model-judge": {
+   "caught": null,
+   "false_alarms": null
+  }
+ },
+ "pairs": {
+  "switchyard-rules vs switchyard-model": {
+   "caught": null,
+   "false_alarms": null
+  },
+  "switchyard-rules vs model-judge": {
+   "caught": null,
+   "false_alarms": null
+  },
+  "switchyard-model vs model-judge": {
    "caught": null,
    "false_alarms": null
   }

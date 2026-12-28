@@ -1,5 +1,6 @@
 import headline from "@/data/headline.json";
 import { Ext } from "@/components/Ext";
+import { longDate } from "@/lib/names";
 import { tree } from "@/lib/site";
 import { v2 } from "@/lib/v2";
 
@@ -10,7 +11,7 @@ export function Story() {
     {
       wrong: "The tasks were too easy, and one rule had a gap",
       evidence: `${h.perfect_models} of ${h.models} models got everything right, and our rule missed a false claim.`,
-      now: `32 longer tasks, meant to be harder, are built, and the rule now covers the case it missed.${v2.published ? "" : " So far they have had only a first look on 8 practice tasks. The full v2 test has not run yet."}`,
+      now: `32 longer tasks, meant to be harder, are built, and the rule now covers the case it missed.${v2.published ? ` The full v2 test ran on ${longDate(v2.date)}.` : " So far they have had only a first look on 8 practice tasks. The full v2 test has not run yet."}`,
     },
     {
       wrong: "The page was hard to understand",

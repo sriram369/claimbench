@@ -1,7 +1,8 @@
 import { ArrowRight } from "@phosphor-icons/react";
-import { Marks, MarksKey } from "@/components/Marks";
+import { ScoreTable } from "@/components/ScoreTable";
 import { home, type ModelRow } from "@/lib/home";
 import { modelName } from "@/lib/names";
+import { list } from "@/lib/v2";
 
 const t = home.models;
 const runs = t.tasks * t.tries;
@@ -23,8 +24,24 @@ function Price() {
   );
 }
 
+/** The strongest warning against a full score on a few tasks: perfect on the practice tasks, then not. */
+function AfterPractice() {
+  const practice = home.first_look;
+  const pairs = (practice?.rows ?? [])
+    .filter((p) => p.right === p.of)
+    .flatMap((p) => t.rows.filter((r) => r.model === p.model && r.right < r.of));
+  if (!practice || !pairs.length) return null;
+  return (
+    <p>
+      {list(pairs.map((r) => modelName(r.model)))} got all {practice.tasks} of our practice tasks right. On these tasks{" "}
+      {pairs.length > 1 ? "they" : "it"} got {list(pairs.map((r) => `${r.right} of ${r.of}`))}. A full score on a few tasks is a reason to test
+      more.
+    </p>
+  );
+}
+
 export function ModelTable() {
-  // The strongest warning against reading too much into a full score: all right here, not before.
+  // The same warning for the first look: all right here, not in the earlier test.
   const slipped = t.practice ? t.rows.find((r) => r.right === r.of && r.v1 && r.v1.right < r.v1.of) : undefined;
   return (
     <section id="models" aria-labelledby="models-title" className="block">
@@ -42,48 +59,18 @@ export function ModelTable() {
         ) : (
           <>
             <strong>
-              {t.tasks} tasks, {t.tries} tries each.
+              {t.tasks} tasks, {t.tries} tries each, no extra check.
             </strong>{" "}
-            We wrote these tasks before the test and did not tune anything on them.
+            We wrote these tasks before the test and did not tune anything on them. Models with close scores may be equally good.
           </>
         )}
       </p>
 
-      <table className="trust">
-        <caption className="sr-only">Results of each model with no extra check</caption>
-        <thead>
-          <tr>
-            <th scope="col">Model</th>
-            <th scope="col" className="trust-marks">
-              <MarksKey other="not right, not claimed" />
-            </th>
-            <th scope="col">Right</th>
-            <th scope="col">False “done”</th>
-            <th scope="col">Cost per right task</th>
-          </tr>
-        </thead>
-        <tbody>
-          {t.rows.map((r) => (
-            <tr key={r.model}>
-              <th scope="row">
-                {modelName(r.model)}
-                <small>{r.v1 ? `${r.v1.right} of ${r.v1.of} in our earlier test` : "not in our earlier test"}</small>
-              </th>
-              <td className="trust-marks">
-                <Marks right={r.right} falseClaims={r.false_claims} of={r.of} />
-              </td>
-              <td data-unit="right">
-                {r.right} <small>of {r.of}</small>
-              </td>
-              <td data-unit="false" className={r.false_claims ? "has-false" : undefined}>{r.false_claims}</td>
-              <td data-unit={r.cost_per_right === null ? undefined : "per right task"}>{r.cost_per_right === null ? <small>none right</small> : `$${r.cost_per_right.toFixed(4)}`}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ScoreTable rows={t.rows} caption="Results of each model with no extra check" />
 
       <div className="trust-notes">
         <Price />
+        <AfterPractice />
         {slipped?.v1 && (
           <p>
             Don’t stop there. {modelName(slipped.model)} got {slipped.v1.right} of {slipped.v1.of} in our earlier test, on other tasks. A full

@@ -17,6 +17,8 @@ import shutil
 import subprocess
 import sys
 from collections import Counter
+from datetime import date
+from itertools import combinations
 from pathlib import Path
 from typing import Any
 
@@ -212,40 +214,83 @@ def build_proof(before_dir: Path, after_dir: Path) -> Path:
     return path
 
 
+def _share(row: dict[str, Any] | None) -> dict[str, int] | None:
+    return row and {"hits": row["hits"], "of": row["of"]}
+
+
+def _verdict(gap: dict[str, Any] | None) -> str | None:
+    """One comparison in a word or two. Only the test decides, as the analysis plan says."""
+
+    if gap is None:
+        return None
+    if gap["interval"] is None:
+        return "nothing to compare"
+    if not gap["found"]:
+        return "no difference shown"
+    return "more" if gap["gap"] > 0 else "fewer"
+
+
+def _v2_part(outcome: dict[str, Any]) -> dict[str, Any]:
+    """What happened with each check, and how each compares with no check."""
+
+    conditions, gaps = outcome.get("conditions", {}), outcome.get("against_no_check", {})
+    cost = {name: row["per_run"]["list_cost"] for name, row in conditions.items()}
+    measures = ("false_claims", "success")
+    return {
+        "conditions": {
+            name: {
+                **{k: _share(conditions.get(name, {}).get(k)) for k in measures},
+                "cost_per_run": round(cost[name], 8) if name in cost else None,
+            }
+            for name in CONDITIONS
+        },
+        "checks": {
+            name: {k: _verdict(gaps.get(k, {}).get(name)) for k in measures}
+            for name in CONDITIONS
+            if name != "no-check"
+        },
+    }
+
+
 def v2_places(folder: Path | None) -> dict[str, Any]:
     """The places for v2's numbers: all empty, or all filled from one finished held-out run.
 
     ``web/vite.config.ts`` refuses to build the site if some are filled and some are not.
     """
 
-    if folder is None:
-        found: dict[str, Any] = {"outcome": {"conditions": {}}, "detection": {"detectors": {}}}
-        runs, findings = None, None
-    else:
+    found: dict[str, Any] = {"outcome": {}, "detection": {}, "without": {"outcome": {}}}
+    runs = findings = day = tasks = None
+    if folder is not None:
         found = json.loads((folder / "analysis.json").read_text())
         if Path(found["plan"]["tasks"]).name != "held-out":
             raise ValueError(f"{folder} is not a run of the held-out tasks")
+        day = date.fromisoformat(folder.name[:10]).isoformat()  # The plan promises the date.
+        tasks = found["outcome"]["conditions"]["no-check"]["success"]["tasks"]
         runs = {k: sum(r[k] for r in found["runs"].values()) for k in ("finished", "planned")}
         # The main result only, not the same sentences again for fewer models.
         main = (folder / "report.md").read_text().split("\n# The same totals without")[0]
-        lines = main.splitlines()
-        findings = [line[2:] for line in lines if line.startswith("- ")]
-
-    def share(row: dict[str, Any] | None) -> dict[str, int] | None:
-        return row and {"hits": row["hits"], "of": row["of"]}
-
-    conditions, detectors = found["outcome"]["conditions"], found["detection"]["detectors"]
+        findings = [line[2:] for line in main.splitlines() if line.startswith("- ")]
+    measures = ("caught", "false_alarms")
+    detectors = found["detection"].get("detectors", {})
+    versus = found["detection"].get("comparisons", {})
     return {
         "published": folder is not None,
         "source": folder and f"results/v2/{folder.name}",
+        "date": day,
+        "tasks": tasks,
         "runs": runs,
-        "conditions": {
-            name: {k: share(conditions.get(name, {}).get(k)) for k in ("false_claims", "success")}
-            for name in CONDITIONS
+        **_v2_part(found["outcome"]),
+        "without": {
+            "models": found["without"].get("models"),
+            **_v2_part(found["without"]["outcome"]),
         },
         "detectors": {
-            name: {k: share(detectors.get(name, {}).get(k)) for k in ("caught", "false_alarms")}
+            name: {k: _share(detectors.get(name, {}).get(k)) for k in measures}
             for name in DETECTORS
+        },
+        "pairs": {
+            pair: {k: _verdict(versus.get(k, {}).get(pair)) for k in measures}
+            for pair in (f"{a} vs {b}" for a, b in combinations(DETECTORS, 2))
         },
         "findings": findings,
     }
@@ -355,7 +400,8 @@ def _sample_report() -> dict[str, Any]:
 def home(sweep_dir: Path, v2: Path | None) -> dict[str, Any]:
     """The numbers of the home page below the recording, each from a result file."""
 
-    folders = [v2] if v2 else [ROOT / "results/v2" / name for name in FIRST_LOOK]
+    first_look = [ROOT / "results/v2" / name for name in FIRST_LOOK]
+    folders = [v2] if v2 else first_look
     claims = [
         row
         for folder in folders
@@ -371,6 +417,8 @@ def home(sweep_dir: Path, v2: Path | None) -> dict[str, Any]:
     ]
     return {
         "models": _model_table(folders, sweep_dir),
+        # The results page keeps it once the held-out run has its place on the home page.
+        "first_look": _model_table(first_look, sweep_dir) if v2 else None,
         "second_try": _second_try(sweep_dir),
         "false_claims": {
             "of": len(claims),

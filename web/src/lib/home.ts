@@ -13,9 +13,13 @@ export type ModelRow = Score & {
   v1: Score | null;
 };
 
+type ModelScores = { practice: boolean; sources: string[]; tasks: number; tries: number; rows: ModelRow[] };
+
 /** The home page's numbers. scripts/build_site_data.py writes them from the result files. */
 export const home = data as unknown as {
-  models: { practice: boolean; sources: string[]; tasks: number; tries: number; rows: ModelRow[] };
+  models: ModelScores;
+  /** The practice tasks, the first time. Null while `models` still shows them. */
+  first_look: ModelScores | null;
   second_try: {
     source: string;
     tasks: number;

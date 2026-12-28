@@ -108,6 +108,7 @@
    }
   ]
  },
+ "first_look": null,
  "second_try": {
   "source": "results/v2/2026-12-27-second-pilot",
   "tasks": 8,

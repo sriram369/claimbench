@@ -1,8 +1,28 @@
+import { CheckAnswer } from "@/components/CheckAnswer";
 import { home } from "@/lib/home";
 import { modelName } from "@/lib/names";
+import { CHECKS, helpers, v2 } from "@/lib/v2";
 
 const { confidential, false_claims, tool_story, models } = home;
 const slipped = models.rows.find((r) => r.right === r.of && r.v1 && r.v1.right < r.v1.of);
+
+/** Only when the held-out run has answered it. */
+const WITH_A_CHECK = v2.published && {
+  when: "With a check",
+  what: helpers(v2.without).length
+    ? "Check the report before you believe “done”."
+    : helpers(v2).length
+      ? "It may help a weak model. Don’t count on it for the others."
+      : "Don’t count on an extra check yet.",
+  why: (
+    <>
+      <CheckAnswer />{" "}
+      {Object.entries(v2.conditions).map(([name, { false_claims: f }], i) =>
+        i === 0 ? `With no check, ${f.hits} of ${f.of} tries ended in a false “done”. ` : `${CHECKS[name]}: ${f.hits} of ${f.of}. `,
+      )}
+    </>
+  ),
+};
 
 const DECISIONS = [
   {
@@ -25,6 +45,7 @@ const DECISIONS = [
       </>
     ),
   },
+  ...(WITH_A_CHECK ? [WITH_A_CHECK] : []),
   {
     when: "Test again",
     what: "After every change to the model, the prompt or a tool.",
