@@ -23,13 +23,13 @@ export function TryIt() {
       <figure className="try-page">
         {(["light", "dark"] as const).map((theme) => (
           <picture key={theme} className={`only-${theme}`}>
-            <source media="(max-width: 639px)" srcSet={`/try/page-${theme}-phone.webp`} width={716} height={866} />
+            <source media="(max-width: 639px)" srcSet={`/try/page-${theme}-phone.webp`} width={716} height={1010} />
             <img
               src={`/try/page-${theme}.webp`}
               width={1520}
-              height={1146}
+              height={1166}
               loading="lazy"
-              alt="A results page. It says: meta-llama/llama-3.1-8b-instruct said “done” 4 times. 4 of those claims were not true. Below: 0 of 11 tries right in full, 11 of 12 tries finished, $0.0008 spent, and a list of every try."
+              alt="A results page. It says: Llama 3.1 8B Instruct said “done” 4 times. None of them was true. Below: 0 of 11 tries right in full, 11 of 12 tries finished, $0.0008 spent, and a list of every try."
             />
           </picture>
         ))}

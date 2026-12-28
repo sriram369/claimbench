@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight, GithubLogo, Moon, SealCheck, Sun } from "@phosphor-icons/react";
+import { Menu } from "@/components/Menu";
 import { ModelPage, RunPage, ScenarioPage } from "@/pages/Detail";
 import { AboutPage } from "@/pages/About";
 import { HomePage } from "@/pages/Home";
@@ -90,6 +91,30 @@ function Nav({ theme, toggle, page }: { theme: Theme; toggle: () => void; page?:
           <a className="btn btn-primary" href="#/try">
             Test your agent
           </a>
+          <Menu>
+            {(go) => (
+              <>
+                {NAV.map((item) => (
+                  <li key={item.page}>
+                    <a href={`#/${item.page}`} aria-current={page === item.page ? "page" : undefined} onClick={go}>
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+                {/* On a phone, these two are only here. The header has no room for them. */}
+                <li className="menu-phone">
+                  <a href={REPO} rel="noopener">
+                    GitHub <GithubLogo size={18} aria-hidden />
+                  </a>
+                </li>
+                <li className="menu-phone">
+                  <button type="button" onClick={toggle}>
+                    {theme === "dark" ? "Use the light theme" : "Use the dark theme"} {theme === "dark" ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}
+                  </button>
+                </li>
+              </>
+            )}
+          </Menu>
         </div>
       </nav>
     </header>
