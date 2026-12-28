@@ -16,7 +16,7 @@
   ],
   "judge_model": "google/gemini-3.8-flash",
   "extractor_model": "anthropic/claude-haiku-5.5",
-  "switchyard": "18547558fbe5df3508cf77820872aac215ed1eb8",
+  "switchyard": "3e14b1035dfe61f6cbc7cd5e806e37ae12b9c9a3",
   "limit_usd": 6.0,
   "jobs": 2,
   "max_tokens": 8192,

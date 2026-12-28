@@ -137,7 +137,7 @@ better prompt might do better.
 | **Still to come** | | **$5.15, or $7.58** | **$15.40** |
 | Optional: two large models on the held-out tasks, no check, one try | 48 | $3.29, or $3.50 | $6 |
 
-Stages 3 and 5 and the optional part each need their own yes from the project's owner. None has it yet.
+Stages 3 and 5 and the optional part each need their own yes from the project's owner. On 2026-12-27, stage 3 got it, for this one run. The others do not have it yet.
 
 For stage 1, the expected cost came from scripted conversations and v1's token counts ([how](v2-cost.md)). The extra steps that each check
 causes were guesses. The real runs cost less, so the expected costs from stage 3 on are corrected by what each part really cost: the pilot for the
@@ -446,7 +446,7 @@ Made on 2026-12-27. We had seen all 192 runs of the pilot and all 16 of [the fro
 | **Three tries per task** in the held-out run | Two would miss a real halving almost half the time. Five find it only a little more often than three (77% and not 69%) and cost two thirds more |
 | **An optional table for two large models:** Claude Opus 5.6 and GPT-6.3 Astra on the held-out tasks, with no check, one try | Most readers will ask how large models do. It has [its own plan](../../comparison/large-models.json), its own price and its own table. It is never mixed into the comparison, and there is no test on it. We decide it before we see the held-out results, and it uses the same frozen tasks and grader |
 | **One test on the choice of model** | [Described above](#does-choosing-the-model-help-more-than-a-check), with the table that would show it |
-| **The second pilot waits for a new Switchyard version** | Its plan names no version yet, and the program refuses to run it. The held-out plan still names `1854755`. Both will name the same version before the freeze, and a test checks that |
+| **The second pilot waits for a new Switchyard version** | Until then its plan named none, and the program refused to run it. **Since 2026-12-27, before the rehearsal, all plans that still have to run name `3e14b10`.** A test checks that they agree |
 | **The second pilot may cost at most $0.40**, not $2 | It should cost $0.23, going by what the same parts cost in the first pilot |
 
 ## Change after we found a trap in our own mail tool

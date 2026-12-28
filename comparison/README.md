@@ -18,7 +18,7 @@ lists [what changed after the first](../docs/research/v2-analysis-plan.md#change
 | [`smoke.json`](smoke.json), [`smoke-switchyard.json`](smoke-switchyard.json), [`smoke-gpt-oss.json`](smoke-gpt-oss.json) | Before the pilot: one task for each model, to see that everything arrives as it should. Not a measurement |
 | [`pilot.json`](pilot.json) | Stage 1: a small run on the development tasks |
 | [`frontier.json`](frontier.json) | Two large models on the same tasks, with no check. A first impression, never mixed with the six small ones |
-| [`second-pilot.json`](second-pilot.json) | Stage 3: the Switchyard parts again, with a changed Switchyard. **It does not name a version yet, so it cannot run** |
+| [`second-pilot.json`](second-pilot.json) | Stage 3: a dress rehearsal for the held-out run, with the new Switchyard version, the fixed tools and real models |
 | [`held-out.json`](held-out.json) | Stage 5: the real comparison, on tasks we never tuned on |
 | [`large-models.json`](large-models.json) | **Optional, not decided.** The two large models on the same tasks as stage 5, with no check. It has its own table and is never mixed with the six small ones |
 | [`rehearsal.md`](rehearsal.md) | The pilot plan with **scripted** models. It proves the counting, and says nothing about real models |
