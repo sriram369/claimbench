@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import subprocess
 import tomllib
 from pathlib import Path
 from types import ModuleType
@@ -94,7 +95,7 @@ def test_the_audit_names_every_unmarked_completed_report() -> None:
 
 def test_the_old_live_demo_is_kept_but_never_shipped() -> None:
     assert (ROOT / "archive/v1-live-demo/run.py").exists()
-    assert "archive/" in (ROOT / ".vercelignore").read_text().splitlines()
+    assert "/archive/" in (ROOT / ".vercelignore").read_text().splitlines()
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())
     for target in project["tool"]["hatch"]["build"]["targets"].values():
         assert not [path for path in target["only-include"] if path.startswith("archive")]
@@ -105,6 +106,20 @@ def test_the_site_never_calls_a_model() -> None:
     """Visitors must not be able to spend anyone's money: no server code is deployed."""
 
     assert "functions" not in json.loads((ROOT / "vercel.json").read_text())
-    assert "api/" in (ROOT / ".vercelignore").read_text().splitlines()
+    assert "/api/" in (ROOT / ".vercelignore").read_text().splitlines()
     for source in (ROOT / "web/src").rglob("*.ts*"):
         assert "/api/" not in source.read_text(), source
+
+
+def test_vercel_gets_every_file_the_site_is_built_from() -> None:
+    """A line without a leading slash once removed web/src/ as well, and the build failed."""
+
+    removed = subprocess.run(
+        ["git", "ls-files", "--cached", "--ignored", "--exclude-from=.vercelignore"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.splitlines()
+    assert any(path.startswith("src/") for path in removed), "the command found nothing to remove"
+    assert not [path for path in removed if path.startswith("web/") or path == "vercel.json"]
