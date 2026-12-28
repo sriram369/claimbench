@@ -263,6 +263,7 @@ def _model_table(folders: list[Path], sweep_dir: Path) -> dict[str, Any]:
         tasks |= {r["scenario_file"] for r in runs}
         for model, row in (by_model({**plan, "conditions": ["no-check"]}, runs) or {}).items():
             old = earlier.get(model)
+            cost = row["list_cost_per_right_run"]
             rows.append(
                 {
                     "model": model,
@@ -271,7 +272,8 @@ def _model_table(folders: list[Path], sweep_dir: Path) -> dict[str, Any]:
                     "false_claims": row["false_claims"]["hits"],
                     "of": row["finished"],
                     "planned": row["planned"],
-                    "cost_per_right": row["list_cost_per_right_run"],
+                    # Rounded, because Python versions differ in the last digits of a long sum.
+                    "cost_per_right": cost and round(cost, 8),
                     "v1": old and {"right": old["expected_met"], "of": old["scored_runs"]},
                 }
             )
