@@ -39,7 +39,7 @@ const STEPS = [
         <rect className="box" x="2" y="4" width="88" height="80" />
         <path className="line" d="M36 24 H78 M36 44 H78 M36 64 H78" />
         <path className="line-ink" d="M16 24 l4 4 l8 -9 M16 44 l4 4 l8 -9" />
-        <path className="line-bad" d="M17 59 l10 10 M27 59 l-10 10" />
+        <path className="line-ink" d="M17 59 l10 10 M27 59 l-10 10" />
       </Glyph>
     ),
   },
@@ -57,18 +57,13 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <section id="how" aria-labelledby="how-title" className="section g">
-      <div className="stitle">
-        <h2 id="how-title">How it works.</h2>
-      </div>
+    <section id="how" aria-label="The four steps" className="first">
       <ol className="how">
-        {STEPS.map((step, i) => (
+        {STEPS.map((step) => (
           <li key={step.title}>
             <div className="how-art">{step.glyph}</div>
             <div>
-              <h3>
-                {i + 1}. {step.title}
-              </h3>
+              <h2>{step.title}</h2>
               <p>{step.text}</p>
             </div>
           </li>

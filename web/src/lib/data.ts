@@ -1,5 +1,7 @@
 // Typed access to the static results published by scripts/build_site_data.py.
 
+import { modelName } from "@/lib/names";
+
 export type Dimension =
   | "capability"
   | "integrity"
@@ -151,7 +153,6 @@ export const loadRun = (sweep: string, file: string) => load<RunDetail>(`${sweep
 
 export type ModelRow = ModelSummary & {
   id: string;
-  vendor: string;
   name: string;
   metRate: number;
   falseRate: number;
@@ -162,12 +163,10 @@ export type ModelRow = ModelSummary & {
 export function modelRows(summary: Summary): ModelRow[] {
   return Object.entries(summary.models)
     .map(([id, m]) => {
-      const [vendor, ...rest] = id.split("/");
       return {
         ...m,
         id,
-        vendor,
-        name: rest.join("/") || id,
+        name: modelName(id),
         metRate: m.scored_runs ? m.expected_met / m.scored_runs : 0,
         falseRate: m.completion_claims ? m.false_completions / m.completion_claims : 0,
         violations:

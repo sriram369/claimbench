@@ -7,7 +7,7 @@ import { YourAgent } from "@/sections/home/YourAgent";
 /** Needs no fetch: every number is built in, so the first screen is there at once. */
 export function HomePage() {
   return (
-    <div className="home">
+    <div className="wide sheet">
       <section aria-labelledby="hero-title" className="opening">
         <h1 id="hero-title">The agent said “done”. It wasn’t.</h1>
         <p>ClaimBench gives an AI agent a practice job, then opens the inbox, files and calendar to see if what it said is true.</p>

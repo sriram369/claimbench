@@ -3,15 +3,23 @@ import { TryCommands } from "@/components/TryCommands";
 
 export function TryIt() {
   return (
-    <section id="try" aria-labelledby="try-title" className="section g">
-      <div className="stitle">
-        <h2 id="try-title">Try it yourself.</h2>
-        <p>
-          ClaimBench runs in a terminal on your computer. The first command is free and needs no account.{" "}
-          <span>To test a real AI model you use your own API key, so you pay your model provider directly.</span>
-        </p>
+    <section id="try" aria-labelledby="try-title" className="block">
+      <h2 id="try-title" className="big">
+        No agent yet? Try it with ours
+      </h2>
+      <p className="under">
+        The first command is free and needs no account. To test a real AI model you use your own API key, so you pay your model provider directly.
+      </p>
+      <div className="tries">
+        <div>
+          <h3>In your terminal</h3>
+          <TryCommands />
+        </div>
+        <div>
+          <h3>Or let your coding agent do it</h3>
+          <AgentPrompt />
+        </div>
       </div>
-      <TryCommands />
       <figure className="try-page">
         {(["light", "dark"] as const).map((theme) => (
           <picture key={theme} className={`only-${theme}`}>
@@ -30,7 +38,6 @@ export function TryIt() {
           its 12 tries ended in an error.
         </figcaption>
       </figure>
-      <AgentPrompt />
     </section>
   );
 }

@@ -1,6 +1,6 @@
 {
- "commit": "0cb19e37211d58130b0a01a50a7eaec3f9a45ab8",
- "tests": 752,
+ "commit": "b96d868c3cbca6e68a4e156b4ac440d5c93ee936",
+ "tests": 789,
  "scenarios": 12,
  "schema_version": "1.1.0",
  "adrs": [
@@ -73,6 +73,11 @@
   {
    "path": "docs/research/v2-sample-size.md",
    "title": "How many held-out tasks do we need?",
+   "date": "2026-12-27"
+  },
+  {
+   "path": "docs/research/v2-tries.md",
+   "title": "How many tries per task does the held-out run need?",
    "date": "2026-12-27"
   }
  ],

@@ -1,5 +1,5 @@
-import { ArrowUpRight } from "@phosphor-icons/react";
 import type { Meta } from "@/lib/meta";
+import { longDate } from "@/lib/names";
 import { code } from "@/lib/site";
 
 /** Titles and one-line summaries a newcomer understands. The files keep their own technical titles. */
@@ -15,6 +15,10 @@ const NOTES: Record<string, { title: string; summary: string }> = {
   "docs/research/v2-sample-size.md": {
     title: "How many tasks v2 needs, and what it still cannot show",
     summary: "A free simulation, run before spending anything. Only large differences between methods will be visible.",
+  },
+  "docs/research/v2-tries.md": {
+    title: "How many tries each task needs",
+    summary: "A free simulation. Three tries are the best value, and even five may be too few for a small effect.",
   },
   "docs/research/v2-analysis-plan.md": {
     title: "What we will measure in v2, written before we run it",
@@ -46,23 +50,18 @@ export function Writing({ meta }: { meta: Meta | null }) {
   const notes = [...(meta?.research ?? [])].sort((a, b) => b.date.localeCompare(a.date));
   if (!notes.length) return null;
   return (
-    <section id="writing" aria-labelledby="writing-title" className="section g">
-      <div className="stitle">
-        <h2 id="writing-title">Writing</h2>
-        <p>
-          For engineers and researchers. <span>Longer notes on how the test was designed and checked.</span>
-        </p>
-      </div>
+    <section id="writing" aria-labelledby="writing-title" className="block">
+      <h2 id="writing-title" className="big">
+        Writing
+      </h2>
+      <p className="under">Longer notes on how the test was designed and checked.</p>
       <ul className="posts">
         {notes.map((note) => (
           <li key={note.path}>
             <a href={code(note.path)} rel="noopener">
-              <time dateTime={note.date}>{note.date}</time>
-              <span>
-                <span className="title">{NOTES[note.path]?.title ?? note.title}</span>
-                {NOTES[note.path] && <span className="summary">{NOTES[note.path].summary}</span>}
-              </span>
-              <ArrowUpRight size={16} aria-hidden />
+              <strong>{NOTES[note.path]?.title ?? note.title}</strong>
+              {NOTES[note.path] && <span>{NOTES[note.path].summary}</span>}
+              <time dateTime={note.date}>{longDate(note.date)}</time>
             </a>
           </li>
         ))}

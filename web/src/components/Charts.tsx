@@ -1,9 +1,6 @@
 import { useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { OUTCOMES, type ModelRow, type Scenario } from "@/lib/data";
 
-/* Charts follow the dataviz method: one hue per job, thin marks with rounded data ends, recessive
-   axes, direct labels, a hover layer on every mark, and a table view next to each chart. */
-
 type Tip = { key: string; x: number; y: number; content: ReactNode } | null;
 
 const TIP_WIDTH = 280;
@@ -12,7 +9,7 @@ const taskHref = (file: string, model?: string) =>
   `#/scenario/${encodeURIComponent(file)}${model ? `?model=${encodeURIComponent(model)}` : ""}`;
 
 /** Tries done right for every model on every task. The task's name shows on hover, on keyboard focus and
-    on a first tap (a second tap opens it), and the list below the grid names every column. */
+    on a first tap (a second tap opens it), and the list beside the grid names every column. */
 export function Heatmap({
   rows,
   scenarios,
@@ -50,7 +47,7 @@ export function Heatmap({
 
   return (
     <div className="heat-wrap" ref={wrap} onMouseLeave={() => setTip(null)}>
-      <div className="heat-scroll" onScroll={() => setTip(null)}>
+      <div>
         <div className="heat" style={{ "--cols": files.length } as CSSProperties}>
           <span className="heat-corner">Task</span>
           {files.map((f) => (
@@ -79,26 +76,16 @@ export function Heatmap({
           {tip.content}
         </div>
       )}
-      <div className="heat-legend" aria-hidden="true">
-        <span>Tries done right, of {repeats}</span>
-        {[0, 1, 2, 3].map((n) => (
-          <span key={n} className="heat-key">
-            <i className={`lvl-${n}`} />
-            {n}
-          </span>
-        ))}
-      </div>
-      <h4 className="heat-list-title">What each task asks</h4>
-      <ol className="heat-list">
+      <ol className="heat-list" aria-label="The tasks">
         {files.map((f) => {
           const cells = rows.map((r) => r.scenarios[f]).filter(Boolean);
           const total = (key: "runs" | "expected_met") => cells.reduce((n, c) => n + c[key], 0);
           return (
             <li key={f}>
               <a href={taskHref(f)}>
-                <span className="heat-list-n">{f.slice(0, 2)}</span>
+                <span>{f.slice(0, 2)}</span>
                 <span>{scenarios[f].plain.title}</span>
-                <span className="heat-list-score">
+                <span>
                   {total("expected_met")} of {total("runs")}
                 </span>
               </a>

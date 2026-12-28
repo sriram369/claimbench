@@ -42,12 +42,12 @@ const NAV = [
     so links to the sections of the old, longer home page still work. */
 const PAGES: Record<string, string> = {
   results: "results",
-  proof: "results",
   limits: "results",
   loop: "results",
   recordings: "recordings",
   demo: "recordings",
   wrong: "wrong",
+  proof: "wrong",
   try: "try",
   own: "try",
   about: "about",
@@ -69,7 +69,7 @@ export function Wordmark() {
 function Nav({ theme, toggle, page }: { theme: Theme; toggle: () => void; page?: string }) {
   return (
     <header className="nav">
-      <nav aria-label="Main" className="nav-inner g">
+      <nav aria-label="Main" className="nav-inner wide">
         <Wordmark />
         <div className="nav-right">
           <ul className="nav-links">
@@ -114,8 +114,8 @@ function Footer() {
     },
   ];
   return (
-    <footer className="footer g">
-      <div className="footer-grid">
+    <footer className="footer">
+      <div className="footer-grid wide">
         <div className="footer-about">
           <Wordmark />
           <p>A free tool that checks whether AI agents really did what they say they did.</p>
@@ -175,21 +175,21 @@ export default function App() {
   }, [route, name, page, sweep]);
 
   return (
-    <div className={home ? "frame is-home" : "frame"}>
+    <div className="frame">
       <a className="skip" href="#main" onClick={(e) => (e.preventDefault(), document.getElementById("main")?.focus())}>
         Skip to content
       </a>
       <Nav theme={theme} toggle={toggle} page={page} />
       <main id="main" tabIndex={-1}>
         {home && <HomePage />}
-        {!home && failed && <p className="page g muted">Could not load results: {failed}</p>}
-        {!home && !failed && !sweep && <p className="page g muted">Loading results…</p>}
+        {!home && failed && <p className="wide loading">Could not load results: {failed}</p>}
+        {!home && !failed && !sweep && <p className="wide loading">Loading results…</p>}
         {sweep && name === "run" && <RunPage sweep={sweep} file={arg} />}
         {sweep && name === "scenario" && <ScenarioPage sweep={sweep} file={arg} model={route.params.get("model")} />}
         {sweep && name === "model" && <ModelPage sweep={sweep} id={route.parts.slice(1).join("/")} />}
-        {sweep && page === "results" && <ResultsPage sweep={sweep} meta={meta} />}
+        {sweep && page === "results" && <ResultsPage sweep={sweep} />}
         {sweep && page === "recordings" && <RecordingsPage sweep={sweep} />}
-        {sweep && page === "wrong" && <WrongPage />}
+        {sweep && page === "wrong" && <WrongPage meta={meta} />}
         {sweep && page === "try" && <TryPage />}
         {sweep && page === "about" && <AboutPage meta={meta} sweep={sweep.name} />}
       </main>

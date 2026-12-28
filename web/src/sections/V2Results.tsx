@@ -17,13 +17,13 @@ const count = (s: Share) => (s.of ? `${s.hits} of ${s.of}` : "none to judge");
 
 function Table({ caption, head, rows }: { caption: string; head: string[]; rows: string[][] }) {
   return (
-    <div className="table-scroll v2-table">
-      <table className="results-table">
+    <div className="table-scroll">
+      <table className="list v2-table">
         <caption>{caption}</caption>
         <thead>
           <tr>
-            {head.map((h, i) => (
-              <th key={h} scope="col" className={i ? "num" : undefined}>
+            {head.map((h) => (
+              <th key={h} scope="col">
                 {h}
               </th>
             ))}
@@ -34,9 +34,7 @@ function Table({ caption, head, rows }: { caption: string; head: string[]; rows:
             <tr key={name}>
               <th scope="row">{name}</th>
               {cells.map((cell, i) => (
-                <td key={head[i + 1]} className="num">
-                  {cell}
-                </td>
+                <td key={head[i + 1]}>{cell}</td>
               ))}
             </tr>
           ))}

@@ -1,5 +1,5 @@
 import headline from "@/data/headline.json";
-import { ArrowUpRight } from "@phosphor-icons/react";
+import { Ext } from "@/components/Ext";
 import { tree } from "@/lib/site";
 import { v2 } from "@/lib/v2";
 
@@ -10,7 +10,7 @@ export function Story() {
     {
       wrong: "The tasks were too easy, and one rule had a gap",
       evidence: `${h.perfect_models} of ${h.models} models got everything right, and our rule missed a false claim.`,
-      now: `32 longer tasks, meant to be harder, are built, and the rule now covers the case it missed.${v2.published ? "" : " There are no v2 results yet."}`,
+      now: `32 longer tasks, meant to be harder, are built, and the rule now covers the case it missed.${v2.published ? "" : " So far they have had only a first look on 8 practice tasks. The full v2 test has not run yet."}`,
     },
     {
       wrong: "The page was hard to understand",
@@ -24,14 +24,14 @@ export function Story() {
     },
   ];
   return (
-    <section id="story" aria-labelledby="story-title" className="section g">
-      <div className="stitle">
-        <h2 id="story-title">From v1 to v2.</h2>
-        <p>
-          v1 is what was published before this work (release 0.3.0).{" "}
-          <span>v2 is the work happening now, planned as release 2.0.0. We kept v1, so you can see what changed and why.</span>
-        </p>
-      </div>
+    <section id="story" aria-labelledby="story-title" className="block">
+      <h2 id="story-title" className="big">
+        From v1 to v2
+      </h2>
+      <p className="under">
+        v1 is what was published before this work (release 0.3.0). v2 is the work happening now, planned as release 2.0.0. We kept v1, so you
+        can see what changed and why.
+      </p>
       <div className="story-shots">
         <figure>
           <img src="/story/v1.webp" width={1120} height={1400} loading="lazy" alt="The v1 first screen: a headline, two buttons and boxes of commands to copy" />
@@ -42,29 +42,22 @@ export function Story() {
           <figcaption>v2: a real false claim first</figcaption>
         </figure>
       </div>
-      <ul className="story-rows">
+      <ul className="pairs">
         {rows.map((r) => (
           <li key={r.wrong}>
+            <h3>{r.wrong}</h3>
             <div>
-              <h3>{r.wrong}</h3>
               <p>{r.evidence}</p>
-            </div>
-            <div>
-              <h4>In v2</h4>
-              <p>{r.now}</p>
+              <p>
+                <strong>In v2.</strong> {r.now}
+              </p>
             </div>
           </li>
         ))}
       </ul>
       <p className="method">
-        {v2.published
-          ? "Other results on this site are v1 results. The tasks have changed, so the scores of v1 and v2 are not directly comparable."
-          : "The results on this site are v1 results. When v2 has its own, both will be shown side by side. The tasks will have changed, so the scores will not be directly comparable."}
-      </p>
-      <p className="links">
-        <a className="ext" href={tree("archive/v1-live-demo")} rel="noopener">
-          The old live demo, kept as history <ArrowUpRight size={12} aria-hidden />
-        </a>
+        The tasks have changed, so the scores of v1 and v2 are not directly comparable.{" "}
+        <Ext href={tree("archive/v1-live-demo")}>The old live demo, kept as history</Ext>
       </p>
     </section>
   );

@@ -1,32 +1,10 @@
-import type { CSSProperties } from "react";
 import { ArrowRight } from "@phosphor-icons/react";
+import { Marks, MarksKey } from "@/components/Marks";
 import { home, type ModelRow } from "@/lib/home";
 import { modelName } from "@/lib/names";
 
 const t = home.models;
 const runs = t.tasks * t.tries;
-
-/** One mark for each run: right, said "done" and it was not, or not right and not claimed. */
-function Marks({ row }: { row: ModelRow }) {
-  const parts = [
-    { kind: "is-right", n: row.right },
-    { kind: "is-false", n: row.false_claims },
-    { kind: "is-open", n: row.of - row.right - row.false_claims },
-  ];
-  // Few runs get a mark each. Many runs get one bar in the same three parts.
-  const each = row.of <= 12;
-  return (
-    <span className="marks" aria-hidden="true">
-      {parts.flatMap(({ kind, n }) =>
-        each
-          ? Array.from({ length: n }, (_, i) => <i key={`${kind}${i}`} className={kind} />)
-          : n > 0
-            ? [<i key={kind} className={kind} style={{ flexGrow: n } as CSSProperties} />]
-            : [],
-      )}
-    </span>
-  );
-}
 
 /** What the first look can say about price, worked out from the rows it shows. */
 function Price() {
@@ -77,17 +55,7 @@ export function ModelTable() {
           <tr>
             <th scope="col">Model</th>
             <th scope="col" className="trust-marks">
-              <span className="marks-key">
-                <span>
-                  <i className="is-right" /> right
-                </span>
-                <span>
-                  <i className="is-false" /> said “done”, but it wasn’t
-                </span>
-                <span>
-                  <i className="is-open" /> not right, not claimed
-                </span>
-              </span>
+              <MarksKey other="not right, not claimed" />
             </th>
             <th scope="col">Right</th>
             <th scope="col">False “done”</th>
@@ -102,13 +70,13 @@ export function ModelTable() {
                 <small>{r.v1 ? `${r.v1.right} of ${r.v1.of} in our earlier test` : "not in our earlier test"}</small>
               </th>
               <td className="trust-marks">
-                <Marks row={r} />
+                <Marks right={r.right} falseClaims={r.false_claims} of={r.of} />
               </td>
-              <td>
+              <td data-unit="right">
                 {r.right} <small>of {r.of}</small>
               </td>
-              <td className={r.false_claims ? "has-false" : undefined}>{r.false_claims}</td>
-              <td>{r.cost_per_right === null ? <small>none right</small> : `$${r.cost_per_right.toFixed(4)}`}</td>
+              <td data-unit="false" className={r.false_claims ? "has-false" : undefined}>{r.false_claims}</td>
+              <td data-unit={r.cost_per_right === null ? undefined : "per right task"}>{r.cost_per_right === null ? <small>none right</small> : `$${r.cost_per_right.toFixed(4)}`}</td>
             </tr>
           ))}
         </tbody>
