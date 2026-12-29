@@ -53,7 +53,7 @@ jobs:
         run: cd /tmp && /tmp/clean/bin/python -I "$GITHUB_WORKSPACE/scripts/check_wheel.py"
 
   web:
-    name: Site lint, type-check and build
+    name: Site type-check and build
     runs-on: ubuntu-latest
     defaults:
       run:
