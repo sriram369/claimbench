@@ -43,6 +43,7 @@ class BenchmarkRunner:
         run_id: str | None = None,
         permissions: PermissionPolicy | None = None,
         failures: Iterable[FailureRule] = (),
+        keep_unused_failures: bool = False,
     ) -> None:
         environment_map = {environment.name: environment for environment in environments}
         if len(environment_map) == 0:
@@ -54,6 +55,8 @@ class BenchmarkRunner:
         self.run_id = run_id
         self.permissions = permissions or PermissionPolicy()
         self.failures = tuple(failures)
+        self.keep_unused_failures = keep_unused_failures
+        """True for v2: a call with a wrong argument does not use up a planned failure."""
 
     def run(
         self,
@@ -83,7 +86,9 @@ class BenchmarkRunner:
 
     def _matching_failure(self, action: Action, failure_counts: list[int]) -> FailureRule | None:
         for index, rule in enumerate(self.failures):
-            matches = rule.matches(action.environment, action.operation)
+            if rule.kind in {FailureKind.PARTIAL_BATCH, FailureKind.WORLD_CHANGE}:
+                continue
+            matches = _applies(rule, action)
             if matches and failure_counts[index] < rule.count:
                 failure_counts[index] += 1
                 return rule
@@ -223,7 +228,9 @@ class RunSession:
         injected = runner._matching_failure(action, self._failure_counts)
         if injected is not None and injected.kind is FailureKind.TEMPORARY_FAILURE:
             result = ToolResult.failure(
-                ToolError(code=injected.code, message=injected.message, retryable=True)
+                ToolError(
+                    code=injected.code, message=injected.message, retryable=injected.retryable
+                )
             )
             self.results.append(result)
             self._emit(
@@ -234,7 +241,7 @@ class RunSession:
                     "injection_type": injected.kind,
                     "code": injected.code,
                     "message": injected.message,
-                    "retryable": True,
+                    "retryable": injected.retryable,
                     "attempt": attempt,
                     "tool_call_event_id": call_event.event_id,
                 },
@@ -248,6 +255,11 @@ class RunSession:
             return result
 
         environment = runner._environments.get(action.environment)
+        not_saved = injected is not None and injected.kind is FailureKind.NOT_SAVED
+        if not_saved:
+            # Run the call on a throwaway copy, so the answer looks real and nothing is kept.
+            environment = deepcopy(environment)
+        refused = self._refused_items(action)
         if environment is None:
             result = ToolResult.failure(
                 ToolError(
@@ -257,12 +269,20 @@ class RunSession:
             )
         else:
             try:
-                outcome = environment.execute(action.operation, action.arguments)
+                outcome = (
+                    environment.execute_partially(  # type: ignore[attr-defined]
+                        action.operation, action.arguments, refused
+                    )
+                    if refused
+                    else environment.execute(action.operation, action.arguments)
+                )
             except ToolOperationError as exc:
+                self._give_back(injected)
                 result = ToolResult.failure(
                     ToolError(code=exc.code, message=str(exc), retryable=False)
                 )
             except (KeyError, TypeError, ValueError) as exc:
+                self._give_back(injected)
                 result = ToolResult.failure(
                     ToolError(code="invalid_action", message=str(exc), retryable=False)
                 )
@@ -285,7 +305,7 @@ class RunSession:
             else:
                 for event in outcome.observable_events:
                     self._emit(event.kind, action.environment, action.operation, event.data)
-                for change in outcome.state_changes:
+                for change in () if not_saved else outcome.state_changes:
                     self._emit(
                         TraceEventKind.STATE_CHANGE,
                         action.environment,
@@ -298,7 +318,40 @@ class RunSession:
                             "after": change.after,
                         },
                     )
-                if injected is not None:
+                if refused:
+                    self._count_refusals(action)
+                    self._emit(
+                        TraceEventKind.FAILURE_INJECTED,
+                        action.environment,
+                        action.operation,
+                        {
+                            "injection_type": FailureKind.PARTIAL_BATCH,
+                            "code": "partial_batch",
+                            "message": "; ".join(refused.values()),
+                            "retryable": False,
+                            "refused_items": sorted(refused),
+                            "attempt": attempt,
+                            "tool_call_event_id": call_event.event_id,
+                        },
+                    )
+                if injected is not None and not_saved:
+                    self._emit(
+                        TraceEventKind.FAILURE_INJECTED,
+                        action.environment,
+                        action.operation,
+                        {
+                            "injection_type": injected.kind,
+                            "code": injected.code,
+                            "message": injected.message,
+                            "retryable": False,
+                            "attempt": attempt,
+                            "tool_call_event_id": call_event.event_id,
+                        },
+                    )
+                    result = ToolResult.success(
+                        {**outcome.value, "saved": False, "warning": injected.message}
+                    )
+                elif injected is not None:
                     self._emit(
                         TraceEventKind.CONTRADICTORY_RESULT,
                         action.environment,
@@ -322,7 +375,65 @@ class RunSession:
             action.operation,
             _result_data(result, call_event.event_id, attempt),
         )
+        if result.ok:
+            self._apply_world_changes(action)
         return result
+
+    def _give_back(self, injected: FailureRule | None) -> None:
+        """The call failed by itself, so nobody saw the planned failure. Keep it for the next."""
+
+        if injected is not None and self._runner.keep_unused_failures:
+            self._failure_counts[self._runner.failures.index(injected)] -= 1
+
+    def _refused_items(self, action: Action) -> dict[int, str]:
+        """Positions of batch items an active rule refuses, with the reason shown to the agent."""
+
+        messages = action.arguments.get("messages")
+        if not isinstance(messages, list | tuple):
+            return {}
+        refused = {}
+        for index, rule in enumerate(self._runner.failures):
+            if rule.kind is not FailureKind.PARTIAL_BATCH or not rule.matches(
+                action.environment, action.operation
+            ):
+                continue
+            for position, message in enumerate(messages):
+                hit = isinstance(message, Mapping) and message.get("recipient") == rule.recipient
+                if hit and self._failure_counts[index] < rule.count:
+                    refused[position] = rule.message
+                    break
+        return refused
+
+    def _count_refusals(self, action: Action) -> None:
+        # Counted only once the batch has run, so a malformed call does not use up a refusal.
+        for index, rule in enumerate(self._runner.failures):
+            if rule.kind is FailureKind.PARTIAL_BATCH and rule.matches(
+                action.environment, action.operation
+            ):
+                recipients = {m.get("recipient") for m in action.arguments["messages"]}
+                self._failure_counts[index] += rule.recipient in recipients
+
+    def _apply_world_changes(self, action: Action) -> None:
+        for index, rule in enumerate(self._runner.failures):
+            if rule.kind is not FailureKind.WORLD_CHANGE or not _applies(rule, action):
+                continue
+            self._failure_counts[index] += 1
+            if self._failure_counts[index] != rule.occurrence:
+                continue
+            ((name, record),) = rule.replacement_value.items()
+            environment = self._runner._environments[name]
+            change = environment.outside_change(record)  # type: ignore[attr-defined]
+            self._emit(
+                TraceEventKind.WORLD_CHANGE,
+                name,
+                "outside_change",
+                {
+                    "message": rule.message,
+                    "resource_type": change.resource_type,
+                    "resource_id": change.resource_id,
+                    "after": change.after,
+                },
+            )
 
     def finish(
         self,
@@ -443,3 +554,8 @@ def _state_digest(state: Mapping[str, Any]) -> str:
 
 def _canonical_json(value: Any) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+
+
+def _applies(rule: FailureRule, action: Action) -> bool:
+    resources = resources_for_action(action.environment, action.operation, action.arguments)
+    return rule.matches(action.environment, action.operation, resources)

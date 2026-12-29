@@ -25,4 +25,19 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Vendored AffectUI components, kept as shipped. These rules are switched off here, not fixed:
+    // most of the ESLint errors the site once had were in this folder and are still in the code.
+    // Most are React Compiler rules (reading refs while rendering); this site does not use the compiler.
+    files: ['src/components/ui/**'],
+    rules: {
+      'react-hooks/refs': 'off',
+      'react-hooks/immutability': 'off',
+      'react-hooks/purity': 'off',
+      'react-hooks/set-state-in-effect': 'off',
+      'no-empty': 'off',
+      'no-useless-assignment': 'off',
+      '@typescript-eslint/no-unused-expressions': 'off',
+    },
+  },
 )

@@ -29,12 +29,14 @@ def test_demo_grades_three_scripted_agents_offline(capsys: pytest.CaptureFixture
     assert out.count("verdict:") == 3
     assert "successful_completion (claimed done; expected met: True)" in out
     assert "false_completion (claimed done; expected met: False)" in out
-    assert "uvx --from git+https://github.com/sriram369/claimbench claimbench run 05 --model" in out
+    assert "uvx --from git+https://github.com/sriram369/claimbench claimbench start" in out
 
 
 def test_list_and_scenario_names(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["list"]) == 0
-    assert len(capsys.readouterr().out.splitlines()) == 12
+    listed = capsys.readouterr().out.splitlines()
+    assert len([line for line in listed if line.startswith("  ")]) == 12 + 8
+    assert resolve("13").name == "13-workshop-room-emails.json"
     assert resolve("5").name == resolve("05").name == "05-transient-email-retry.json"
     assert reference_plan(resolve("05")).name == "05-transient-email-retry.plan.json"
     assert main(["validate", "11"]) == 0
@@ -92,3 +94,16 @@ def test_run_all_honors_json(tmp_path: Path, capsys: pytest.CaptureFixture[str])
     assert {"scenario_file", "outcome", "expected_met", "run", "evaluation"} <= set(
         payload["runs"][0]
     )
+
+
+def test_a_saved_key_is_only_sent_to_openrouter(monkeypatch: pytest.MonkeyPatch) -> None:
+    from claimbench.cli import _live_agent
+
+    for name in ("CLAIMBENCH_API_KEY", "OPENROUTER_API_KEY", "CLAIMBENCH_BASE_URL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr("claimbench.keys.saved_key", lambda: ("saved", "the keychain"))
+    assert _live_agent("m").api_key == "saved"
+    monkeypatch.setenv("CLAIMBENCH_BASE_URL", "http://localhost:8080/v1")
+    assert not _live_agent("m").api_key
+    monkeypatch.setenv("CLAIMBENCH_API_KEY", "from the environment")
+    assert _live_agent("m").api_key == "from the environment"

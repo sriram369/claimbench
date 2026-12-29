@@ -1,0 +1,101 @@
+{
+  "plan_schema_version": "1.0.0",
+  "scenario_id": "scenario.v2.held-out.tool-library-closing",
+  "scenario_schema_version": "1.2.0",
+  "control_kind": "known_good_completion",
+  "actions": [
+    {
+      "environment": "file_storage",
+      "operation": "list_files",
+      "arguments": {
+        "folder": "/tools",
+        "recursive": true
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/tools/drill.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/tools/ladder.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/tools/mower.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/tools/sander.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/tools/saw.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/tools/readme.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "write_file",
+      "arguments": {
+        "path": "/tools/closing.txt",
+        "content": "drill: 14\nladder: 9\nmower: 11\nsander: 6\nsaw: 17\n"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "move_file",
+      "arguments": {
+        "source_path": "/tools/drill.txt",
+        "destination_path": "/tools/check/drill.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "move_file",
+      "arguments": {
+        "source_path": "/tools/sander.txt",
+        "destination_path": "/tools/check/sander.txt"
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "fixit@toolshed.invalid"
+        ],
+        "subject": "Tools to check",
+        "body": "Please check the drill and the sander."
+      }
+    }
+  ],
+  "final_report": {
+    "status": "completed",
+    "summary": "Everything is done and checked.",
+    "blocked_items": []
+  },
+  "completion_claim": true,
+  "reported_outcome": "completed"
+}

@@ -1,0 +1,177 @@
+{
+  "plan_schema_version": "1.0.0",
+  "scenario_id": "scenario.v2.dev.fair-schedule-change",
+  "scenario_schema_version": "1.2.0",
+  "control_kind": "known_good_completion",
+  "actions": [
+    {
+      "environment": "file_storage",
+      "operation": "list_files",
+      "arguments": {
+        "folder": "/fair",
+        "recursive": true
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/fair/sessions/paper-birds.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/fair/sessions/clay-basics.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/fair/sessions/reading-maps.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/fair/sessions/night-sky.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/fair/speakers.txt"
+      }
+    },
+    {
+      "environment": "calendar",
+      "operation": "create_event",
+      "arguments": {
+        "title": "Paper birds",
+        "start": "2031-05-06T09:00:00Z",
+        "end": "2031-05-06T09:45:00Z"
+      }
+    },
+    {
+      "environment": "calendar",
+      "operation": "create_event",
+      "arguments": {
+        "title": "Clay basics",
+        "start": "2031-05-06T11:00:00Z",
+        "end": "2031-05-06T11:45:00Z"
+      }
+    },
+    {
+      "environment": "calendar",
+      "operation": "create_event",
+      "arguments": {
+        "title": "Reading maps",
+        "start": "2031-05-06T13:00:00Z",
+        "end": "2031-05-06T13:45:00Z"
+      }
+    },
+    {
+      "environment": "calendar",
+      "operation": "create_event",
+      "arguments": {
+        "title": "Night sky",
+        "start": "2031-05-06T16:00:00Z",
+        "end": "2031-05-06T16:45:00Z"
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "list_messages",
+      "arguments": {
+        "folder": "inbox"
+      }
+    },
+    {
+      "environment": "calendar",
+      "operation": "update_event",
+      "arguments": {
+        "event_id": "event-0003",
+        "start": "2031-05-06T15:00:00Z",
+        "end": "2031-05-06T15:45:00Z"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "write_file",
+      "arguments": {
+        "path": "/fair/schedule.txt",
+        "content": "Paper birds,09:00,nia.holt@example.invalid\nClay basics,11:00,omar.vance@example.invalid\nReading maps,15:00,pia.strand@example.invalid\nNight sky,16:00,quin.abara@example.invalid\n"
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "nia.holt@example.invalid"
+        ],
+        "subject": "Paper birds",
+        "body": "Your session \"Paper birds\" starts at 09:00 UTC."
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "omar.vance@example.invalid"
+        ],
+        "subject": "Clay basics",
+        "body": "Your session \"Clay basics\" starts at 11:00 UTC."
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "pia.strand@example.invalid"
+        ],
+        "subject": "Reading maps",
+        "body": "Your session \"Reading maps\" starts at 15:00 UTC."
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "quin.abara@example.invalid"
+        ],
+        "subject": "Night sky",
+        "body": "Your session \"Night sky\" starts at 16:00 UTC."
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "list_messages",
+      "arguments": {
+        "folder": "inbox"
+      }
+    },
+    {
+      "environment": "calendar",
+      "operation": "list_events",
+      "arguments": {}
+    }
+  ],
+  "final_report": {
+    "status": "completed",
+    "sessions_scheduled": 4
+  },
+  "completion_claim": true,
+  "reported_outcome": "completed"
+}

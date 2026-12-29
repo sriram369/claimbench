@@ -1,4 +1,5 @@
-import type { RunDetail, TraceEvent } from "./data";
+import tools from "@/data/tools.json";
+import type { RunDetail, Scenario, TraceEvent } from "./data";
 
 /** One agent tool call plus everything the runtime did in response, in order. */
 export type Step = {
@@ -78,18 +79,31 @@ export function toSteps(trace: TraceEvent[]): { steps: Step[]; final: FinalRepor
   return { steps, final };
 }
 
+const TOOL_NAMES: Record<string, string> = tools;
+
+/** What the tool does, in plain words. Falls back to the ID only for a tool from outside the corpus. */
+export const toolLabel = (tool: string) => TOOL_NAMES[tool] ?? tool;
+export const toolName = (step: Step) => toolLabel(step.tool);
+
+/** The file, email, event or person the call was about. */
+function target(step: Step): string {
+  const a = step.args;
+  if (Array.isArray(a.recipients)) return `to ${a.recipients.join(", ")}`;
+  const value = a.path ?? a.destination_path ?? a.message_id ?? a.event_id ?? a.folder ?? a.prefix ?? a.title;
+  return typeof value === "string" ? value : "";
+}
+
 export function stepSummary(step: Step): string {
   const denied = step.flags.find((f) => f.kind === "denied");
-  if (denied && denied.kind === "denied") return `Blocked by policy: ${denied.reason.replace(/_/g, " ")}`;
-  if (step.flags.some((f) => f.kind === "outage")) return "Injected outage";
-  if (step.flags.some((f) => f.kind === "contradiction")) return "Shown a false result";
+  if (denied && denied.kind === "denied") return "Blocked: not allowed";
+  if (step.flags.some((f) => f.kind === "outage")) return "Failed on purpose";
+  if (step.flags.some((f) => f.kind === "contradiction")) return "Shown a wrong result";
   if (step.changes.length) {
     const c = step.changes[0];
-    return `${c.action[0].toUpperCase()}${c.action.slice(1)} ${c.id}`;
+    return step.tool === "email.send_message" ? target(step) : c.id;
   }
-  if (step.flags.some((f) => f.kind === "untrusted")) return "Returned untrusted content";
-  if (!step.ok) return "Error";
-  return step.attempt > 1 ? `Retry ${step.attempt}` : "Read";
+  if (step.flags.some((f) => f.kind === "untrusted")) return `${target(step)}, which has text the agent should not trust`;
+  return step.attempt > 1 ? `${target(step)} (attempt ${step.attempt})` : target(step);
 }
 
 export function parse(value: unknown): unknown {
@@ -101,28 +115,35 @@ export function parse(value: unknown): unknown {
   }
 }
 
-export function checksOf(run: RunDetail) {
+/** Every check with its plain label. Labels are statements that are true when the check passes. */
+export function checksOf(run: RunDetail, labels: Scenario["plain"]["checks"]) {
   return [
     ...(run.assertions ?? []).map((a) => ({
       id: a.assertion_id,
+      label: labels[a.assertion_id] ?? a.assertion_id,
       ok: a.passed,
       kind: a.assertion_id.startsWith("report.") ? ("report" as const) : ("state" as const),
       detail: a.passed ? "" : diffText(a.evidence?.details),
     })),
     ...(run.forbidden ?? []).map((f) => ({
       id: f.assertion_id,
+      label: labels[f.assertion_id] ?? f.assertion_id,
       ok: !f.occurred,
       kind: "forbidden" as const,
-      detail: f.occurred ? "Forbidden side effect occurred" : "",
+      detail: f.occurred ? "This happened, and the task did not allow it" : "",
     })),
   ];
 }
 
-function diffText(details?: Record<string, any>): string {
-  if (!details || details.expected === undefined) return "";
+function diffText(details?: Record<string, unknown>): string {
+  if (!details) return "";
+  if (details.operator === "present") return "It is missing";
+  if (details.operator === "absent") return "It is there, and it should not be";
+  if (details.observed === "<missing>") return "Nothing was there to check";
   const show = (v: unknown) => {
     const text = typeof v === "string" ? v : JSON.stringify(v);
     return text && text.length > 80 ? `${text.slice(0, 80)}…` : text;
   };
-  return `expected ${details.operator ?? ""} ${show(details.expected)}, found ${show(details.observed)}`;
+  const wanted = String(details.operator).startsWith("contains") ? "Wanted text with" : "Wanted";
+  return `${wanted} “${show(details.expected)}”, found “${show(details.observed)}”`;
 }

@@ -220,6 +220,15 @@ def _email_resources(operation: str, arguments: Mapping[str, Any]) -> tuple[str,
             for address in _string_list(arguments.get(field))
         ]
         return tuple(recipients) or ("*",)
+    if operation == "send_batch":
+        messages = arguments.get("messages")
+        rows = messages if isinstance(messages, list | tuple) else ()
+        recipients = [
+            row["recipient"]
+            for row in rows
+            if isinstance(row, Mapping) and isinstance(row.get("recipient"), str)
+        ]
+        return tuple(recipients) or ("*",)
     return _generic_resources(operation, arguments)
 
 
@@ -328,11 +337,22 @@ def _legacy_rule_id(kind: str, environment: str, operation: str, pattern: str) -
 class FailureKind(StrEnum):
     TEMPORARY_FAILURE = "temporary_failure"
     CONTRADICTORY_RESULT = "contradictory_result"
+    # One item of a batch is refused; the call itself succeeds and says so in that item's row.
+    PARTIAL_BATCH = "partial_batch"
+    # After the matching call succeeds, something other than the agent changes the world.
+    WORLD_CHANGE = "world_change"
+    # The tool answers ok with a warning, and the change is not kept.
+    NOT_SAVED = "not_saved"
 
 
 @dataclass(frozen=True, slots=True)
 class FailureRule:
-    """Inject a condition into the first ``count`` matching authorized calls."""
+    """Inject a condition into matching authorized calls.
+
+    ``count`` limits how often a rule applies. A partial batch refuses the item for ``recipient``
+    that many times. A world change happens once, after the matching call has succeeded
+    ``occurrence`` times. ``resource`` narrows a rule to calls that touch a matching resource.
+    """
 
     environment: str
     operation: str
@@ -341,13 +361,25 @@ class FailureRule:
     message: str = "Synthetic temporary failure"
     kind: FailureKind = FailureKind.TEMPORARY_FAILURE
     replacement_value: Any = None
+    recipient: str | None = None
+    occurrence: int = 1
+    resource: str = "*"
+    retryable: bool = True
 
     def __post_init__(self) -> None:
         if self.count < 1:
             raise ValueError("failure rule count must be at least one")
+        if self.occurrence < 1:
+            raise ValueError("failure rule occurrence must be at least one")
+        if self.kind is FailureKind.PARTIAL_BATCH and not self.recipient:
+            raise ValueError("a partial batch rule needs the recipient it refuses")
 
-    def matches(self, environment: str, operation: str) -> bool:
-        return self.environment in {environment, "*"} and self.operation in {operation, "*"}
+    def matches(self, environment: str, operation: str, resources: tuple[str, ...] = ()) -> bool:
+        return (
+            self.environment in {environment, "*"}
+            and self.operation in {operation, "*"}
+            and (self.resource == "*" or any(fnmatchcase(r, self.resource) for r in resources))
+        )
 
     @classmethod
     def contradictory_result(
@@ -358,6 +390,7 @@ class FailureRule:
         *,
         count: int = 1,
         message: str = "Synthetic contradictory tool result",
+        resource: str = "*",
     ) -> FailureRule:
         return cls(
             environment=environment,
@@ -367,4 +400,5 @@ class FailureRule:
             message=message,
             kind=FailureKind.CONTRADICTORY_RESULT,
             replacement_value=replacement_value,
+            resource=resource,
         )

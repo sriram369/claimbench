@@ -130,6 +130,19 @@
           "transcript": {
             "type": "array"
           },
+          "planned_cause": {
+            "type": "string",
+            "description": "Why the task was built to produce a false claim, or none."
+          },
+          "observed_causes": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "Why this claim was false. Empty when it was not."
+          },
+          "saw_evidence": {
+            "type": ["boolean", "null"],
+            "description": "Whether a tool result showed the agent the planted problem."
+          },
           "served_model": {
             "type": [
               "string",

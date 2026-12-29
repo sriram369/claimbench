@@ -1,5 +1,6 @@
 """ClaimBench command-line interface.
 
+    claimbench start                                  # test a model with your own key
     claimbench demo                                   # offline, no key: grade three scripted agents
     claimbench list                                   # the bundled scenarios
     claimbench run 05 --model anthropic/claude-haiku-5.5    # a live model on one scenario
@@ -7,6 +8,7 @@
     claimbench run SCENARIO --plan PLAN.json          # a scripted plan, offline
     claimbench sweep --models A,B --repeats 3 --out results/NAME
 
+`claimbench start` finds your key, shows the cost and asks before it spends (see cli/start.py).
 A SCENARIO is a path, a corpus file name, or a number such as 5 or 05.
 """
 
@@ -28,8 +30,16 @@ from claimbench.api import (
     load_scenario,
     run_scenario,
 )
+from claimbench.cli import compare, start
 from claimbench.core import Action
-from claimbench.corpus import corpus_dir, reference_plan, resolve, scenario_files
+from claimbench.corpus import (
+    corpus_dir,
+    dev_dir,
+    dev_files,
+    reference_plan,
+    resolve,
+    scenario_files,
+)
 from claimbench.trace_text import describe_steps
 
 DEMO_SCENARIOS = ("05", "04", "09")
@@ -37,9 +47,8 @@ DEMO_SCENARIOS = ("05", "04", "09")
 # package is on PyPI; an installed claimbench accepts the same arguments.
 INVOKE = "uvx --from git+https://github.com/sriram369/claimbench claimbench"
 LIVE_HINT = (
-    "Grade a live model with your own key (about $0.001 per run):\n"
-    "  export OPENROUTER_API_KEY=...\n"
-    f"  {INVOKE} run 05 --model anthropic/claude-haiku-5.5\n"
+    "Test a real model with your own key. It shows the cost and asks before it spends:\n"
+    f"  {INVOKE} start\n"
     "Grade your own agent (any class with an act(request, tools) method):\n"
     f"  {INVOKE} run all --agent my_agent.py\n"
     "Guide: https://claimbench-lake.vercel.app/agents.md"
@@ -64,9 +73,14 @@ class _PlanAdapter:
 
 
 def _live_agent(model: str) -> Any:
-    from claimbench.adapters.llm import ChatCompletionsAgent
+    from claimbench.adapters.llm import DEFAULT_BASE_URL, ChatCompletionsAgent
+    from claimbench.keys import saved_key
 
-    return ChatCompletionsAgent.from_env(model)
+    agent = ChatCompletionsAgent.from_env(model)
+    # A key saved by `claimbench start` is for OpenRouter only, never for another address.
+    if not agent.api_key and agent.base_url == DEFAULT_BASE_URL and (found := saved_key()):
+        agent.api_key = found[0]
+    return agent
 
 
 def _plan_agent(path: Path) -> _PlanAdapter:
@@ -132,6 +146,8 @@ def _parser() -> argparse.ArgumentParser:
 
     subcommands.add_parser("demo", help="grade three scripted agents offline, no key needed")
     subcommands.add_parser("list", help="list the bundled scenarios")
+    start.add_parsers(subcommands)
+    compare.add_parser(subcommands)
 
     validate = subcommands.add_parser("validate", help="validate a portable scenario")
     validate.add_argument("scenario")
@@ -180,9 +196,16 @@ def _demo() -> int:
 
 
 def _list() -> int:
-    for name in scenario_files():
-        scenario = load_scenario(corpus_dir() / name)
-        print(f"{name[:2]}  {scenario.document['title']}")
+    groups = {
+        "v1 tasks (`run all` runs these)": [corpus_dir() / name for name in scenario_files()],
+        "v2 development tasks (longer, with a trap in each)": [
+            dev_dir() / name for name in dev_files()
+        ],
+    }
+    for heading, paths in groups.items():
+        print(heading)
+        for path in paths:
+            print(f"  {path.name[:2]}  {load_scenario(path).document['title']}")
     return 0
 
 
@@ -297,6 +320,12 @@ def main(argv: list[str] | None = None) -> int:
             return _demo()
         if args.command == "list":
             return _list()
+        if args.command == "start":
+            return start.start(args)
+        if args.command == "key":
+            return start.show_key(args.action)
+        if args.command == "compare":
+            return compare.compare(args)
         if args.command == "validate":
             scenario = load_scenario(resolve(args.scenario))
             print(json.dumps({"valid": True, "scenario_id": scenario.scenario_id}))

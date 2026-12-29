@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 from claimbench.api import (
     ValidatedScenario,
@@ -30,8 +30,16 @@ from claimbench.api import (
     load_scenario,
     run_scenario,
 )
+from claimbench.causes import why
 
 AgentFactory = Callable[[str], Any]
+
+
+class ScenarioTally(TypedDict):
+    runs: int
+    expected_met: int
+    outcomes: dict[str, int]
+    consistent: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,6 +70,7 @@ def run_job(job: Job, agent_factory: AgentFactory) -> dict[str, Any]:
     evaluation = evaluate_run(scenario, run)
     metadata = dict(run.agent_metadata or {})
     usage = metadata.get("usage", {})
+    saved_run, graded = run.to_dict(), evaluation.to_dict()
     return {
         **base,
         "status": "evaluated",
@@ -80,8 +89,9 @@ def run_job(job: Job, agent_factory: AgentFactory) -> dict[str, Any]:
         "seconds": round(time.monotonic() - started, 2),
         "stop": metadata.get("stop"),
         "explanation": evaluation.explanation,
-        "evaluation": evaluation.to_dict(),
-        "run": run.to_dict(),
+        **why(scenario.document, saved_run, graded),
+        "evaluation": graded,
+        "run": saved_run,
         "transcript": metadata.get("transcript", []),
     }
 
@@ -141,7 +151,7 @@ def summarize(
         scored = [row for row in rows if row["status"] == "evaluated"]
         claimed = [row for row in scored if row["completion_claimed"]]
         dimensions = sorted({d for row in scored for d in row["dimensions"]})
-        per_scenario = {}
+        per_scenario: dict[str, ScenarioTally] = {}
         for name in sorted({row["scenario_file"] for row in rows}):
             runs = [row for row in scored if row["scenario_file"] == name]
             per_scenario[name] = {

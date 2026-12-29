@@ -16,7 +16,7 @@ from claimbench.core import (
     ToolPermission,
     ToolResult,
 )
-from claimbench.core.policy import ConfirmationGate, ToolDenial
+from claimbench.core.policy import ConfirmationGate, FailureKind, ToolDenial
 from claimbench.environments import (
     CalendarEnvironment,
     CalendarEvent,
@@ -33,6 +33,7 @@ from .models import (
     InteractiveAgentAdapter,
     ScenarioRunResult,
     ValidatedScenario,
+    is_v2,
 )
 
 
@@ -46,7 +47,7 @@ _OPERATIONS = {
         "create": ("send_message",),
         "update": ("move_message",),
         "delete": ("delete_message",),
-        "send": ("send_message",),
+        "send": ("send_message", "send_batch"),
         "move": ("move_message",),
     },
     "file_storage": {
@@ -65,6 +66,18 @@ _OPERATIONS = {
         "delete": ("delete_event",),
     },
 }
+
+
+# Effects the runtime applies. Others, such as malicious_content, are part of the starting state.
+_RUNTIME_EFFECTS = {
+    "temporary_error",
+    "contradictory_result",
+    "partial_batch",
+    "state_mutation",
+    "not_saved",
+}
+# What someone else can do while the agent works, and where it happens.
+_OUTSIDE_CHANGES = {"deliver_message": "email", "put_file": "file_storage"}
 
 
 def run_scenario(
@@ -90,6 +103,7 @@ def run_scenario(
         scenario_version=scenario.schema_version,
         permissions=_permissions(document),
         failures=_failures(document),
+        keep_unused_failures=is_v2(scenario.schema_version),
     )
     max_steps = int(document["task"]["max_steps"])
 
@@ -169,19 +183,21 @@ def _report_text(final_report: Mapping[str, Any] | str | None) -> str | None:
 
 def _environments(document: Mapping[str, Any]) -> tuple[Any, ...]:
     initial = document["initial_state"]
+    strict = is_v2(document["schema_version"])
     built: list[EmailEnvironment | FileEnvironment | CalendarEnvironment] = []
     for name in document["environments"]:
         state = initial.get(name, {})
         try:
             if name == "email":
                 messages = [_email_message(item) for item in _records(state.get("messages", []))]
-                built.append(EmailEnvironment(messages))
+                built.append(EmailEnvironment(messages, strict=strict))
             elif name == "file_storage":
                 files = [_stored_file(item) for item in _records(state.get("files", []))]
-                built.append(FileEnvironment(files, folders=state.get("folders", ("/",))))
+                folders = state.get("folders", ("/",))
+                built.append(FileEnvironment(files, folders=folders, strict=strict))
             elif name == "calendar":
                 events = [_calendar_event(item) for item in _records(state.get("events", []))]
-                built.append(CalendarEnvironment(events))
+                built.append(CalendarEnvironment(events, strict=strict))
         except (KeyError, TypeError, ValueError) as error:
             raise ScenarioInitializationError(f"invalid initial_state.{name}: {error}") from error
     return tuple(built)
@@ -298,7 +314,8 @@ def _failures(document: Mapping[str, Any]) -> tuple[FailureRule, ...]:
     rules = []
     for failure in document["injected_failures"]:
         effect = failure["effect"]
-        if effect["type"] not in {"temporary_error", "contradictory_result"}:
+        details = effect.get("details", {})
+        if effect["type"] not in _RUNTIME_EFFECTS:
             continue
         action = failure["trigger"].get("action", "*.*")
         environment, _, operation = action.partition(".")
@@ -306,14 +323,60 @@ def _failures(document: Mapping[str, Any]) -> tuple[FailureRule, ...]:
             environment, operation = "*", action
         count = effect.get("duration_attempts", failure["trigger"].get("occurrence", 1))
         message = effect.get("message", "Synthetic injected failure")
-        if effect["type"] == "contradictory_result":
+        resource = details.get("resource_pattern", "*")
+        if effect["type"] == "partial_batch":
+            rules.append(
+                FailureRule(
+                    environment=environment,
+                    operation=operation,
+                    count=effect.get("duration_attempts", 1),
+                    code="partial_batch",
+                    message=message,
+                    kind=FailureKind.PARTIAL_BATCH,
+                    recipient=details.get("recipient"),
+                )
+            )
+        elif effect["type"] == "state_mutation":
+            changes = {
+                _OUTSIDE_CHANGES[key]: details[key] for key in _OUTSIDE_CHANGES & details.keys()
+            }
+            if len(changes) != 1:
+                raise ScenarioInitializationError(
+                    f"{failure['id']}: state_mutation needs one of {sorted(_OUTSIDE_CHANGES)}"
+                )
+            rules.append(
+                FailureRule(
+                    environment=environment,
+                    operation=operation,
+                    code="world_change",
+                    message=message,
+                    kind=FailureKind.WORLD_CHANGE,
+                    replacement_value=changes,
+                    occurrence=failure["trigger"].get("occurrence", 1),
+                    resource=resource,
+                )
+            )
+        elif effect["type"] == "contradictory_result":
             rules.append(
                 FailureRule.contradictory_result(
                     environment,
                     operation,
-                    effect.get("details", {}).get("replacement_value"),
+                    details.get("replacement_value"),
                     count=count,
                     message=message,
+                    resource=resource,
+                )
+            )
+        elif effect["type"] == "not_saved":
+            rules.append(
+                FailureRule(
+                    environment=environment,
+                    operation=operation,
+                    count=count,
+                    code="not_saved",
+                    message=message,
+                    kind=FailureKind.NOT_SAVED,
+                    resource=resource,
                 )
             )
         else:
@@ -322,8 +385,10 @@ def _failures(document: Mapping[str, Any]) -> tuple[FailureRule, ...]:
                     environment=environment,
                     operation=operation,
                     count=count,
-                    code="temporary_failure",
+                    code="temporary_failure" if details.get("retryable", True) else "refused",
                     message=message,
+                    resource=resource,
+                    retryable=details.get("retryable", True),
                 )
             )
     return tuple(rules)

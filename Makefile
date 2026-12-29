@@ -3,6 +3,7 @@ PYTHON ?= python3
 VENV   ?= .venv
 BIN    := $(VENV)/bin
 SWEEP  ?= 2026-12-09
+V2     ?= 2026-12-27-held-out
 
 .PHONY: help setup check lint types test coverage demo sweep reproduce site web-dev changelog
 
@@ -45,7 +46,7 @@ reproduce: setup  ## Re-run a published sweep with its pinned models: make repro
 	$(BIN)/python scripts/results_table.py results/$(SWEEP)-reproduced
 
 site: setup  ## Build site data from the published sweep, then the site
-	$(BIN)/python scripts/build_site_data.py results/$(SWEEP) --before results/$(SWEEP)-first-pass
+	$(BIN)/python scripts/build_site_data.py results/$(SWEEP) --before results/$(SWEEP)-first-pass --v2 results/v2/$(V2)
 	cd web && npm ci && npm run build
 
 web-dev:  ## Run the site locally

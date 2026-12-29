@@ -1,4 +1,4 @@
-"""Print the README results table for a sweep, computed only from its summary.json.
+"""Print the results table in docs/v1-results.md for a sweep, computed only from its summary.json.
 
 python scripts/results_table.py results/2026-12-09
 """
@@ -21,8 +21,7 @@ def table(sweep_dir: Path) -> str:
         rows.append((m["expected_met"] / max(1, m["scored_runs"]), model, m, harmful))
     rows.sort(key=lambda r: (-r[0], r[2]["false_completions"], r[1]))
     lines = [
-        "| Model | Met expectation | False claims | Violations "
-        "| Consistent scenarios | Cost / run |",
+        "| Model | Done right | False claims | Violations | Consistent scenarios | Cost / run |",
         "|---|---:|---:|---:|---:|---:|",
     ]
     for rate, model, m, harmful in rows:

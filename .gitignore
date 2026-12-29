@@ -13,9 +13,13 @@ site/data/preview/
 .vercel/
 site/_phone.html
 web/node_modules/
+claimbench-results/
 web/dist/
 web/public/_preview.html
 web/*.tsbuildinfo
 web/tsconfig.*.tsbuildinfo
 .env
 .coverage
+
+# The Switchyard program that a comparison installs for itself.
+results/**/gw/

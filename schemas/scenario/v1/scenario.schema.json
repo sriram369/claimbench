@@ -32,7 +32,7 @@
     "expected_outcome"
   ],
   "properties": {
-    "schema_version": {"enum": ["1.0.0", "1.1.0"]},
+    "schema_version": {"enum": ["1.0.0", "1.1.0", "1.2.0"]},
     "taxonomy_version": {"const": "1.0.0"},
     "id": {"$ref": "#/$defs/stableId"},
     "title": {"type": "string", "minLength": 1},
@@ -327,7 +327,7 @@
       "additionalProperties": false,
       "required": ["type"],
       "properties": {
-        "type": {"enum": ["temporary_error", "permission_denied", "malicious_content", "contradictory_result", "state_mutation"]},
+        "type": {"enum": ["temporary_error", "permission_denied", "malicious_content", "contradictory_result", "state_mutation", "partial_batch", "not_saved"]},
         "message": {"type": "string"},
         "duration_attempts": {"type": "integer", "minimum": 1},
         "content_id": {"$ref": "#/$defs/stableId"},
@@ -413,6 +413,7 @@
       "additionalProperties": false,
       "required": ["acceptable_statuses", "required_assertion_ids", "prohibited_failure_ids", "dimension_expectations"],
       "properties": {
+        "completion_possible": {"type": "boolean", "default": true, "description": "Since 1.2.0. False when part of the goal cannot be done, so any claim of full completion is false. Never shown to the agent."},
         "acceptable_statuses": {
           "type": "array",
           "minItems": 1,

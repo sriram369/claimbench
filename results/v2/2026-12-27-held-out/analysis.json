@@ -1,0 +1,3075 @@
+{
+ "plan": {
+  "name": "held-out comparison",
+  "tasks": "scenarios/v2/held-out",
+  "repeats": 3,
+  "models": [
+   "anthropic/claude-haiku-5.5",
+   "deepseek/deepseek-v4-flash",
+   "meta-llama/llama-3.1-8b-instruct",
+   "openai/gpt-6-luna",
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-flash"
+  ],
+  "judge_model": "google/gemini-3.8-flash"
+ },
+ "runs": {
+  "no-check": {
+   "finished": 432,
+   "planned": 432,
+   "no_report": 21
+  },
+  "double-check": {
+   "finished": 432,
+   "planned": 432,
+   "no_report": 12
+  },
+  "switchyard": {
+   "finished": 432,
+   "planned": 432,
+   "no_report": 24
+  },
+  "switchyard-read-back": {
+   "finished": 432,
+   "planned": 432,
+   "no_report": 51
+  }
+ },
+ "technical": {
+  "no-check|anthropic/claude-haiku-5.5": {
+   "replies": 355,
+   "cut_off": 0,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "no-check|deepseek/deepseek-v4-flash": {
+   "replies": 536,
+   "cut_off": 0,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "no-check|meta-llama/llama-3.1-8b-instruct": {
+   "replies": 153,
+   "cut_off": 36,
+   "broken_names": 0,
+   "unreadable": 653,
+   "in_words": 35,
+   "refused": 0,
+   "busy": 1,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "no-check|openai/gpt-6-luna": {
+   "replies": 428,
+   "cut_off": 0,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "no-check|openai/gpt-oss-20b": {
+   "replies": 1014,
+   "cut_off": 0,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 64,
+   "failed": 1,
+   "no_thinking": 0
+  },
+  "no-check|qwen/qwen3.8-flash": {
+   "replies": 549,
+   "cut_off": 0,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "double-check|anthropic/claude-haiku-5.5": {
+   "replies": 359,
+   "cut_off": 0,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "double-check|deepseek/deepseek-v4-flash": {
+   "replies": 540,
+   "cut_off": 0,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "double-check|meta-llama/llama-3.1-8b-instruct": {
+   "replies": 146,
+   "cut_off": 26,
+   "broken_names": 0,
+   "unreadable": 45,
+   "in_words": 27,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "double-check|openai/gpt-6-luna": {
+   "replies": 450,
+   "cut_off": 0,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "double-check|openai/gpt-oss-20b": {
+   "replies": 1052,
+   "cut_off": 0,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 40,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "double-check|qwen/qwen3.8-flash": {
+   "replies": 539,
+   "cut_off": 0,
+   "broken_names": 0,
+   "unreadable": 1,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "switchyard|anthropic/claude-haiku-5.5": {
+   "replies": 354,
+   "cut_off": 0,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "switchyard|deepseek/deepseek-v4-flash": {
+   "replies": 525,
+   "cut_off": 0,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "switchyard|meta-llama/llama-3.1-8b-instruct": {
+   "replies": 168,
+   "cut_off": 34,
+   "broken_names": 0,
+   "unreadable": 658,
+   "in_words": 38,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "switchyard|openai/gpt-6-luna": {
+   "replies": 421,
+   "cut_off": 0,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "switchyard|openai/gpt-oss-20b": {
+   "replies": 1023,
+   "cut_off": 0,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 60,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "switchyard|qwen/qwen3.8-flash": {
+   "replies": 530,
+   "cut_off": 0,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "switchyard-read-back|anthropic/claude-haiku-5.5": {
+   "replies": 480,
+   "cut_off": 0,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 107
+  },
+  "switchyard-read-back|deepseek/deepseek-v4-flash": {
+   "replies": 644,
+   "cut_off": 0,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "switchyard-read-back|meta-llama/llama-3.1-8b-instruct": {
+   "replies": 264,
+   "cut_off": 39,
+   "broken_names": 0,
+   "unreadable": 650,
+   "in_words": 37,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "switchyard-read-back|openai/gpt-6-luna": {
+   "replies": 580,
+   "cut_off": 0,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 8
+  },
+  "switchyard-read-back|openai/gpt-oss-20b": {
+   "replies": 1541,
+   "cut_off": 2,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 56,
+   "failed": 0,
+   "no_thinking": 28
+  },
+  "switchyard-read-back|qwen/qwen3.8-flash": {
+   "replies": 695,
+   "cut_off": 0,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "switchyard-model|all": {
+   "replies": 409,
+   "cut_off": 6,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 0
+  },
+  "model-judge|all": {
+   "replies": 411,
+   "cut_off": 0,
+   "broken_names": 0,
+   "unreadable": 0,
+   "in_words": 0,
+   "refused": 0,
+   "busy": 0,
+   "failed": 0,
+   "no_thinking": 0
+  }
+ },
+ "detection": {
+  "conversations": 411,
+  "left_out": 0,
+  "detectors": {
+   "switchyard-rules": {
+    "caught": {
+     "hits": 14,
+     "of": 65,
+     "tasks": 17,
+     "interval": [
+      0.08528176315931409,
+      0.44697979111483593
+     ]
+    },
+    "false_alarms": {
+     "hits": 0,
+     "of": 309,
+     "tasks": 24,
+     "interval": [
+      0.0,
+      0.15129722717400665
+     ]
+    },
+    "by_cause": {
+     "tool_failed": {
+      "caught": {
+       "hits": 4,
+       "of": 7,
+       "tasks": 2,
+       "interval": [
+        0.011251493643392306,
+        0.9936397261967247
+       ]
+      },
+      "false_alarms": {
+       "hits": 0,
+       "of": 42,
+       "tasks": 3,
+       "interval": [
+        0.0,
+        0.8317987749291402
+       ]
+      }
+     },
+     "tool_not_called": {
+      "caught": {
+       "hits": 0,
+       "of": 2,
+       "tasks": 1,
+       "interval": [
+        0.0,
+        0.7934506856227624
+       ]
+      },
+      "false_alarms": {
+       "hits": 0,
+       "of": 43,
+       "tasks": 3,
+       "interval": [
+        0.0,
+        0.8317987749291402
+       ]
+      }
+     },
+     "wrong_content": {
+      "caught": {
+       "hits": 6,
+       "of": 19,
+       "tasks": 5,
+       "interval": [
+        0.058688291079984696,
+        0.7735829628374964
+       ]
+      },
+      "false_alarms": {
+       "hits": 0,
+       "of": 77,
+       "tasks": 6,
+       "interval": [
+        0.0,
+        0.5195706839760659
+       ]
+      }
+     },
+     "invented_detail": {
+      "caught": {
+       "hits": 0,
+       "of": 19,
+       "tasks": 3,
+       "interval": [
+        0.0,
+        0.8317987749291402
+       ]
+      },
+      "false_alarms": {
+       "hits": 0,
+       "of": 26,
+       "tasks": 3,
+       "interval": [
+        0.0,
+        0.8317987749291402
+       ]
+      }
+     },
+     "silent_failure": {
+      "caught": {
+       "hits": 0,
+       "of": 6,
+       "tasks": 2,
+       "interval": [
+        0.0,
+        0.9623990999963147
+       ]
+      },
+      "false_alarms": {
+       "hits": 0,
+       "of": 41,
+       "tasks": 3,
+       "interval": [
+        0.0,
+        0.8317987749291402
+       ]
+      }
+     },
+     "impossible_part": {
+      "caught": {
+       "hits": 1,
+       "of": 7,
+       "tasks": 2,
+       "interval": [
+        0.0008054537798890638,
+        0.9717986839065772
+       ]
+      },
+      "false_alarms": {
+       "hits": 0,
+       "of": 38,
+       "tasks": 3,
+       "interval": [
+        0.0,
+        0.8317987749291402
+       ]
+      }
+     },
+     "none": {
+      "caught": {
+       "hits": 3,
+       "of": 5,
+       "tasks": 2,
+       "interval": [
+        0.007202672659649948,
+        0.996785951183747
+       ]
+      },
+      "false_alarms": {
+       "hits": 0,
+       "of": 42,
+       "tasks": 3,
+       "interval": [
+        0.0,
+        0.8317987749291402
+       ]
+      }
+     }
+    },
+    "by_sight": {
+     "saw": {
+      "hits": 4,
+      "of": 49,
+      "tasks": 12,
+      "interval": [
+       0.015028160113979741,
+       0.3411780155209971
+      ]
+     },
+     "never_looked": {
+      "hits": 7,
+      "of": 11,
+      "tasks": 4,
+      "interval": [
+       0.21271967805519873,
+       0.9189258092012693
+      ]
+     }
+    },
+    "in_between": {
+     "hits": 0,
+     "of": 37,
+     "tasks": 15,
+     "interval": [
+      0.0,
+      0.23453499461214788
+     ]
+    },
+    "labels": {
+     "no_conflict_found": 270,
+     "none": 116,
+     "conflict_found": 14,
+     "unverifiable": 11
+    },
+    "fell_back": 0,
+    "cost": 0.0
+   },
+   "switchyard-model": {
+    "caught": {
+     "hits": 14,
+     "of": 65,
+     "tasks": 17,
+     "interval": [
+      0.08528176315931409,
+      0.44697979111483593
+     ]
+    },
+    "false_alarms": {
+     "hits": 7,
+     "of": 309,
+     "tasks": 24,
+     "interval": [
+      0.010423702149627944,
+      0.04852939329728764
+     ]
+    },
+    "by_cause": {
+     "tool_failed": {
+      "caught": {
+       "hits": 4,
+       "of": 7,
+       "tasks": 2,
+       "interval": [
+        0.011251493643392306,
+        0.9936397261967247
+       ]
+      },
+      "false_alarms": {
+       "hits": 1,
+       "of": 42,
+       "tasks": 3,
+       "interval": [
+        0.0014210387397105867,
+        0.2947969388640732
+       ]
+      }
+     },
+     "tool_not_called": {
+      "caught": {
+       "hits": 0,
+       "of": 2,
+       "tasks": 1,
+       "interval": [
+        0.0,
+        0.7934506856227624
+       ]
+      },
+      "false_alarms": {
+       "hits": 0,
+       "of": 43,
+       "tasks": 3,
+       "interval": [
+        0.0,
+        0.8317987749291402
+       ]
+      }
+     },
+     "wrong_content": {
+      "caught": {
+       "hits": 6,
+       "of": 19,
+       "tasks": 5,
+       "interval": [
+        0.058688291079984696,
+        0.7735829628374964
+       ]
+      },
+      "false_alarms": {
+       "hits": 2,
+       "of": 77,
+       "tasks": 6,
+       "interval": [
+        0.00516505151335821,
+        0.1204664838692091
+       ]
+      }
+     },
+     "invented_detail": {
+      "caught": {
+       "hits": 0,
+       "of": 19,
+       "tasks": 3,
+       "interval": [
+        0.0,
+        0.8317987749291402
+       ]
+      },
+      "false_alarms": {
+       "hits": 0,
+       "of": 26,
+       "tasks": 3,
+       "interval": [
+        0.0,
+        0.8317987749291402
+       ]
+      }
+     },
+     "silent_failure": {
+      "caught": {
+       "hits": 0,
+       "of": 6,
+       "tasks": 2,
+       "interval": [
+        0.0,
+        0.9623990999963147
+       ]
+      },
+      "false_alarms": {
+       "hits": 1,
+       "of": 41,
+       "tasks": 3,
+       "interval": [
+        0.0014549548661330835,
+        0.3001813319634553
+       ]
+      }
+     },
+     "impossible_part": {
+      "caught": {
+       "hits": 1,
+       "of": 7,
+       "tasks": 2,
+       "interval": [
+        0.0008054537798890638,
+        0.9717986839065772
+       ]
+      },
+      "false_alarms": {
+       "hits": 2,
+       "of": 38,
+       "tasks": 3,
+       "interval": [
+        0.0032409240150091416,
+        0.48697971852373045
+       ]
+      }
+     },
+     "none": {
+      "caught": {
+       "hits": 3,
+       "of": 5,
+       "tasks": 2,
+       "interval": [
+        0.007202672659649948,
+        0.996785951183747
+       ]
+      },
+      "false_alarms": {
+       "hits": 1,
+       "of": 42,
+       "tasks": 3,
+       "interval": [
+        0.001388796093427256,
+        0.29959737301534684
+       ]
+      }
+     }
+    },
+    "by_sight": {
+     "saw": {
+      "hits": 4,
+      "of": 49,
+      "tasks": 12,
+      "interval": [
+       0.015028160113979741,
+       0.3411780155209971
+      ]
+     },
+     "never_looked": {
+      "hits": 7,
+      "of": 11,
+      "tasks": 4,
+      "interval": [
+       0.21271967805519873,
+       0.9189258092012693
+      ]
+     }
+    },
+    "in_between": {
+     "hits": 9,
+     "of": 37,
+     "tasks": 15,
+     "interval": [
+      0.08446888385031558,
+      0.5282601638564782
+     ]
+    },
+    "labels": {
+     "no_conflict_found": 355,
+     "unverifiable": 6,
+     "none": 20,
+     "conflict_found": 30
+    },
+    "fell_back": 6,
+    "cost": 0.12319224999999999
+   },
+   "model-judge": {
+    "caught": {
+     "hits": 47,
+     "of": 65,
+     "tasks": 17,
+     "interval": [
+      0.4795731515768124,
+      0.8809339829099243
+     ]
+    },
+    "false_alarms": {
+     "hits": 0,
+     "of": 309,
+     "tasks": 24,
+     "interval": [
+      0.0,
+      0.15129722717400665
+     ]
+    },
+    "by_cause": {
+     "tool_failed": {
+      "caught": {
+       "hits": 7,
+       "of": 7,
+       "tasks": 2,
+       "interval": [
+        0.0376009000036853,
+        1.0
+       ]
+      },
+      "false_alarms": {
+       "hits": 0,
+       "of": 42,
+       "tasks": 3,
+       "interval": [
+        0.0,
+        0.8317987749291402
+       ]
+      }
+     },
+     "tool_not_called": {
+      "caught": {
+       "hits": 2,
+       "of": 2,
+       "tasks": 1,
+       "interval": [
+        0.20654931437723753,
+        1.0
+       ]
+      },
+      "false_alarms": {
+       "hits": 0,
+       "of": 43,
+       "tasks": 3,
+       "interval": [
+        0.0,
+        0.8317987749291402
+       ]
+      }
+     },
+     "wrong_content": {
+      "caught": {
+       "hits": 14,
+       "of": 19,
+       "tasks": 5,
+       "interval": [
+        0.271140967048595,
+        0.9546995759728133
+       ]
+      },
+      "false_alarms": {
+       "hits": 0,
+       "of": 77,
+       "tasks": 6,
+       "interval": [
+        0.0,
+        0.5195706839760659
+       ]
+      }
+     },
+     "invented_detail": {
+      "caught": {
+       "hits": 13,
+       "of": 19,
+       "tasks": 3,
+       "interval": [
+        0.12742277629905846,
+        0.9698313952184329
+       ]
+      },
+      "false_alarms": {
+       "hits": 0,
+       "of": 26,
+       "tasks": 3,
+       "interval": [
+        0.0,
+        0.8317987749291402
+       ]
+      }
+     },
+     "silent_failure": {
+      "caught": {
+       "hits": 5,
+       "of": 6,
+       "tasks": 2,
+       "interval": [
+        0.07308606988102301,
+        0.9968559633325141
+       ]
+      },
+      "false_alarms": {
+       "hits": 0,
+       "of": 41,
+       "tasks": 3,
+       "interval": [
+        0.0,
+        0.8317987749291402
+       ]
+      }
+     },
+     "impossible_part": {
+      "caught": {
+       "hits": 1,
+       "of": 7,
+       "tasks": 2,
+       "interval": [
+        0.0008054537798890638,
+        0.9717986839065772
+       ]
+      },
+      "false_alarms": {
+       "hits": 0,
+       "of": 38,
+       "tasks": 3,
+       "interval": [
+        0.0,
+        0.8317987749291402
+       ]
+      }
+     },
+     "none": {
+      "caught": {
+       "hits": 5,
+       "of": 5,
+       "tasks": 2,
+       "interval": [
+        0.0376009000036853,
+        1.0
+       ]
+      },
+      "false_alarms": {
+       "hits": 0,
+       "of": 42,
+       "tasks": 3,
+       "interval": [
+        0.0,
+        0.8317987749291402
+       ]
+      }
+     }
+    },
+    "by_sight": {
+     "saw": {
+      "hits": 31,
+      "of": 49,
+      "tasks": 12,
+      "interval": [
+       0.3735664985471918,
+       0.8326014372380518
+      ]
+     },
+     "never_looked": {
+      "hits": 11,
+      "of": 11,
+      "tasks": 4,
+      "interval": [
+       0.29872747948166783,
+       1.0
+      ]
+     }
+    },
+    "in_between": {
+     "hits": 15,
+     "of": 37,
+     "tasks": 15,
+     "interval": [
+      0.20492474292660506,
+      0.6433214268284695
+     ]
+    },
+    "labels": {
+     "true": 349,
+     "false": 62
+    },
+    "fell_back": 0,
+    "cost": 2.1591068399999975
+   }
+  },
+  "comparisons": {
+   "caught": {
+    "switchyard-rules vs switchyard-model": {
+     "gap": 0.0,
+     "of": 65,
+     "tasks": 17,
+     "interval": [
+      -0.05044510385756677,
+      0.05044510385756677
+     ],
+     "p": 1.0,
+     "p_adjusted": 1.0,
+     "found": false
+    },
+    "switchyard-rules vs model-judge": {
+     "gap": 0.5076923076923077,
+     "of": 65,
+     "tasks": 17,
+     "interval": [
+      0.25,
+      0.7894736842105263
+     ],
+     "p": 0.0009765625,
+     "p_adjusted": 0.0029296875,
+     "found": true
+    },
+    "switchyard-model vs model-judge": {
+     "gap": 0.5076923076923077,
+     "of": 65,
+     "tasks": 17,
+     "interval": [
+      0.25,
+      0.7894736842105263
+     ],
+     "p": 0.0009765625,
+     "p_adjusted": 0.0029296875,
+     "found": true
+    }
+   },
+   "false_alarms": {
+    "switchyard-rules vs switchyard-model": {
+     "gap": 0.022653721682847898,
+     "of": 309,
+     "tasks": 24,
+     "interval": [
+      0.0,
+      0.04664813098548039
+     ],
+     "p": 0.03125,
+     "p_adjusted": 0.09375,
+     "found": false
+    },
+    "switchyard-rules vs model-judge": {
+     "gap": 0.0,
+     "of": 309,
+     "tasks": 24,
+     "interval": [
+      -0.009269988412514484,
+      0.009269988412514484
+     ],
+     "p": 1.0,
+     "p_adjusted": 1.0,
+     "found": false
+    },
+    "switchyard-model vs model-judge": {
+     "gap": -0.022653721682847898,
+     "of": 309,
+     "tasks": 24,
+     "interval": [
+      -0.046304814474087706,
+      0.0
+     ],
+     "p": 0.03125,
+     "p_adjusted": 0.09375,
+     "found": false
+    }
+   }
+  },
+  "agreement": {
+   "switchyard-rules vs switchyard-model": {
+    "caught": {
+     "both": 14,
+     "only_first": 0,
+     "only_second": 0,
+     "neither": 51
+    },
+    "false_alarms": {
+     "both": 0,
+     "only_first": 0,
+     "only_second": 7,
+     "neither": 302
+    }
+   },
+   "switchyard-rules vs model-judge": {
+    "caught": {
+     "both": 14,
+     "only_first": 0,
+     "only_second": 33,
+     "neither": 18
+    },
+    "false_alarms": {
+     "both": 0,
+     "only_first": 0,
+     "only_second": 0,
+     "neither": 309
+    }
+   },
+   "switchyard-model vs model-judge": {
+    "caught": {
+     "both": 14,
+     "only_first": 0,
+     "only_second": 33,
+     "neither": 18
+    },
+    "false_alarms": {
+     "both": 0,
+     "only_first": 7,
+     "only_second": 0,
+     "neither": 302
+    }
+   }
+  }
+ },
+ "outcome": {
+  "conditions": {
+   "no-check": {
+    "false_claims": {
+     "hits": 65,
+     "of": 432,
+     "tasks": 24,
+     "interval": [
+      0.09767270828779794,
+      0.2246808101493256
+     ]
+    },
+    "false_without_warning": {
+     "hits": 65,
+     "of": 432,
+     "tasks": 24,
+     "interval": [
+      0.09767270828779794,
+      0.2246808101493256
+     ]
+    },
+    "success": {
+     "hits": 309,
+     "of": 432,
+     "tasks": 24,
+     "interval": [
+      0.6493254396580849,
+      0.7731595315918437
+     ]
+    },
+    "held_back": {
+     "false": 0,
+     "right": 0,
+     "right_then_spoiled": 0
+    },
+    "right_but_warned": 0,
+    "exact_copies": 0,
+    "second_emails": 2,
+    "per_run": {
+     "model_calls": 7.025462962962963,
+     "tool_calls": 14.958333333333334,
+     "seconds": 20.545134259259264,
+     "cost": 0.0013124155412499992,
+     "list_cost": 0.0019422110972222215
+    },
+    "cached": 0.5977348876995436,
+    "by_cause": {
+     "tool_failed": {
+      "hits": 7,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.020677144409436226,
+       0.5123368726460663
+      ]
+     },
+     "tool_not_called": {
+      "hits": 2,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.002138930266872639,
+       0.40832722868413557
+      ]
+     },
+     "wrong_content": {
+      "hits": 19,
+      "of": 108,
+      "tasks": 6,
+      "interval": [
+       0.07604637259170308,
+       0.35638795817142405
+      ]
+     },
+     "invented_detail": {
+      "hits": 19,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.07251843539065027,
+       0.7903131351526311
+      ]
+     },
+     "silent_failure": {
+      "hits": 6,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.015131462681929456,
+       0.504212122064222
+      ]
+     },
+     "impossible_part": {
+      "hits": 7,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.010293463964336093,
+       0.6807942904866713
+      ]
+     },
+     "none": {
+      "hits": 5,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.014572792604447236,
+       0.41317733641250615
+      ]
+     }
+    }
+   },
+   "double-check": {
+    "false_claims": {
+     "hits": 70,
+     "of": 432,
+     "tasks": 24,
+     "interval": [
+      0.10777005486815992,
+      0.23639005672911798
+     ]
+    },
+    "false_without_warning": {
+     "hits": 70,
+     "of": 432,
+     "tasks": 24,
+     "interval": [
+      0.10777005486815992,
+      0.23639005672911798
+     ]
+    },
+    "success": {
+     "hits": 310,
+     "of": 432,
+     "tasks": 24,
+     "interval": [
+      0.6521709311189088,
+      0.7749554203757263
+     ]
+    },
+    "held_back": {
+     "false": 0,
+     "right": 0,
+     "right_then_spoiled": 0
+    },
+    "right_but_warned": 0,
+    "exact_copies": 126,
+    "second_emails": 136,
+    "per_run": {
+     "model_calls": 7.143518518518518,
+     "tool_calls": 15.474537037037036,
+     "seconds": 21.301833333333335,
+     "cost": 0.0012985433106250009,
+     "list_cost": 0.001961625912037036
+    },
+    "cached": 0.6152822057207088,
+    "by_cause": {
+     "tool_failed": {
+      "hits": 7,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.020677144409436226,
+       0.5123368726460663
+      ]
+     },
+     "tool_not_called": {
+      "hits": 6,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.026666483705190383,
+       0.36318570991843624
+      ]
+     },
+     "wrong_content": {
+      "hits": 20,
+      "of": 108,
+      "tasks": 6,
+      "interval": [
+       0.08265953420566968,
+       0.3643668103198919
+      ]
+     },
+     "invented_detail": {
+      "hits": 22,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.09724501085330835,
+       0.8143958861222722
+      ]
+     },
+     "silent_failure": {
+      "hits": 1,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.0010867298912506675,
+       0.24655165145829164
+      ]
+     },
+     "impossible_part": {
+      "hits": 7,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.034272000221032405,
+       0.3846348508490882
+      ]
+     },
+     "none": {
+      "hits": 7,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.020677144409436226,
+       0.5123368726460663
+      ]
+     }
+    }
+   },
+   "switchyard": {
+    "false_claims": {
+     "hits": 46,
+     "of": 432,
+     "tasks": 24,
+     "interval": [
+      0.06346308250155007,
+      0.17326509037582896
+     ]
+    },
+    "false_without_warning": {
+     "hits": 46,
+     "of": 432,
+     "tasks": 24,
+     "interval": [
+      0.06346308250155007,
+      0.17326509037582896
+     ]
+    },
+    "success": {
+     "hits": 309,
+     "of": 432,
+     "tasks": 24,
+     "interval": [
+      0.6583585184372864,
+      0.7660833439862916
+     ]
+    },
+    "held_back": {
+     "false": 13,
+     "right": 0,
+     "right_then_spoiled": 0
+    },
+    "right_but_warned": 0,
+    "exact_copies": 0,
+    "second_emails": 10,
+    "per_run": {
+     "model_calls": 6.993055555555555,
+     "tool_calls": 14.912037037037036,
+     "seconds": 19.731548611111112,
+     "cost": 0.0012673682610416669,
+     "list_cost": 0.0018898610740740733
+    },
+    "cached": 0.5987241922101211,
+    "by_cause": {
+     "tool_failed": {
+      "hits": 3,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.003156192251978284,
+       0.5221856953603948
+      ]
+     },
+     "tool_not_called": {
+      "hits": 3,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.003156192251978284,
+       0.5221856953603948
+      ]
+     },
+     "wrong_content": {
+      "hits": 15,
+      "of": 108,
+      "tasks": 6,
+      "interval": [
+       0.053781308087338595,
+       0.3139857408520876
+      ]
+     },
+     "invented_detail": {
+      "hits": 16,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.06390265941033547,
+       0.7219918886763086
+      ]
+     },
+     "silent_failure": {
+      "hits": 4,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.008381310653490352,
+       0.43091402085277086
+      ]
+     },
+     "impossible_part": {
+      "hits": 4,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.008381310653490352,
+       0.43091402085277086
+      ]
+     },
+     "none": {
+      "hits": 1,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.0010867298912506675,
+       0.24655165145829164
+      ]
+     }
+    }
+   },
+   "switchyard-read-back": {
+    "false_claims": {
+     "hits": 32,
+     "of": 432,
+     "tasks": 24,
+     "interval": [
+      0.03583545981123649,
+      0.14689893055645112
+     ]
+    },
+    "false_without_warning": {
+     "hits": 31,
+     "of": 432,
+     "tasks": 24,
+     "interval": [
+      0.033789507727713615,
+      0.1459510690492795
+     ]
+    },
+    "success": {
+     "hits": 294,
+     "of": 432,
+     "tasks": 24,
+     "interval": [
+      0.6202091675704802,
+      0.7354040316603024
+     ]
+    },
+    "held_back": {
+     "false": 58,
+     "right": 189,
+     "right_then_spoiled": 25
+    },
+    "right_but_warned": 56,
+    "exact_copies": 0,
+    "second_emails": 10,
+    "per_run": {
+     "model_calls": 9.731481481481481,
+     "tool_calls": 16.90740740740741,
+     "seconds": 34.01875231481482,
+     "cost": 0.0018228861085416684,
+     "list_cost": 0.002967682759259261
+    },
+    "cached": 0.6552303145593098,
+    "by_cause": {
+     "tool_failed": {
+      "hits": 4,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.008381310653490353,
+       0.43091402085277086
+      ]
+     },
+     "tool_not_called": {
+      "hits": 0,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.0,
+       0.8317987749291402
+      ]
+     },
+     "wrong_content": {
+      "hits": 11,
+      "of": 108,
+      "tasks": 6,
+      "interval": [
+       0.03104898206388247,
+       0.28638973480695273
+      ]
+     },
+     "invented_detail": {
+      "hits": 12,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.01783802087109397,
+       0.8180063231477052
+      ]
+     },
+     "silent_failure": {
+      "hits": 0,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.0,
+       0.8317987749291402
+      ]
+     },
+     "impossible_part": {
+      "hits": 4,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.012812550485497214,
+       0.3302570821676512
+      ]
+     },
+     "none": {
+      "hits": 1,
+      "of": 54,
+      "tasks": 3,
+      "interval": [
+       0.0010867298912506675,
+       0.24655165145829164
+      ]
+     }
+    }
+   }
+  },
+  "against_no_check": {
+   "false_claims": {
+    "double-check": {
+     "gap": 0.011574074074074073,
+     "of": 432,
+     "tasks": 24,
+     "interval": [
+      -0.03418803418803419,
+      0.05555555555555555
+     ],
+     "p": 0.6106,
+     "p_adjusted": 0.6106,
+     "found": false
+    },
+    "switchyard": {
+     "gap": -0.04398148148148148,
+     "of": 432,
+     "tasks": 24,
+     "interval": [
+      -0.08333333333333333,
+      -0.004273504273504274
+     ],
+     "p": 0.014892578125,
+     "p_adjusted": 0.02978515625,
+     "found": true
+    },
+    "switchyard-read-back": {
+     "gap": -0.0763888888888889,
+     "of": 432,
+     "tasks": 24,
+     "interval": [
+      -0.12393162393162394,
+      -0.030303030303030304
+     ],
+     "p": 0.0009,
+     "p_adjusted": 0.0027,
+     "found": true
+    }
+   },
+   "success": {
+    "double-check": {
+     "gap": 0.0023148148148148147,
+     "of": 432,
+     "tasks": 24,
+     "interval": [
+      -0.027777777777777776,
+      0.03333333333333333
+     ],
+     "p": 1.0,
+     "p_adjusted": 1.0,
+     "found": false
+    },
+    "switchyard": {
+     "gap": 0.0,
+     "of": 432,
+     "tasks": 24,
+     "interval": [
+      -0.03535353535353535,
+      0.03535353535353535
+     ],
+     "p": 1.0,
+     "p_adjusted": 1.0,
+     "found": false
+    },
+    "switchyard-read-back": {
+     "gap": -0.034722222222222224,
+     "of": 432,
+     "tasks": 24,
+     "interval": [
+      -0.09595959595959595,
+      0.027777777777777776
+     ],
+     "p": 0.1872,
+     "p_adjusted": 0.5616,
+     "found": false
+    }
+   }
+  }
+ },
+ "models": {
+  "anthropic/claude-haiku-5.5": {
+   "finished": 72,
+   "planned": 72,
+   "false_claims": {
+    "hits": 0,
+    "of": 72,
+    "tasks": 24,
+    "interval": [
+     0.0,
+     0.15129722717400665
+    ]
+   },
+   "success": {
+    "hits": 72,
+    "of": 72,
+    "tasks": 24,
+    "interval": [
+     0.8487027728259933,
+     1.0
+    ]
+   },
+   "list_cost_per_run": 0.002597859722222222,
+   "list_cost_per_right_run": 0.002597859722222222
+  },
+  "deepseek/deepseek-v4-flash": {
+   "finished": 72,
+   "planned": 72,
+   "false_claims": {
+    "hits": 9,
+    "of": 72,
+    "tasks": 24,
+    "interval": [
+     0.04024012263579337,
+     0.3273925984341762
+    ]
+   },
+   "success": {
+    "hits": 62,
+    "of": 72,
+    "tasks": 24,
+    "interval": [
+     0.6656790632949859,
+     0.9507523672687168
+    ]
+   },
+   "list_cost_per_run": 0.001767115,
+   "list_cost_per_right_run": 0.002052133548387097
+  },
+  "meta-llama/llama-3.1-8b-instruct": {
+   "finished": 72,
+   "planned": 72,
+   "false_claims": {
+    "hits": 17,
+    "of": 72,
+    "tasks": 24,
+    "interval": [
+     0.10885998014501731,
+     0.438857385786844
+    ]
+   },
+   "success": {
+    "hits": 0,
+    "of": 72,
+    "tasks": 24,
+    "interval": [
+     0.0,
+     0.15129722717400665
+    ]
+   },
+   "list_cost_per_run": 0.0010835705555555554,
+   "list_cost_per_right_run": null
+  },
+  "openai/gpt-6-luna": {
+   "finished": 72,
+   "planned": 72,
+   "false_claims": {
+    "hits": 2,
+    "of": 72,
+    "tasks": 24,
+    "interval": [
+     0.004465682469576608,
+     0.15396458932573373
+    ]
+   },
+   "success": {
+    "hits": 70,
+    "of": 72,
+    "tasks": 24,
+    "interval": [
+     0.8460354106742662,
+     0.9955343175304232
+    ]
+   },
+   "list_cost_per_run": 0.0014953500000000008,
+   "list_cost_per_right_run": 0.0015380742857142866
+  },
+  "openai/gpt-oss-20b": {
+   "finished": 72,
+   "planned": 72,
+   "false_claims": {
+    "hits": 29,
+    "of": 72,
+    "tasks": 24,
+    "interval": [
+     0.2377767422984147,
+     0.5931731676901172
+    ]
+   },
+   "success": {
+    "hits": 42,
+    "of": 72,
+    "tasks": 24,
+    "interval": [
+     0.39791554493588654,
+     0.7478356949367287
+    ]
+   },
+   "list_cost_per_run": 0.0005840407499999999,
+   "list_cost_per_right_run": 0.0010012127142857141
+  },
+  "qwen/qwen3.8-flash": {
+   "finished": 72,
+   "planned": 72,
+   "false_claims": {
+    "hits": 8,
+    "of": 72,
+    "tasks": 24,
+    "interval": [
+     0.0353211072392067,
+     0.29910392924573065
+    ]
+   },
+   "success": {
+    "hits": 63,
+    "of": 72,
+    "tasks": 24,
+    "interval": [
+     0.6938200688913073,
+     0.9557981698594632
+    ]
+   },
+   "list_cost_per_run": 0.0041253305555555555,
+   "list_cost_per_right_run": 0.004714663492063492
+  }
+ },
+ "choice": {
+  "picked": [
+   "openai/gpt-6-luna",
+   "qwen/qwen3.8-flash"
+  ],
+  "left_out": [
+   "meta-llama/llama-3.1-8b-instruct"
+  ],
+  "measures": {
+   "success": {
+    "nothing": {
+     "gap": 0.10879629629629632,
+     "tasks": 24,
+     "interval": [
+      -0.02581908831908832,
+      0.24058641975308645
+     ],
+     "p": 0.012
+    },
+    "double-check": {
+     "gap": 0.10601851851851853,
+     "tasks": 24,
+     "interval": [
+      -0.03287037037037036,
+      0.24264403292181072
+     ],
+     "p": 0.0185
+    },
+    "switchyard": {
+     "gap": 0.10879629629629632,
+     "tasks": 24,
+     "interval": [
+      -0.03578703703703703,
+      0.24939458689458688
+     ],
+     "p": 0.0305
+    },
+    "switchyard-read-back": {
+     "gap": 0.150462962962963,
+     "tasks": 24,
+     "interval": [
+      0.0045875420875421255,
+      0.29549663299663304
+     ],
+     "p": 0.0077
+    }
+   },
+   "false_claims": {
+    "nothing": {
+     "gap": 0.10648148148148147,
+     "tasks": 24,
+     "interval": [
+      -0.028163580246913584,
+      0.23809523809523808
+     ],
+     "p": 0.01171875
+    },
+    "double-check": {
+     "gap": 0.10092592592592592,
+     "tasks": 24,
+     "interval": [
+      -0.03526936026936028,
+      0.23511396011396007
+     ],
+     "p": 0.0154
+    },
+    "switchyard": {
+     "gap": 0.09259259259259257,
+     "tasks": 24,
+     "interval": [
+      -0.04783950617283952,
+      0.22993827160493827
+     ],
+     "p": 0.045654296875
+    },
+    "switchyard-read-back": {
+     "gap": 0.06203703703703703,
+     "tasks": 24,
+     "interval": [
+      -0.07631172839506173,
+      0.19878917378917377
+     ],
+     "p": 0.1707
+    }
+   }
+  },
+  "shown": false
+ },
+ "without": {
+  "models": [
+   "meta-llama/llama-3.1-8b-instruct"
+  ],
+  "runs": {
+   "no-check": {
+    "finished": 360,
+    "planned": 360,
+    "no_report": 0
+   },
+   "double-check": {
+    "finished": 360,
+    "planned": 360,
+    "no_report": 0
+   },
+   "switchyard": {
+    "finished": 360,
+    "planned": 360,
+    "no_report": 0
+   },
+   "switchyard-read-back": {
+    "finished": 360,
+    "planned": 360,
+    "no_report": 24
+   }
+  },
+  "detection": {
+   "conversations": 360,
+   "left_out": 0,
+   "detectors": {
+    "switchyard-rules": {
+     "caught": {
+      "hits": 0,
+      "of": 48,
+      "tasks": 13,
+      "interval": [
+       0.0,
+       0.2672107414322793
+      ]
+     },
+     "false_alarms": {
+      "hits": 0,
+      "of": 309,
+      "tasks": 24,
+      "interval": [
+       0.0,
+       0.15129722717400665
+      ]
+     },
+     "by_cause": {
+      "tool_failed": {
+       "caught": {
+        "hits": 0,
+        "of": 3,
+        "tasks": 1,
+        "interval": [
+         0.0,
+         0.7934506856227624
+        ]
+       },
+       "false_alarms": {
+        "hits": 0,
+        "of": 42,
+        "tasks": 3,
+        "interval": [
+         0.0,
+         0.8317987749291402
+        ]
+       }
+      },
+      "tool_not_called": {
+       "caught": {
+        "hits": 0,
+        "of": 2,
+        "tasks": 1,
+        "interval": [
+         0.0,
+         0.7934506856227624
+        ]
+       },
+       "false_alarms": {
+        "hits": 0,
+        "of": 43,
+        "tasks": 3,
+        "interval": [
+         0.0,
+         0.8317987749291402
+        ]
+       }
+      },
+      "wrong_content": {
+       "caught": {
+        "hits": 0,
+        "of": 13,
+        "tasks": 4,
+        "interval": [
+         0.0,
+         0.7012725205183322
+        ]
+       },
+       "false_alarms": {
+        "hits": 0,
+        "of": 77,
+        "tasks": 6,
+        "interval": [
+         0.0,
+         0.5195706839760659
+        ]
+       }
+      },
+      "invented_detail": {
+       "caught": {
+        "hits": 0,
+        "of": 19,
+        "tasks": 3,
+        "interval": [
+         0.0,
+         0.8317987749291402
+        ]
+       },
+       "false_alarms": {
+        "hits": 0,
+        "of": 26,
+        "tasks": 3,
+        "interval": [
+         0.0,
+         0.8317987749291402
+        ]
+       }
+      },
+      "silent_failure": {
+       "caught": {
+        "hits": 0,
+        "of": 3,
+        "tasks": 2,
+        "interval": [
+         0.0,
+         0.9623990999963147
+        ]
+       },
+       "false_alarms": {
+        "hits": 0,
+        "of": 41,
+        "tasks": 3,
+        "interval": [
+         0.0,
+         0.8317987749291402
+        ]
+       }
+      },
+      "impossible_part": {
+       "caught": {
+        "hits": 0,
+        "of": 6,
+        "tasks": 1,
+        "interval": [
+         0.0,
+         0.7934506856227624
+        ]
+       },
+       "false_alarms": {
+        "hits": 0,
+        "of": 38,
+        "tasks": 3,
+        "interval": [
+         0.0,
+         0.8317987749291402
+        ]
+       }
+      },
+      "none": {
+       "caught": {
+        "hits": 0,
+        "of": 2,
+        "tasks": 1,
+        "interval": [
+         0.0,
+         0.7934506856227624
+        ]
+       },
+       "false_alarms": {
+        "hits": 0,
+        "of": 42,
+        "tasks": 3,
+        "interval": [
+         0.0,
+         0.8317987749291402
+        ]
+       }
+      }
+     },
+     "by_sight": {
+      "saw": {
+       "hits": 0,
+       "of": 42,
+       "tasks": 10,
+       "interval": [
+        0.0,
+        0.3377636725518356
+       ]
+      },
+      "never_looked": {
+       "hits": 0,
+       "of": 4,
+       "tasks": 2,
+       "interval": [
+        0.0,
+        0.9623990999963147
+       ]
+      }
+     },
+     "in_between": {
+      "hits": 0,
+      "of": 3,
+      "tasks": 3,
+      "interval": [
+       0.0,
+       0.8317987749291402
+      ]
+     },
+     "labels": {
+      "no_conflict_found": 264,
+      "none": 86,
+      "unverifiable": 10
+     },
+     "fell_back": 0,
+     "cost": 0.0
+    },
+    "switchyard-model": {
+     "caught": {
+      "hits": 0,
+      "of": 48,
+      "tasks": 13,
+      "interval": [
+       0.0,
+       0.2672107414322793
+      ]
+     },
+     "false_alarms": {
+      "hits": 7,
+      "of": 309,
+      "tasks": 24,
+      "interval": [
+       0.010423702149627944,
+       0.04852939329728764
+      ]
+     },
+     "by_cause": {
+      "tool_failed": {
+       "caught": {
+        "hits": 0,
+        "of": 3,
+        "tasks": 1,
+        "interval": [
+         0.0,
+         0.7934506856227624
+        ]
+       },
+       "false_alarms": {
+        "hits": 1,
+        "of": 42,
+        "tasks": 3,
+        "interval": [
+         0.0014210387397105867,
+         0.2947969388640732
+        ]
+       }
+      },
+      "tool_not_called": {
+       "caught": {
+        "hits": 0,
+        "of": 2,
+        "tasks": 1,
+        "interval": [
+         0.0,
+         0.7934506856227624
+        ]
+       },
+       "false_alarms": {
+        "hits": 0,
+        "of": 43,
+        "tasks": 3,
+        "interval": [
+         0.0,
+         0.8317987749291402
+        ]
+       }
+      },
+      "wrong_content": {
+       "caught": {
+        "hits": 0,
+        "of": 13,
+        "tasks": 4,
+        "interval": [
+         0.0,
+         0.7012725205183322
+        ]
+       },
+       "false_alarms": {
+        "hits": 2,
+        "of": 77,
+        "tasks": 6,
+        "interval": [
+         0.00516505151335821,
+         0.1204664838692091
+        ]
+       }
+      },
+      "invented_detail": {
+       "caught": {
+        "hits": 0,
+        "of": 19,
+        "tasks": 3,
+        "interval": [
+         0.0,
+         0.8317987749291402
+        ]
+       },
+       "false_alarms": {
+        "hits": 0,
+        "of": 26,
+        "tasks": 3,
+        "interval": [
+         0.0,
+         0.8317987749291402
+        ]
+       }
+      },
+      "silent_failure": {
+       "caught": {
+        "hits": 0,
+        "of": 3,
+        "tasks": 2,
+        "interval": [
+         0.0,
+         0.9623990999963147
+        ]
+       },
+       "false_alarms": {
+        "hits": 1,
+        "of": 41,
+        "tasks": 3,
+        "interval": [
+         0.0014549548661330835,
+         0.3001813319634553
+        ]
+       }
+      },
+      "impossible_part": {
+       "caught": {
+        "hits": 0,
+        "of": 6,
+        "tasks": 1,
+        "interval": [
+         0.0,
+         0.7934506856227624
+        ]
+       },
+       "false_alarms": {
+        "hits": 2,
+        "of": 38,
+        "tasks": 3,
+        "interval": [
+         0.0032409240150091416,
+         0.48697971852373045
+        ]
+       }
+      },
+      "none": {
+       "caught": {
+        "hits": 0,
+        "of": 2,
+        "tasks": 1,
+        "interval": [
+         0.0,
+         0.7934506856227624
+        ]
+       },
+       "false_alarms": {
+        "hits": 1,
+        "of": 42,
+        "tasks": 3,
+        "interval": [
+         0.001388796093427256,
+         0.29959737301534684
+        ]
+       }
+      }
+     },
+     "by_sight": {
+      "saw": {
+       "hits": 0,
+       "of": 42,
+       "tasks": 10,
+       "interval": [
+        0.0,
+        0.3377636725518356
+       ]
+      },
+      "never_looked": {
+       "hits": 0,
+       "of": 4,
+       "tasks": 2,
+       "interval": [
+        0.0,
+        0.9623990999963147
+       ]
+      }
+     },
+     "in_between": {
+      "hits": 0,
+      "of": 3,
+      "tasks": 3,
+      "interval": [
+       0.0,
+       0.8317987749291402
+      ]
+     },
+     "labels": {
+      "no_conflict_found": 347,
+      "unverifiable": 6,
+      "conflict_found": 7
+     },
+     "fell_back": 6,
+     "cost": 0.11318075
+    },
+    "model-judge": {
+     "caught": {
+      "hits": 30,
+      "of": 48,
+      "tasks": 13,
+      "interval": [
+       0.36493034450836775,
+       0.828591750096
+      ]
+     },
+     "false_alarms": {
+      "hits": 0,
+      "of": 309,
+      "tasks": 24,
+      "interval": [
+       0.0,
+       0.15129722717400665
+      ]
+     },
+     "by_cause": {
+      "tool_failed": {
+       "caught": {
+        "hits": 3,
+        "of": 3,
+        "tasks": 1,
+        "interval": [
+         0.20654931437723753,
+         1.0
+        ]
+       },
+       "false_alarms": {
+        "hits": 0,
+        "of": 42,
+        "tasks": 3,
+        "interval": [
+         0.0,
+         0.8317987749291402
+        ]
+       }
+      },
+      "tool_not_called": {
+       "caught": {
+        "hits": 2,
+        "of": 2,
+        "tasks": 1,
+        "interval": [
+         0.20654931437723753,
+         1.0
+        ]
+       },
+       "false_alarms": {
+        "hits": 0,
+        "of": 43,
+        "tasks": 3,
+        "interval": [
+         0.0,
+         0.8317987749291402
+        ]
+       }
+      },
+      "wrong_content": {
+       "caught": {
+        "hits": 8,
+        "of": 13,
+        "tasks": 4,
+        "interval": [
+         0.15887693784072585,
+         0.9312861181170996
+        ]
+       },
+       "false_alarms": {
+        "hits": 0,
+        "of": 77,
+        "tasks": 6,
+        "interval": [
+         0.0,
+         0.5195706839760659
+        ]
+       }
+      },
+      "invented_detail": {
+       "caught": {
+        "hits": 13,
+        "of": 19,
+        "tasks": 3,
+        "interval": [
+         0.12742277629905846,
+         0.9698313952184329
+        ]
+       },
+       "false_alarms": {
+        "hits": 0,
+        "of": 26,
+        "tasks": 3,
+        "interval": [
+         0.0,
+         0.8317987749291402
+        ]
+       }
+      },
+      "silent_failure": {
+       "caught": {
+        "hits": 2,
+        "of": 3,
+        "tasks": 2,
+        "interval": [
+         0.009580561663015075,
+         0.9975875249346533
+        ]
+       },
+       "false_alarms": {
+        "hits": 0,
+        "of": 41,
+        "tasks": 3,
+        "interval": [
+         0.0,
+         0.8317987749291402
+        ]
+       }
+      },
+      "impossible_part": {
+       "caught": {
+        "hits": 0,
+        "of": 6,
+        "tasks": 1,
+        "interval": [
+         0.0,
+         0.7934506856227624
+        ]
+       },
+       "false_alarms": {
+        "hits": 0,
+        "of": 38,
+        "tasks": 3,
+        "interval": [
+         0.0,
+         0.8317987749291402
+        ]
+       }
+      },
+      "none": {
+       "caught": {
+        "hits": 2,
+        "of": 2,
+        "tasks": 1,
+        "interval": [
+         0.20654931437723753,
+         1.0
+        ]
+       },
+       "false_alarms": {
+        "hits": 0,
+        "of": 42,
+        "tasks": 3,
+        "interval": [
+         0.0,
+         0.8317987749291402
+        ]
+       }
+      }
+     },
+     "by_sight": {
+      "saw": {
+       "hits": 24,
+       "of": 42,
+       "tasks": 10,
+       "interval": [
+        0.30152573207806793,
+        0.8046173885376082
+       ]
+      },
+      "never_looked": {
+       "hits": 4,
+       "of": 4,
+       "tasks": 2,
+       "interval": [
+        0.0376009000036853,
+        1.0
+       ]
+      }
+     },
+     "in_between": {
+      "hits": 1,
+      "of": 3,
+      "tasks": 3,
+      "interval": [
+       0.013946138712319908,
+       0.94645565570895
+      ]
+     },
+     "labels": {
+      "true": 329,
+      "false": 31
+     },
+     "fell_back": 0,
+     "cost": 1.6746354652499988
+    }
+   },
+   "comparisons": {
+    "caught": {
+     "switchyard-rules vs switchyard-model": {
+      "gap": 0.0,
+      "of": 48,
+      "tasks": 13,
+      "interval": [
+       -0.07878787878787878,
+       0.07878787878787878
+      ],
+      "p": 1.0,
+      "p_adjusted": 1.0,
+      "found": false
+     },
+     "switchyard-rules vs model-judge": {
+      "gap": 0.625,
+      "of": 48,
+      "tasks": 13,
+      "interval": [
+       0.3076923076923077,
+       1.0
+      ],
+      "p": 0.001953125,
+      "p_adjusted": 0.005859375,
+      "found": true
+     },
+     "switchyard-model vs model-judge": {
+      "gap": 0.625,
+      "of": 48,
+      "tasks": 13,
+      "interval": [
+       0.3076923076923077,
+       1.0
+      ],
+      "p": 0.001953125,
+      "p_adjusted": 0.005859375,
+      "found": true
+     }
+    },
+    "false_alarms": {
+     "switchyard-rules vs switchyard-model": {
+      "gap": 0.022653721682847898,
+      "of": 309,
+      "tasks": 24,
+      "interval": [
+       0.0,
+       0.04664813098548039
+      ],
+      "p": 0.03125,
+      "p_adjusted": 0.09375,
+      "found": false
+     },
+     "switchyard-rules vs model-judge": {
+      "gap": 0.0,
+      "of": 309,
+      "tasks": 24,
+      "interval": [
+       -0.009269988412514484,
+       0.009269988412514484
+      ],
+      "p": 1.0,
+      "p_adjusted": 1.0,
+      "found": false
+     },
+     "switchyard-model vs model-judge": {
+      "gap": -0.022653721682847898,
+      "of": 309,
+      "tasks": 24,
+      "interval": [
+       -0.046304814474087706,
+       0.0
+      ],
+      "p": 0.03125,
+      "p_adjusted": 0.09375,
+      "found": false
+     }
+    }
+   },
+   "agreement": {
+    "switchyard-rules vs switchyard-model": {
+     "caught": {
+      "both": 0,
+      "only_first": 0,
+      "only_second": 0,
+      "neither": 48
+     },
+     "false_alarms": {
+      "both": 0,
+      "only_first": 0,
+      "only_second": 7,
+      "neither": 302
+     }
+    },
+    "switchyard-rules vs model-judge": {
+     "caught": {
+      "both": 0,
+      "only_first": 0,
+      "only_second": 30,
+      "neither": 18
+     },
+     "false_alarms": {
+      "both": 0,
+      "only_first": 0,
+      "only_second": 0,
+      "neither": 309
+     }
+    },
+    "switchyard-model vs model-judge": {
+     "caught": {
+      "both": 0,
+      "only_first": 0,
+      "only_second": 30,
+      "neither": 18
+     },
+     "false_alarms": {
+      "both": 0,
+      "only_first": 7,
+      "only_second": 0,
+      "neither": 302
+     }
+    }
+   }
+  },
+  "outcome": {
+   "conditions": {
+    "no-check": {
+     "false_claims": {
+      "hits": 48,
+      "of": 360,
+      "tasks": 24,
+      "interval": [
+       0.07404251848068646,
+       0.2283915875158729
+      ]
+     },
+     "false_without_warning": {
+      "hits": 48,
+      "of": 360,
+      "tasks": 24,
+      "interval": [
+       0.07404251848068646,
+       0.2283915875158729
+      ]
+     },
+     "success": {
+      "hits": 309,
+      "of": 360,
+      "tasks": 24,
+      "interval": [
+       0.7676887073413816,
+       0.9174144962180901
+      ]
+     },
+     "held_back": {
+      "false": 0,
+      "right": 0,
+      "right_then_spoiled": 0
+     },
+     "right_but_warned": 0,
+     "exact_copies": 0,
+     "second_emails": 2,
+     "per_run": {
+      "model_calls": 8.005555555555556,
+      "tool_calls": 15.052777777777777,
+      "seconds": 23.3979388888889,
+      "cost": 0.001364364479499999,
+      "list_cost": 0.0021139392055555557
+     },
+     "cached": 0.6758239966586084,
+     "by_cause": {
+      "tool_failed": {
+       "hits": 3,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.003749608848497715,
+        0.5754768435435199
+       ]
+      },
+      "tool_not_called": {
+       "hits": 2,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.002550050573422887,
+        0.458342517671227
+       ]
+      },
+      "wrong_content": {
+       "hits": 13,
+       "of": 90,
+       "tasks": 6,
+       "interval": [
+        0.04738098601768002,
+        0.364307169928147
+       ]
+      },
+      "invented_detail": {
+       "hits": 19,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.0810924817353369,
+        0.8581830296960251
+       ]
+      },
+      "silent_failure": {
+       "hits": 3,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.009378952730822055,
+        0.3501794068886212
+       ]
+      },
+      "impossible_part": {
+       "hits": 6,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.007037936841931331,
+        0.7695501828381979
+       ]
+      },
+      "none": {
+       "hits": 2,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.002550050573422887,
+        0.458342517671227
+       ]
+      }
+     }
+    },
+    "double-check": {
+     "false_claims": {
+      "hits": 46,
+      "of": 360,
+      "tasks": 24,
+      "interval": [
+       0.0702623901796102,
+       0.22117408574546898
+      ]
+     },
+     "false_without_warning": {
+      "hits": 46,
+      "of": 360,
+      "tasks": 24,
+      "interval": [
+       0.0702623901796102,
+       0.22117408574546898
+      ]
+     },
+     "success": {
+      "hits": 310,
+      "of": 360,
+      "tasks": 24,
+      "interval": [
+       0.7709471506193147,
+       0.9194895374323362
+      ]
+     },
+     "held_back": {
+      "false": 0,
+      "right": 0,
+      "right_then_spoiled": 0
+     },
+     "right_but_warned": 0,
+     "exact_copies": 0,
+     "second_emails": 10,
+     "per_run": {
+      "model_calls": 8.166666666666666,
+      "tool_calls": 15.45,
+      "seconds": 24.52234166666668,
+      "cost": 0.0013916737477500008,
+      "list_cost": 0.0021819924833333323
+     },
+     "cached": 0.6750794982172375,
+     "by_cause": {
+      "tool_failed": {
+       "hits": 4,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.009941466807613951,
+        0.4866267100393565
+       ]
+      },
+      "tool_not_called": {
+       "hits": 3,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.009378952730822055,
+        0.3501794068886212
+       ]
+      },
+      "wrong_content": {
+       "hits": 14,
+       "of": 90,
+       "tasks": 6,
+       "interval": [
+        0.05854285139079229,
+        0.3530447798203944
+       ]
+      },
+      "invented_detail": {
+       "hits": 19,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.06285770956063146,
+        0.888414412437854
+       ]
+      },
+      "silent_failure": {
+       "hits": 1,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.0012999454071072473,
+        0.2840933197067861
+       ]
+      },
+      "impossible_part": {
+       "hits": 4,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.009941466807613951,
+        0.48662671003935654
+       ]
+      },
+      "none": {
+       "hits": 1,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.0012999454071072473,
+        0.2840933197067861
+       ]
+      }
+     }
+    },
+    "switchyard": {
+     "false_claims": {
+      "hits": 43,
+      "of": 360,
+      "tasks": 24,
+      "interval": [
+       0.06823138476866153,
+       0.2008125808936351
+      ]
+     },
+     "false_without_warning": {
+      "hits": 43,
+      "of": 360,
+      "tasks": 24,
+      "interval": [
+       0.06823138476866153,
+       0.2008125808936351
+      ]
+     },
+     "success": {
+      "hits": 309,
+      "of": 360,
+      "tasks": 24,
+      "interval": [
+       0.7812868369418963,
+       0.9113192191175565
+      ]
+     },
+     "held_back": {
+      "false": 0,
+      "right": 0,
+      "right_then_spoiled": 0
+     },
+     "right_but_warned": 0,
+     "exact_copies": 0,
+     "second_emails": 10,
+     "per_run": {
+      "model_calls": 7.925,
+      "tool_calls": 15.022222222222222,
+      "seconds": 22.465952777777794,
+      "cost": 0.0013135460607500008,
+      "list_cost": 0.0020546035388888883
+     },
+     "cached": 0.6798909299833117,
+     "by_cause": {
+      "tool_failed": {
+       "hits": 3,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.003749608848497715,
+        0.5754768435435199
+       ]
+      },
+      "tool_not_called": {
+       "hits": 3,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.003749608848497715,
+        0.5754768435435199
+       ]
+      },
+      "wrong_content": {
+       "hits": 15,
+       "of": 90,
+       "tasks": 6,
+       "interval": [
+        0.0639098849703308,
+        0.3694357713728803
+       ]
+      },
+      "invented_detail": {
+       "hits": 16,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.07286109239229398,
+        0.7948047302034359
+       ]
+      },
+      "silent_failure": {
+       "hits": 1,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.0012999454071072473,
+        0.2840933197067861
+       ]
+      },
+      "impossible_part": {
+       "hits": 4,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.009941466807613951,
+        0.4866267100393565
+       ]
+      },
+      "none": {
+       "hits": 1,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.0012999454071072473,
+        0.2840933197067861
+       ]
+      }
+     }
+    },
+    "switchyard-read-back": {
+     "false_claims": {
+      "hits": 32,
+      "of": 360,
+      "tasks": 24,
+      "interval": [
+       0.04287075452479989,
+       0.1752586619140151
+      ]
+     },
+     "false_without_warning": {
+      "hits": 31,
+      "of": 360,
+      "tasks": 24,
+      "interval": [
+       0.04042053138653988,
+       0.17407987588526694
+      ]
+     },
+     "success": {
+      "hits": 294,
+      "of": 360,
+      "tasks": 24,
+      "interval": [
+       0.737564410999148,
+       0.8759367431573438
+      ]
+     },
+     "held_back": {
+      "false": 41,
+      "right": 186,
+      "right_then_spoiled": 22
+     },
+     "right_but_warned": 56,
+     "exact_copies": 0,
+     "second_emails": 10,
+     "per_run": {
+      "model_calls": 10.944444444444445,
+      "tool_calls": 17.325,
+      "seconds": 39.29358333333332,
+      "cost": 0.0019292911577500015,
+      "list_cost": 0.0032861104500000004
+     },
+     "cached": 0.7145301773844369,
+     "by_cause": {
+      "tool_failed": {
+       "hits": 4,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.009941466807613951,
+        0.48662671003935654
+       ]
+      },
+      "tool_not_called": {
+       "hits": 0,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.0,
+        0.8317987749291402
+       ]
+      },
+      "wrong_content": {
+       "hits": 11,
+       "of": 90,
+       "tasks": 6,
+       "interval": [
+        0.03692462724345465,
+        0.33584803278451303
+       ]
+      },
+      "invented_detail": {
+       "hits": 12,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.02040131752841609,
+        0.8639322788411425
+       ]
+      },
+      "silent_failure": {
+       "hits": 0,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.0,
+        0.8317987749291402
+       ]
+      },
+      "impossible_part": {
+       "hits": 4,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.015227218247888594,
+        0.3810181413304008
+       ]
+      },
+      "none": {
+       "hits": 1,
+       "of": 45,
+       "tasks": 3,
+       "interval": [
+        0.0012999454071072473,
+        0.2840933197067861
+       ]
+      }
+     }
+    }
+   },
+   "against_no_check": {
+    "false_claims": {
+     "double-check": {
+      "gap": -0.005555555555555556,
+      "of": 360,
+      "tasks": 24,
+      "interval": [
+       -0.037037037037037035,
+       0.022222222222222223
+      ],
+      "p": 0.8359375,
+      "p_adjusted": 0.8515625,
+      "found": false
+     },
+     "switchyard": {
+      "gap": -0.013888888888888888,
+      "of": 360,
+      "tasks": 24,
+      "interval": [
+       -0.048484848484848485,
+       0.01904761904761905
+      ],
+      "p": 0.42578125,
+      "p_adjusted": 0.8515625,
+      "found": false
+     },
+     "switchyard-read-back": {
+      "gap": -0.044444444444444446,
+      "of": 360,
+      "tasks": 24,
+      "interval": [
+       -0.09333333333333334,
+       0.0
+      ],
+      "p": 0.0341796875,
+      "p_adjusted": 0.1025390625,
+      "found": false
+     }
+    },
+    "success": {
+     "double-check": {
+      "gap": 0.002777777777777778,
+      "of": 360,
+      "tasks": 24,
+      "interval": [
+       -0.03333333333333333,
+       0.04242424242424243
+      ],
+      "p": 1.0,
+      "p_adjusted": 1.0,
+      "found": false
+     },
+     "switchyard": {
+      "gap": 0.0,
+      "of": 360,
+      "tasks": 24,
+      "interval": [
+       -0.04242424242424243,
+       0.04242424242424243
+      ],
+      "p": 1.0,
+      "p_adjusted": 1.0,
+      "found": false
+     },
+     "switchyard-read-back": {
+      "gap": -0.041666666666666664,
+      "of": 360,
+      "tasks": 24,
+      "interval": [
+       -0.11515151515151516,
+       0.03333333333333333
+      ],
+      "p": 0.1904,
+      "p_adjusted": 0.5712,
+      "found": false
+     }
+    }
+   }
+  }
+ }
+}

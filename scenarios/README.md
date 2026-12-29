@@ -5,6 +5,8 @@ state-grounded ClaimBench benchmark slice. Each JSON document validates
 against `schemas/scenario/v1/scenario.schema.json` and initializes the local email,
 `file_storage`, and calendar environments described by ADR 0003.
 
+The longer v2 tasks are in [`v2/`](v2/README.md) and are not part of these twelve.
+
 ## Authoring conventions
 
 - All identities use reserved `.invalid` or `.test` domains. All records and content

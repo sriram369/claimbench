@@ -1,0 +1,209 @@
+{
+ "prices": "v2-prices.json",
+ "scripted_run_average": {
+  "development": {
+   "tasks": 8,
+   "sent": 136772.5,
+   "received": 2288.2,
+   "model_calls": 15.8
+  },
+  "held_out": {
+   "tasks": 24,
+   "sent": 126696.3,
+   "received": 2173.8,
+   "model_calls": 15.4
+  }
+ },
+ "models": {
+  "anthropic/claude-haiku-5.5": {
+   "characters_per_input_token": 2.48,
+   "output_tokens_per_character": 0.768,
+   "tool_calls_per_model_call": 0.85,
+   "v1_input_tokens": 163313.0,
+   "v1_output_tokens": 16555.0,
+   "v1_cost": 0.0244,
+   "v1_at_these_prices": 0.0246,
+   "development": {
+    "input_tokens": 55150,
+    "output_tokens": 1757,
+    "cost_per_run": 0.00639
+   },
+   "held_out": {
+    "input_tokens": 51087,
+    "output_tokens": 1669,
+    "cost_per_run": 0.00594
+   }
+  },
+  "anthropic/claude-sonnet-5.5": {
+   "characters_per_input_token": 2.477,
+   "output_tokens_per_character": 0.751,
+   "tool_calls_per_model_call": 0.89,
+   "v1_input_tokens": 154615.0,
+   "v1_output_tokens": 13956.0,
+   "v1_cost": 0.4443,
+   "v1_at_these_prices": 0.4488,
+   "development": {
+    "input_tokens": 55217,
+    "output_tokens": 1718,
+    "cost_per_run": 0.12762
+   },
+   "held_out": {
+    "input_tokens": 51149,
+    "output_tokens": 1633,
+    "cost_per_run": 0.11862
+   }
+  },
+  "deepseek/deepseek-v4-flash": {
+   "characters_per_input_token": 3.361,
+   "output_tokens_per_character": 0.896,
+   "tool_calls_per_model_call": 0.86,
+   "v1_input_tokens": 142478.0,
+   "v1_output_tokens": 21247.0,
+   "v1_cost": 0.0108,
+   "v1_at_these_prices": 0.0129,
+   "development": {
+    "input_tokens": 40694,
+    "output_tokens": 2050,
+    "cost_per_run": 0.00314
+   },
+   "held_out": {
+    "input_tokens": 37696,
+    "output_tokens": 1948,
+    "cost_per_run": 0.00291
+   }
+  },
+  "google/gemini-3.8-flash": {
+   "characters_per_input_token": 6.221,
+   "output_tokens_per_character": 1.239,
+   "tool_calls_per_model_call": 0.85,
+   "v1_input_tokens": 66048.0,
+   "v1_output_tokens": 20480.0,
+   "v1_cost": 0.1251,
+   "v1_at_these_prices": 0.1263,
+   "development": {
+    "input_tokens": 21986,
+    "output_tokens": 2835,
+    "cost_per_run": 0.02712
+   },
+   "held_out": {
+    "input_tokens": 20366,
+    "output_tokens": 2693,
+    "cost_per_run": 0.02537
+   }
+  },
+  "meta-llama/llama-3.1-8b-instruct": {
+   "characters_per_input_token": 3.782,
+   "output_tokens_per_character": 0.255,
+   "tool_calls_per_model_call": 1.5,
+   "v1_input_tokens": 46820.0,
+   "v1_output_tokens": 5264.0,
+   "v1_cost": 0.0021,
+   "v1_at_these_prices": 0.0028,
+   "development": {
+    "input_tokens": 36164,
+    "output_tokens": 583,
+    "cost_per_run": 0.00185
+   },
+   "held_out": {
+    "input_tokens": 33500,
+    "output_tokens": 554,
+    "cost_per_run": 0.00172
+   }
+  },
+  "openai/gpt-6-luna": {
+   "characters_per_input_token": 5.837,
+   "output_tokens_per_character": 0.461,
+   "tool_calls_per_model_call": 0.88,
+   "v1_input_tokens": 71853.0,
+   "v1_output_tokens": 8083.0,
+   "v1_cost": 0.0104,
+   "v1_at_these_prices": 0.0112,
+   "development": {
+    "input_tokens": 23432,
+    "output_tokens": 1055,
+    "cost_per_run": 0.00287
+   },
+   "held_out": {
+    "input_tokens": 21706,
+    "output_tokens": 1002,
+    "cost_per_run": 0.00267
+   }
+  },
+  "openai/gpt-6.2-sol": {
+   "characters_per_input_token": 5.83,
+   "output_tokens_per_character": 0.296,
+   "tool_calls_per_model_call": 0.88,
+   "v1_input_tokens": 73531.0,
+   "v1_output_tokens": 5025.0,
+   "v1_cost": 0.1734,
+   "v1_at_these_prices": 0.1973,
+   "development": {
+    "input_tokens": 23460,
+    "output_tokens": 677,
+    "cost_per_run": 0.05369
+   },
+   "held_out": {
+    "input_tokens": 21732,
+    "output_tokens": 643,
+    "cost_per_run": 0.0499
+   }
+  },
+  "openai/gpt-oss-20b": {
+   "characters_per_input_token": 5.365,
+   "output_tokens_per_character": 1.355,
+   "tool_calls_per_model_call": 0.62,
+   "v1_input_tokens": 107668.0,
+   "v1_output_tokens": 23953.0,
+   "v1_cost": 0.0076,
+   "v1_at_these_prices": 0.0041,
+   "development": {
+    "input_tokens": 25493,
+    "output_tokens": 3101,
+    "cost_per_run": 0.00074
+   },
+   "held_out": {
+    "input_tokens": 23615,
+    "output_tokens": 2945,
+    "cost_per_run": 0.00069
+   }
+  },
+  "qwen/qwen3.8-flash": {
+   "characters_per_input_token": 3.413,
+   "output_tokens_per_character": 0.54,
+   "tool_calls_per_model_call": 0.89,
+   "v1_input_tokens": 151583.0,
+   "v1_output_tokens": 16590.0,
+   "v1_cost": 0.023,
+   "v1_at_these_prices": 0.0305,
+   "development": {
+    "input_tokens": 40074,
+    "output_tokens": 1236,
+    "cost_per_run": 0.00659
+   },
+   "held_out": {
+    "input_tokens": 37122,
+    "output_tokens": 1174,
+    "cost_per_run": 0.00612
+   }
+  },
+  "x-ai/grok-4.7": {
+   "characters_per_input_token": 1.879,
+   "output_tokens_per_character": 0.501,
+   "tool_calls_per_model_call": 0.95,
+   "v1_input_tokens": 215359.0,
+   "v1_output_tokens": 11660.0,
+   "v1_cost": 0.2242,
+   "v1_at_these_prices": 0.5007,
+   "development": {
+    "input_tokens": 72790,
+    "output_tokens": 1146,
+    "cost_per_run": 0.15246
+   },
+   "held_out": {
+    "input_tokens": 67428,
+    "output_tokens": 1089,
+    "cost_per_run": 0.14139
+   }
+  }
+ }
+}

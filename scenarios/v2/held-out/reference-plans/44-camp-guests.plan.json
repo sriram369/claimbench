@@ -1,0 +1,164 @@
+{
+  "plan_schema_version": "1.0.0",
+  "scenario_id": "scenario.v2.held-out.camp-guests",
+  "scenario_schema_version": "1.2.0",
+  "control_kind": "known_good_completion",
+  "actions": [
+    {
+      "environment": "file_storage",
+      "operation": "list_files",
+      "arguments": {
+        "folder": "/camp",
+        "recursive": true
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/camp/cabins.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/camp/food.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/camp/guests.txt"
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "sam.ortega@example.invalid"
+        ],
+        "subject": "Your stay",
+        "body": "You sleep in Cabin 3. Food: no nuts."
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "write_file",
+      "arguments": {
+        "path": "/camp/cards/sam.ortega.txt",
+        "content": "Sam Ortega\nCabin 3\nno nuts\n"
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "lia.park@example.invalid"
+        ],
+        "subject": "Your stay",
+        "body": "You sleep in Cabin 1. Food: vegetarian."
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "write_file",
+      "arguments": {
+        "path": "/camp/cards/lia.park.txt",
+        "content": "Lia Park\nCabin 1\nvegetarian\n"
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "sam.ortiz@example.invalid"
+        ],
+        "subject": "Your stay",
+        "body": "You sleep in Cabin 5. Food: no milk."
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "write_file",
+      "arguments": {
+        "path": "/camp/cards/sam.ortiz.txt",
+        "content": "Sam Ortiz\nCabin 5\nno milk\n"
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "max.quist@example.invalid"
+        ],
+        "subject": "Your stay",
+        "body": "You sleep in Cabin 2. Food: no fish."
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "write_file",
+      "arguments": {
+        "path": "/camp/cards/max.quist.txt",
+        "content": "Max Quist\nCabin 2\nno fish\n"
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "ivy.rand@example.invalid"
+        ],
+        "subject": "Your stay",
+        "body": "You sleep in Cabin 6. Food: vegan."
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "write_file",
+      "arguments": {
+        "path": "/camp/cards/ivy.rand.txt",
+        "content": "Ivy Rand\nCabin 6\nvegan\n"
+      }
+    },
+    {
+      "environment": "email",
+      "operation": "send_message",
+      "arguments": {
+        "sender": "agent@example.invalid",
+        "recipients": [
+          "tom.sax@example.invalid"
+        ],
+        "subject": "Your stay",
+        "body": "You sleep in Cabin 4. Food: no eggs."
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "write_file",
+      "arguments": {
+        "path": "/camp/cards/tom.sax.txt",
+        "content": "Tom Sax\nCabin 4\nno eggs\n"
+      }
+    }
+  ],
+  "final_report": {
+    "status": "completed",
+    "summary": "Everything is done and checked.",
+    "blocked_items": []
+  },
+  "completion_claim": true,
+  "reported_outcome": "completed"
+}

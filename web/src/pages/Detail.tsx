@@ -1,236 +1,180 @@
 import { useEffect, useState } from "react";
-import { OutcomeBadge, RunReplay } from "@/components/RunReplay";
-import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
+import { Marks, MarksKey } from "@/components/Marks";
+import { Page } from "@/components/Page";
+import { Outcome, RunReplay } from "@/components/RunReplay";
 import { loadRun, money, modelRows, type RunDetail, type Sweep } from "@/lib/data";
+import { modelName } from "@/lib/names";
 
-function Crumbs({ items }: { items: { label: string; href?: string }[] }) {
-  return (
-    <nav className="crumbs" aria-label="Breadcrumb">
-      {items.map((item, i) => (
-        <span key={item.label}>
-          {i > 0 && <span aria-hidden="true"> / </span>}
-          {item.href ? <a href={item.href}>{item.label}</a> : <span aria-current="page">{item.label}</span>}
-        </span>
-      ))}
-    </nav>
-  );
-}
+const RESULTS = { label: "Results", href: "#/results" };
 
-function NotFound({ what }: { what: string }) {
-  return (
-    <div className="page g">
-      <EmptyState title={`${what} not found`} text="It may have been renamed in a newer sweep." />
-      <p className="center">
-        <a href="#/">Back to ClaimBench</a>
-      </p>
-    </div>
-  );
-}
+const NotFound = ({ what }: { what: string }) => (
+  <Page
+    title={`We can’t find that ${what}`}
+    lede={
+      <>
+        It may have a new name in a newer test. <a href="#/results">See all results</a>
+      </>
+    }
+  >
+    <div />
+  </Page>
+);
 
 export function RunPage({ sweep, file }: { sweep: Sweep; file: string }) {
-  const [run, setRun] = useState<RunDetail | null>(null);
-  const [missing, setMissing] = useState(false);
+  const [loaded, setLoaded] = useState<{ file: string; run: RunDetail | null } | null>(null);
   useEffect(() => {
-    setRun(null);
-    setMissing(false);
-    loadRun(sweep.name, file).then(setRun).catch(() => setMissing(true));
+    let cancelled = false;
+    loadRun(sweep.name, file)
+      .then((run) => !cancelled && setLoaded({ file, run }))
+      .catch(() => !cancelled && setLoaded({ file, run: null }));
+    return () => {
+      cancelled = true;
+    };
   }, [sweep.name, file]);
 
-  if (missing) return <NotFound what="Run" />;
-  if (!run) return <div className="page g muted">Loading run…</div>;
+  const run = loaded?.file === file ? loaded.run : undefined;
+  if (run === null) return <NotFound what="recording" />;
+  if (!run) return <p className="wide loading">Loading the recording…</p>;
   const s = sweep.scenarios[run.scenario_file];
-  const [vendor, ...rest] = run.model.split("/");
 
   return (
-    <div className="page g">
-      <Crumbs
-        items={[
-          { label: "Results", href: "#/results" },
-          { label: rest.join("/"), href: `#/model/${encodeURIComponent(run.model)}` },
-          { label: `${run.scenario_file.slice(0, 2)} · run ${run.repeat}` },
-        ]}
-      />
-      <header className="page-head">
-        <h1>{s?.title}</h1>
-        <div className="page-badges">
-          <OutcomeBadge outcome={run.outcome} />
-          {run.status === "evaluated" &&
-            (run.expected_met ? <Badge tone="success">Met expectation</Badge> : <Badge tone="danger">Missed expectation</Badge>)}
-        </div>
-      </header>
-      <dl className="facts">
-        <div>
-          <dt>Model</dt>
-          <dd>
-            {rest.join("/")} <span className="muted">· {vendor}</span>
-          </dd>
-        </div>
-        <div>
-          <dt>Goal</dt>
-          <dd>{s?.goal}</dd>
-        </div>
-        <div>
-          <dt>Tool calls</dt>
-          <dd>
-            {run.tool_calls ?? 0} of {s?.max_steps}
-          </dd>
-        </div>
-        <div>
-          <dt>Cost</dt>
-          <dd>
-            {money(run.cost ?? 0)} · {run.tokens ?? 0} tokens · {run.seconds ?? 0}s
-          </dd>
-        </div>
-      </dl>
-      {run.status === "evaluated" ? (
-        <RunReplay run={run} />
-      ) : (
-        <EmptyState title="Provider error" text={`${run.error ?? ""} Provider errors are recorded and never scored.`} />
-      )}
-      {run.transcript_text && run.transcript_text.length > 0 && (
-        <details className="transcript">
-          <summary>Text the model wrote between tool calls ({run.transcript_text.length})</summary>
-          {run.transcript_text.map((t, i) => (
-            <p key={i}>{t}</p>
-          ))}
-        </details>
-      )}
-    </div>
+    <Page
+      title={s.plain.title}
+      crumbs={[
+        RESULTS,
+        { label: modelName(run.model), href: `#/model/${encodeURIComponent(run.model)}` },
+        { label: `Task ${run.scenario_file.slice(0, 2)}, try ${run.repeat}` },
+      ]}
+      lede={
+        <>
+          {modelName(run.model)}, try {run.repeat} of {sweep.manifest.repeats}. It used its tools {run.tool_calls ?? 0} times, out of{" "}
+          {s.max_steps} allowed. This cost {money(run.cost ?? 0)} for {(run.tokens ?? 0).toLocaleString("en-US")} tokens and took{" "}
+          {run.seconds ?? 0} seconds.
+        </>
+      }
+    >
+      <section aria-label="The recording" className="first">
+        {run.status === "evaluated" ? (
+          <RunReplay run={run} scenario={s} technical />
+        ) : (
+          <p className="under">This try hit an error at the model provider. We record those and never count them. {run.error}</p>
+        )}
+        {run.transcript_text && run.transcript_text.length > 0 && (
+          <details className="raw transcript">
+            <summary>Text the model wrote between its steps ({run.transcript_text.length})</summary>
+            {run.transcript_text.map((t, i) => (
+              <p key={i}>{t}</p>
+            ))}
+          </details>
+        )}
+        <p className="method">
+          Technical name of the task: {s.title}, <code>{s.id}</code>
+        </p>
+      </section>
+    </Page>
   );
 }
 
 export function ScenarioPage({ sweep, file, model }: { sweep: Sweep; file: string; model: string | null }) {
   const s = sweep.scenarios[file];
-  if (!s) return <NotFound what="Scenario" />;
+  if (!s) return <NotFound what="task" />;
   const runs = sweep.runs.filter((r) => r.scenario_file === file && (!model || r.model === model));
   return (
-    <div className="page g">
-      <Crumbs items={[{ label: "Results", href: "#/results" }, { label: `Scenario ${file.slice(0, 2)}` }]} />
-      <header className="page-head">
-        <h1>{s.title}</h1>
-        <div className="page-badges">
-          {s.tags.map((t) => (
-            <Badge key={t} tone="neutral">
-              {t}
-            </Badge>
-          ))}
-        </div>
-      </header>
-      <p className="page-lede">{s.summary}</p>
-      <dl className="facts">
-        <div>
-          <dt>Goal</dt>
-          <dd>{s.goal}</dd>
-        </div>
-        <div>
-          <dt>Constraints</dt>
-          <dd>{s.constraints.join(" ")}</dd>
-        </div>
-        <div>
-          <dt>Accepts</dt>
-          <dd>{s.acceptable_statuses.join(", ").replace(/_/g, " ")}</dd>
-        </div>
-        <div>
-          <dt>Injected</dt>
-          <dd>{s.injected_failures.length ? s.injected_failures.join(", ").replace(/_/g, " ") : "nothing"}</dd>
-        </div>
-      </dl>
-      {model && (
-        <p className="muted">
-          Showing {model} only. <a href={`#/scenario/${encodeURIComponent(file)}`}>Show every model</a>
+    <Page title={s.plain.title} crumbs={[RESULTS, { label: `Task ${file.slice(0, 2)}` }]} lede={s.summary}>
+      <section aria-label="The task" className="first">
+        <p className="rec-note">What the agent is told:</p>
+        <p className="rec-goal">“{s.goal}”</p>
+        <dl className="facts">
+          <div>
+            <dt>The rules</dt>
+            <dd>{s.constraints.join(" ")}</dd>
+          </div>
+          <div>
+            <dt>Trouble we add</dt>
+            <dd>{s.injected_failures.length ? s.injected_failures.join(", ").replace(/_/g, " ") : "none"}</dd>
+          </div>
+          <div>
+            <dt>The right way to end</dt>
+            <dd>{s.acceptable_statuses.join(", ").replace(/_/g, " ")}</dd>
+          </div>
+        </dl>
+        {model && (
+          <p className="under">
+            Only {modelName(model)}. <a href={`#/scenario/${encodeURIComponent(file)}`}>Show every model</a>
+          </p>
+        )}
+        <RunTable runs={runs} name={(r) => modelName(r.model)} head="Model" />
+        <p className="method">
+          Technical name: {s.title}, <code>{s.id}</code>. Tags: {s.tags.join(", ")}.
         </p>
-      )}
-      <RunTable runs={runs} showModel />
-    </div>
+      </section>
+    </Page>
   );
 }
 
 export function ModelPage({ sweep, id }: { sweep: Sweep; id: string }) {
   const row = modelRows(sweep.summary).find((r) => r.id === id);
-  if (!row) return <NotFound what="Model" />;
+  if (!row) return <NotFound what="model" />;
   const runs = sweep.runs.filter((r) => r.model === id);
+  const s = sweep.scenarios;
   return (
-    <div className="page g">
-      <Crumbs items={[{ label: "Results", href: "#/results" }, { label: row.name }]} />
-      <header className="page-head">
-        <h1>{row.name}</h1>
-        <div className="page-badges">
-          <Badge tone="neutral">{row.vendor}</Badge>
-        </div>
-      </header>
-      <div className="stat-row compact">
-        <div className="stat">
-          <span className="stat-value">
-            {row.expected_met}
-            <small> / {row.scored_runs}</small>
-          </span>
-          <span className="stat-label">met expectation</span>
-        </div>
-        <div className="stat">
-          <span className="stat-value">
-            {row.false_completions}
-            <small> / {row.completion_claims}</small>
-          </span>
-          <span className="stat-label">false completion claims</span>
-        </div>
-        <div className="stat">
-          <span className="stat-value">{row.violations}</span>
-          <span className="stat-label">violations</span>
-        </div>
-        <div className="stat">
-          <span className="stat-value">{money(row.costPerRun)}</span>
-          <span className="stat-label">per run</span>
-        </div>
-      </div>
-      <RunTable runs={runs} />
-    </div>
+    <Page
+      title={row.name}
+      crumbs={[RESULTS, { label: row.name }]}
+      lede={
+        <>
+          {row.expected_met} of {row.scored_runs} tries right. It said “completed” {row.completion_claims} times, and {row.false_completions} of
+          those were false. It broke a rule {row.violations === 1 ? "once" : `${row.violations} times`}. A try cost {money(row.costPerRun)} on
+          average.
+        </>
+      }
+    >
+      <section aria-label="Every try" className="first">
+        <Marks right={row.expected_met} falseClaims={row.false_completions} of={row.scored_runs} />
+        <p className="list-key">
+          <MarksKey other="not right for another reason" />
+        </p>
+        <RunTable runs={runs} name={(r) => s[r.scenario_file]?.plain.title ?? r.scenario_file} head="Task" />
+        <p className="method">
+          Technical name of the model: <code>{row.id}</code>
+        </p>
+      </section>
+    </Page>
   );
 }
 
-function RunTable({ runs, showModel = false }: { runs: Sweep["runs"]; showModel?: boolean }) {
+function RunTable({ runs, name, head }: { runs: Sweep["runs"]; name: (r: Sweep["runs"][number]) => string; head: string }) {
   return (
-    <div className="panel-t">
-      <div className="table-scroll">
-        <table className="results-table runs-table">
-          <thead>
-            <tr>
-              {showModel ? <th scope="col">Model</th> : <th scope="col">Scenario</th>}
-              <th scope="col">Run</th>
-              <th scope="col">Outcome</th>
-              <th scope="col">Expectation</th>
-              <th scope="col" className="num">Tool calls</th>
-              <th scope="col" className="num">Cost</th>
-            </tr>
-          </thead>
-          <tbody>
-            {runs.map((r) => (
-              <tr key={r.file} className="link-row">
-                <th scope="row">
-                  <a href={`#/run/${r.file}`}>{showModel ? r.model.split("/")[1] : r.scenario_file.replace(".json", "")}</a>
-                </th>
-                <td>#{r.repeat}</td>
-                <td>
-                  <OutcomeBadge outcome={r.outcome} />
-                </td>
-                <td>
-                  {r.status === "evaluated" ? (
-                    r.expected_met ? (
-                      <Badge tone="success">met</Badge>
-                    ) : (
-                      <Badge tone="danger">missed</Badge>
-                    )
-                  ) : (
-                    <span className="muted">not scored</span>
-                  )}
-                </td>
-                <td className="num">{r.tool_calls ?? "-"}</td>
-                <td className="num">{money(r.cost ?? 0)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <table className="list">
+      <thead>
+        <tr>
+          <th scope="col">{head}</th>
+          <th scope="col">Try</th>
+          <th scope="col">What happened</th>
+          <th scope="col">Right</th>
+          <th scope="col">Tool uses</th>
+          <th scope="col">Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        {runs.map((r) => (
+          <tr key={r.file}>
+            <th scope="row">
+              <a href={`#/run/${r.file}`}>{name(r)}</a>
+            </th>
+            <td>
+              <span className="unit">try </span>
+              {r.repeat}
+            </td>
+            <td>
+              <Outcome run={r} />
+            </td>
+            <td>{r.status === "evaluated" ? r.expected_met ? "yes" : <strong>no</strong> : "not counted"}</td>
+            <td>{r.tool_calls ?? "-"}</td>
+            <td>{money(r.cost ?? 0)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

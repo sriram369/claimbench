@@ -5,6 +5,9 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      python-dev:
+        patterns: ["*"]
     commit-message:
       prefix: build
   - package-ecosystem: npm
@@ -15,6 +18,12 @@ updates:
     groups:
       web:
         patterns: ["*"]
+    ignore:
+      # typescript-eslint 8.77 accepts TypeScript below 6.1 only, so `npm ci` fails with 7.
+      # Remove this once its supported range includes 7. Work on that is tracked in
+      # https://github.com/typescript-eslint/typescript-eslint/issues/13457
+      - dependency-name: typescript
+        versions: [">=6.1.0"]
     commit-message:
       prefix: build
   - package-ecosystem: github-actions

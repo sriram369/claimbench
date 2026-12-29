@@ -5,18 +5,20 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 /** How the CLI is invoked. Becomes "uvx claimbench" once the package is on PyPI. */
 export const RUN = "uvx --from git+https://github.com/sriram369/claimbench claimbench";
 
-type Tab = "try" | "agent" | "contribute";
+type Tab = "try" | "model" | "contribute";
 
-const TABS: Record<Tab, { label: string; command: string; note: string }> = {
+const TABS: Record<Tab, { label: string; command: string; breakAt?: string; note: string }> = {
   try: {
     label: "Try it",
     command: `${RUN} demo`,
-    note: "Grades three scripted agents in a few seconds on first run. No key, no install, nothing written to disk.",
+    breakAt: "claimbench demo",
+    note: "Grades three scripted agents in a few seconds. One is written to lie, so you can see it get caught.",
   },
-  agent: {
-    label: "Test your agent",
-    command: `${RUN} run all --agent my_agent.py`,
-    note: "Any class with an act(request, tools) method. For a model instead: run 05 --model <openrouter-id> with your OPENROUTER_API_KEY.",
+  model: {
+    label: "A model",
+    command: `${RUN} start`,
+    breakAt: "claimbench start",
+    note: "Uses your own OpenRouter key. It shows the cost, asks before it spends, and opens a results page on your computer.",
   },
   contribute: {
     label: "Contributors",
@@ -25,7 +27,7 @@ const TABS: Record<Tab, { label: string; command: string; note: string }> = {
   },
 };
 
-/** The hero's copyable commands, one per way in. */
+/** Copyable commands, one per way in. */
 export function TryCommands() {
   const [tab, setTab] = useState<Tab>("try");
   const current = TABS[tab];
@@ -39,7 +41,7 @@ export function TryCommands() {
         onChange={setTab}
         options={(Object.keys(TABS) as Tab[]).map((key) => ({ value: key, label: TABS[key].label }))}
       />
-      <Cmd command={current.command} />
+      <Cmd command={current.command} breakAt={current.breakAt} />
       <p className="try-note">{current.note}</p>
     </div>
   );

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
+from functools import cache
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,7 @@ class ScenarioValidationError(ValueError):
     """A portable scenario failed schema validation."""
 
 
+@cache
 def _validator() -> Draft202012Validator:
     resource = files("claimbench").joinpath("data/scenario-v1.schema.json")
     if resource.is_file():

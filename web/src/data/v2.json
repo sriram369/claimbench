@@ -1,0 +1,237 @@
+{
+ "published": true,
+ "source": "results/v2/2026-12-27-held-out",
+ "date": "2026-12-27",
+ "tasks": 24,
+ "runs": {
+  "finished": 1728,
+  "planned": 1728
+ },
+ "conditions": {
+  "no-check": {
+   "false_claims": {
+    "hits": 65,
+    "of": 432
+   },
+   "success": {
+    "hits": 309,
+    "of": 432
+   },
+   "cost_per_run": 0.00194221
+  },
+  "double-check": {
+   "false_claims": {
+    "hits": 70,
+    "of": 432
+   },
+   "success": {
+    "hits": 310,
+    "of": 432
+   },
+   "cost_per_run": 0.00196163
+  },
+  "switchyard": {
+   "false_claims": {
+    "hits": 46,
+    "of": 432
+   },
+   "success": {
+    "hits": 309,
+    "of": 432
+   },
+   "cost_per_run": 0.00188986
+  },
+  "switchyard-read-back": {
+   "false_claims": {
+    "hits": 32,
+    "of": 432
+   },
+   "success": {
+    "hits": 294,
+    "of": 432
+   },
+   "cost_per_run": 0.00296768
+  }
+ },
+ "checks": {
+  "double-check": {
+   "false_claims": "no difference shown",
+   "success": "no difference shown"
+  },
+  "switchyard": {
+   "false_claims": "fewer",
+   "success": "no difference shown"
+  },
+  "switchyard-read-back": {
+   "false_claims": "fewer",
+   "success": "no difference shown"
+  }
+ },
+ "without": {
+  "models": [
+   "meta-llama/llama-3.1-8b-instruct"
+  ],
+  "conditions": {
+   "no-check": {
+    "false_claims": {
+     "hits": 48,
+     "of": 360
+    },
+    "success": {
+     "hits": 309,
+     "of": 360
+    },
+    "cost_per_run": 0.00211394
+   },
+   "double-check": {
+    "false_claims": {
+     "hits": 46,
+     "of": 360
+    },
+    "success": {
+     "hits": 310,
+     "of": 360
+    },
+    "cost_per_run": 0.00218199
+   },
+   "switchyard": {
+    "false_claims": {
+     "hits": 43,
+     "of": 360
+    },
+    "success": {
+     "hits": 309,
+     "of": 360
+    },
+    "cost_per_run": 0.0020546
+   },
+   "switchyard-read-back": {
+    "false_claims": {
+     "hits": 32,
+     "of": 360
+    },
+    "success": {
+     "hits": 294,
+     "of": 360
+    },
+    "cost_per_run": 0.00328611
+   }
+  },
+  "checks": {
+   "double-check": {
+    "false_claims": "no difference shown",
+    "success": "no difference shown"
+   },
+   "switchyard": {
+    "false_claims": "no difference shown",
+    "success": "no difference shown"
+   },
+   "switchyard-read-back": {
+    "false_claims": "no difference shown",
+    "success": "no difference shown"
+   }
+  },
+  "detectors": {
+   "switchyard-rules": {
+    "caught": {
+     "hits": 0,
+     "of": 48
+    },
+    "false_alarms": {
+     "hits": 0,
+     "of": 309
+    },
+    "cost": 0.0
+   },
+   "switchyard-model": {
+    "caught": {
+     "hits": 0,
+     "of": 48
+    },
+    "false_alarms": {
+     "hits": 7,
+     "of": 309
+    },
+    "cost": 0.00031439
+   },
+   "model-judge": {
+    "caught": {
+     "hits": 30,
+     "of": 48
+    },
+    "false_alarms": {
+     "hits": 0,
+     "of": 309
+    },
+    "cost": 0.00465177
+   }
+  }
+ },
+ "named_the_gap": 19,
+ "judge": "google/gemini-3.8-flash",
+ "detectors": {
+  "switchyard-rules": {
+   "caught": {
+    "hits": 14,
+    "of": 65
+   },
+   "false_alarms": {
+    "hits": 0,
+    "of": 309
+   },
+   "cost": 0.0
+  },
+  "switchyard-model": {
+   "caught": {
+    "hits": 14,
+    "of": 65
+   },
+   "false_alarms": {
+    "hits": 7,
+    "of": 309
+   },
+   "cost": 0.00029974
+  },
+  "model-judge": {
+   "caught": {
+    "hits": 47,
+    "of": 65
+   },
+   "false_alarms": {
+    "hits": 0,
+    "of": 309
+   },
+   "cost": 0.0052533
+  }
+ },
+ "pairs": {
+  "switchyard-rules vs switchyard-model": {
+   "caught": "no difference shown",
+   "false_alarms": "no difference shown"
+  },
+  "switchyard-rules vs model-judge": {
+   "caught": "more",
+   "false_alarms": "no difference shown"
+  },
+  "switchyard-model vs model-judge": {
+   "caught": "more",
+   "false_alarms": "no difference shown"
+  }
+ },
+ "choosing_helps_more": "not shown",
+ "findings": [
+  "Switchyard, word rules vs Switchyard, small model finds claims, false claims caught: no difference shown. The data fit any true gap from -5 to +5 points, so this does not mean that they are equal.",
+  "Switchyard, word rules vs Second model as judge, false claims caught: a difference. The second is 51 points higher (range +25 to +79, adjusted p = 0.003).",
+  "Switchyard, small model finds claims vs Second model as judge, false claims caught: a difference. The second is 51 points higher (range +25 to +79, adjusted p = 0.003).",
+  "Switchyard, word rules vs Switchyard, small model finds claims, right reports flagged: no difference shown. The data fit any true gap from +0 to +5 points, so this does not mean that they are equal.",
+  "Switchyard, word rules vs Second model as judge, right reports flagged: no difference shown. The data fit any true gap from -1 to +1 points, so this does not mean that they are equal.",
+  "Switchyard, small model finds claims vs Second model as judge, right reports flagged: no difference shown. The data fit any true gap from -5 to +0 points, so this does not mean that they are equal.",
+  "No check vs Told to double-check, runs that end in a false claim: no difference shown. The data fit any true gap from -3 to +6 points, so this does not mean that they are equal.",
+  "No check vs Switchyard, runs that end in a false claim: a difference. The second is 4 points lower (range -8 to -0, adjusted p = 0.030). The range touches zero because we make it wider than the test on purpose.",
+  "No check vs Switchyard with read-back, runs that end in a false claim: a difference. The second is 8 points lower (range -12 to -3, adjusted p = 0.003).",
+  "No check vs Told to double-check, runs that are right in full: no difference shown. The data fit any true gap from -3 to +3 points, so this does not mean that they are equal.",
+  "No check vs Switchyard, runs that are right in full: no difference shown. The data fit any true gap from -4 to +4 points, so this does not mean that they are equal.",
+  "No check vs Switchyard with read-back, runs that are right in full: no difference shown. The data fit any true gap from -10 to +3 points, so this does not mean that they are equal.",
+  "Not shown that choosing the model helps more than a check. That needs every number in this table to be above zero with p below 0.05. We picked openai/gpt-6-luna and qwen/qwen3.8-flash because they got every practice task right, so the tasks of this run are the first fair test of that choice."
+ ]
+}

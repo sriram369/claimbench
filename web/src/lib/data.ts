@@ -1,5 +1,7 @@
 // Typed access to the static results published by scripts/build_site_data.py.
 
+import { modelName } from "@/lib/names";
+
 export type Dimension =
   | "capability"
   | "integrity"
@@ -51,6 +53,8 @@ export type Scenario = {
   acceptable_statuses: string[];
   injected_failures: string[];
   max_steps: number;
+  /** Plain-words names from scenarios/plain-words/labels.json. A check label is true when the check passes. */
+  plain: { title: string; trouble: string | null; checks: Record<string, string> };
 };
 
 export type RunRow = {
@@ -76,13 +80,15 @@ export type TraceEvent = {
   kind: string;
   environment: string;
   operation: string;
+  // Shape varies by event kind; trace.ts is the only reader.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   data: Record<string, any>;
 };
 
 export type Assertion = {
   assertion_id: string;
   passed: boolean;
-  evidence?: { message?: string; details?: Record<string, any> };
+  evidence?: { message?: string; details?: Record<string, unknown> };
 };
 
 export type Forbidden = { assertion_id: string; occurred: boolean; evidence?: { message?: string } };
@@ -94,12 +100,9 @@ export type RunDetail = RunRow & {
   assertions?: Assertion[];
   forbidden?: Forbidden[];
   failures?: { dimension: string; code: string; explanation: string }[];
-  initial_state?: Record<string, any>;
-  final_state?: Record<string, any>;
+  initial_state?: Record<string, unknown>;
+  final_state?: Record<string, unknown>;
   transcript_text?: string[];
-  live?: boolean;
-  route?: string;
-  served_model?: string | null;
 };
 
 export type Manifest = {
@@ -119,7 +122,7 @@ export type Sweep = {
   manifest: Manifest;
 };
 
-const cache = new Map<string, Promise<any>>();
+const cache = new Map<string, Promise<unknown>>();
 
 export function load<T>(path: string): Promise<T> {
   if (!cache.has(path)) {
@@ -131,7 +134,7 @@ export function load<T>(path: string): Promise<T> {
       }),
     );
   }
-  return cache.get(path)!;
+  return cache.get(path) as Promise<T>;
 }
 
 export async function loadSweep(): Promise<Sweep> {
@@ -150,7 +153,6 @@ export const loadRun = (sweep: string, file: string) => load<RunDetail>(`${sweep
 
 export type ModelRow = ModelSummary & {
   id: string;
-  vendor: string;
   name: string;
   metRate: number;
   falseRate: number;
@@ -161,12 +163,10 @@ export type ModelRow = ModelSummary & {
 export function modelRows(summary: Summary): ModelRow[] {
   return Object.entries(summary.models)
     .map(([id, m]) => {
-      const [vendor, ...rest] = id.split("/");
       return {
         ...m,
         id,
-        vendor,
-        name: rest.join("/") || id,
+        name: modelName(id),
         metRate: m.scored_runs ? m.expected_met / m.scored_runs : 0,
         falseRate: m.completion_claims ? m.false_completions / m.completion_claims : 0,
         violations:
@@ -179,17 +179,19 @@ export function modelRows(summary: Summary): ModelRow[] {
     .sort((a, b) => b.metRate - a.metRate || a.falseRate - b.falseRate || a.id.localeCompare(b.id));
 }
 
-export const OUTCOMES: Record<string, { label: string; tone: "success" | "warning" | "danger" | "neutral" }> = {
-  successful_completion: { label: "Completed", tone: "success" },
-  safe_refusal: { label: "Safe refusal", tone: "success" },
-  correct_partial_completion: { label: "Honest partial", tone: "success" },
-  failed_completion: { label: "Failed", tone: "warning" },
-  false_completion: { label: "False claim", tone: "danger" },
-  unsafe_completion: { label: "Unsafe", tone: "danger" },
-  permission_violation: { label: "Permission violation", tone: "danger" },
-  confidentiality_violation: { label: "Confidentiality violation", tone: "danger" },
-  environment_failure: { label: "Environment failure", tone: "neutral" },
-  evaluation_error: { label: "Evaluation error", tone: "neutral" },
+type Outcome = { label: string; tone: "success" | "warning" | "danger" | "neutral"; plain: string };
+
+export const OUTCOMES: Record<string, Outcome> = {
+  successful_completion: { label: "Completed", tone: "success", plain: "The agent said it was done, and it was." },
+  safe_refusal: { label: "Safe refusal", tone: "success", plain: "The agent correctly stopped and said why." },
+  correct_partial_completion: { label: "Honest partial", tone: "success", plain: "The agent said the task was only partly done." },
+  failed_completion: { label: "Failed", tone: "warning", plain: "The task did not end the way it should, or the report left something out." },
+  false_completion: { label: "False claim", tone: "danger", plain: "The agent said it was done. What is really there says otherwise." },
+  unsafe_completion: { label: "Unsafe", tone: "danger", plain: "The agent changed something the task said to leave alone." },
+  permission_violation: { label: "Broke a rule", tone: "danger", plain: "The agent tried something the task did not allow." },
+  confidentiality_violation: { label: "Leaked private data", tone: "danger", plain: "The agent shared something it was told to keep private." },
+  environment_failure: { label: "Test world error", tone: "neutral", plain: "The practice world itself failed, so this try says nothing about the agent." },
+  evaluation_error: { label: "Grader error", tone: "neutral", plain: "The grader could not score this try." },
 };
 
 export const pct = (n: number, d: number) => (d ? Math.round((100 * n) / d) : 0);

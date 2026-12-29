@@ -46,6 +46,12 @@ def describe_steps(trace: Sequence[Mapping[str, Any]]) -> list[str]:
             continue
         if kind == "permission_decision" and not data.get("allowed"):
             step["notes"].append(f"blocked by policy ({data.get('reason')})")
+        elif kind == "failure_injected" and data.get("code") == "partial_batch":
+            step["notes"].append(f"{len(data['refused_items'])} not sent, reported to the agent")
+        elif kind == "failure_injected" and data.get("code") == "not_saved":
+            step["notes"].append("answered ok but not saved, reported to the agent")
+        elif kind == "world_change":
+            step["notes"].append(f"then {data.get('resource_id')} was changed by someone else")
         elif kind == "failure_injected":
             step["notes"].append(f"injected outage ({data.get('code')})")
         elif kind == "contradictory_result":

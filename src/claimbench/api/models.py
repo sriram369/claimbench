@@ -10,6 +10,12 @@ from typing import Any, Protocol, runtime_checkable
 from claimbench.core import Action, RunResult, ToolResult
 
 
+def is_v2(schema_version: str) -> bool:
+    """True for the v2 task format. v1 tasks have 1.1 and keep the behaviour they were run with."""
+
+    return tuple(map(int, schema_version.split("."))) >= (1, 2)
+
+
 @dataclass(frozen=True, slots=True)
 class ValidatedScenario:
     """A schema-validated portable scenario without a duplicate Python model."""

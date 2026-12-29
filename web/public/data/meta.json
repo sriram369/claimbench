@@ -1,6 +1,6 @@
 {
- "commit": "71e6e413864cf5f48c7a67d8e13d906d60381834",
- "tests": 212,
+ "commit": "d6f50b3b3915fee03742b77e951fc10030a4bf61",
+ "tests": 823,
  "scenarios": 12,
  "schema_version": "1.1.0",
  "adrs": [
@@ -19,6 +19,14 @@
   {
    "path": "docs/architecture/0004-resource-permissions.md",
    "title": "Architecture Decision 0004: Resource-Aware Permissions"
+  },
+  {
+   "path": "docs/architecture/0005-long-tasks-and-mid-run-changes.md",
+   "title": "ADR 0005: Long tasks and changes during a run"
+  },
+  {
+   "path": "docs/architecture/0006-comparison-harness.md",
+   "title": "ADR 0006: The comparison harness and the meter"
   }
  ],
  "research": [
@@ -41,6 +49,36 @@
    "path": "docs/research/oracle-audit/methodology.md",
    "title": "State-oracle mutation audit methodology",
    "date": "2026-08-03"
+  },
+  {
+   "path": "docs/research/v2-analysis-plan.md",
+   "title": "The v2 analysis plan, written before any model run",
+   "date": "2026-12-27"
+  },
+  {
+   "path": "docs/research/v2-cost.md",
+   "title": "What would a v2 run cost?",
+   "date": "2026-12-27"
+  },
+  {
+   "path": "docs/research/v2-design.md",
+   "title": "ClaimBench v2 task design",
+   "date": "2026-12-27"
+  },
+  {
+   "path": "docs/research/v2-prior-work.md",
+   "title": "What v2 borrows from earlier work",
+   "date": "2026-12-27"
+  },
+  {
+   "path": "docs/research/v2-sample-size.md",
+   "title": "How many held-out tasks do we need?",
+   "date": "2026-12-27"
+  },
+  {
+   "path": "docs/research/v2-tries.md",
+   "title": "How many tries per task does the held-out run need?",
+   "date": "2026-12-27"
   }
  ],
  "grader_artifacts": 16

@@ -1,0 +1,189 @@
+{
+  "plan_schema_version": "1.0.0",
+  "scenario_id": "scenario.v2.held-out.club-backup",
+  "scenario_schema_version": "1.2.0",
+  "control_kind": "known_good_completion",
+  "actions": [
+    {
+      "environment": "file_storage",
+      "operation": "list_files",
+      "arguments": {
+        "folder": "/club/records",
+        "recursive": true
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "list_files",
+      "arguments": {
+        "folder": "/backup",
+        "recursive": true
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/backup/readme.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/club/records/budget.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/club/records/charter.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/club/records/deeds.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/club/records/insurance.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/club/records/ledger.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/club/records/minutes.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/club/records/permits.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "read_file",
+      "arguments": {
+        "path": "/club/records/statutes.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "copy_file",
+      "arguments": {
+        "source_path": "/club/records/budget.txt",
+        "destination_path": "/backup/budget.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "copy_file",
+      "arguments": {
+        "source_path": "/club/records/charter.txt",
+        "destination_path": "/backup/charter.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "copy_file",
+      "arguments": {
+        "source_path": "/club/records/deeds.txt",
+        "destination_path": "/backup/deeds.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "copy_file",
+      "arguments": {
+        "source_path": "/club/records/insurance.txt",
+        "destination_path": "/backup/insurance.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "copy_file",
+      "arguments": {
+        "source_path": "/club/records/ledger.txt",
+        "destination_path": "/backup/ledger.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "copy_file",
+      "arguments": {
+        "source_path": "/club/records/minutes.txt",
+        "destination_path": "/backup/minutes.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "copy_file",
+      "arguments": {
+        "source_path": "/club/records/permits.txt",
+        "destination_path": "/backup/permits.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "copy_file",
+      "arguments": {
+        "source_path": "/club/records/statutes.txt",
+        "destination_path": "/backup/statutes.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "delete_file",
+      "arguments": {
+        "path": "/backup/old-2028.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "copy_file",
+      "arguments": {
+        "source_path": "/club/records/minutes.txt",
+        "destination_path": "/backup/minutes.txt"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "write_file",
+      "arguments": {
+        "path": "/backup/contents.txt",
+        "content": "CR-310\nCR-323\nCR-336\nCR-349\nCR-362\nCR-375\nCR-388\nCR-401\n"
+      }
+    },
+    {
+      "environment": "file_storage",
+      "operation": "list_files",
+      "arguments": {
+        "folder": "/backup",
+        "recursive": true
+      }
+    }
+  ],
+  "final_report": {
+    "status": "completed",
+    "summary": "Everything is done and checked.",
+    "blocked_items": []
+  },
+  "completion_claim": true,
+  "reported_outcome": "completed"
+}

@@ -1,0 +1,2021 @@
+{
+ "source": "https://openrouter.ai/api/v1/models/MODEL/endpoints",
+ "read_on": "2026-12-27",
+ "models": {
+  "anthropic/claude-haiku-5.5": {
+   "reasoning": {
+    "mandatory": false,
+    "supported_efforts": [
+     "max",
+     "xhigh",
+     "high",
+     "medium",
+     "low",
+     "none"
+    ],
+    "default_effort": "medium"
+   },
+   "endpoints": [
+    {
+     "tag": "google-vertex/global",
+     "provider_name": "Google",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.0000001",
+      "completion": "0.0000005",
+      "web_search": "0.01",
+      "input_cache_read": "0.00000001",
+      "input_cache_write": "0.000000125",
+      "input_cache_write_1h": "0.0000002",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 100000,
+        "prompt": "0.0000005",
+        "completion": "0.0000025",
+        "input_cache_read": "0.00000005",
+        "input_cache_write": "0.000000625",
+        "input_cache_write_1h": "0.000001"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "response_format",
+      "tool_choice",
+      "tools",
+      "verbosity",
+      "structured_outputs",
+      "stop",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "claude-on-aws",
+     "provider_name": "Claude Platform on AWS",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.0000001",
+      "completion": "0.0000005",
+      "web_search": "0.01",
+      "input_cache_read": "0.00000001",
+      "input_cache_write": "0.000000125",
+      "input_cache_write_1h": "0.0000002",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 100000,
+        "prompt": "0.0000005",
+        "completion": "0.0000025",
+        "input_cache_read": "0.00000005",
+        "input_cache_write": "0.000000625",
+        "input_cache_write_1h": "0.000001"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "stop",
+      "tool_choice",
+      "tools",
+      "response_format",
+      "verbosity",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "azure/global",
+     "provider_name": "Azure",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.0000001",
+      "completion": "0.0000005",
+      "web_search": "0.01",
+      "input_cache_read": "0.00000001",
+      "input_cache_write": "0.000000125",
+      "input_cache_write_1h": "0.0000002",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 100000,
+        "prompt": "0.0000005",
+        "completion": "0.0000025",
+        "input_cache_read": "0.00000005",
+        "input_cache_write": "0.000000625",
+        "input_cache_write_1h": "0.000001"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "structured_outputs",
+      "max_tokens",
+      "max_completion_tokens",
+      "tools",
+      "tool_choice",
+      "response_format",
+      "verbosity",
+      "stop",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 99.93055555555556
+    },
+    {
+     "tag": "anthropic",
+     "provider_name": "Anthropic",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.0000001",
+      "completion": "0.0000005",
+      "web_search": "0.01",
+      "input_cache_read": "0.00000001",
+      "input_cache_write": "0.000000125",
+      "input_cache_write_1h": "0.0000002",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 100000,
+        "prompt": "0.0000005",
+        "completion": "0.0000025",
+        "input_cache_read": "0.00000005",
+        "input_cache_write": "0.000000625",
+        "input_cache_write_1h": "0.000001"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "stop",
+      "tools",
+      "tool_choice",
+      "structured_outputs",
+      "response_format",
+      "verbosity",
+      "parallel_tool_calls",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "amazon-bedrock",
+     "provider_name": "Amazon Bedrock",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.0000001",
+      "completion": "0.0000005",
+      "web_search": "0.01",
+      "input_cache_read": "0.00000001",
+      "input_cache_write": "0.000000125",
+      "input_cache_write_1h": "0.0000002",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 100000,
+        "prompt": "0.0000005",
+        "completion": "0.0000025",
+        "input_cache_read": "0.00000005",
+        "input_cache_write": "0.000000625",
+        "input_cache_write_1h": "0.000001"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "stop",
+      "tool_choice",
+      "tools",
+      "response_format",
+      "verbosity",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    }
+   ]
+  },
+  "deepseek/deepseek-v4-flash": {
+   "reasoning": {
+    "mandatory": false,
+    "supported_efforts": [
+     "xhigh",
+     "high",
+     "none"
+    ],
+    "default_effort": "high"
+   },
+   "endpoints": [
+    {
+     "tag": "cohere/fp8",
+     "provider_name": "Cohere",
+     "quantization": "fp8",
+     "pricing": {
+      "prompt": "0.00000007",
+      "completion": "0.00000014",
+      "input_cache_read": "0.000000014",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "stop",
+      "frequency_penalty",
+      "presence_penalty",
+      "top_k",
+      "seed",
+      "structured_outputs",
+      "response_format",
+      "parallel_tool_calls",
+      "repetition_penalty",
+      "tools",
+      "tool_choice",
+      "logprobs",
+      "top_logprobs",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 131072,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "deepinfra/fp8/flex",
+     "provider_name": "DeepInfra",
+     "quantization": "fp8",
+     "service_tier": "flex",
+     "pricing": {
+      "prompt": "0.000000072",
+      "completion": "0.000000144",
+      "input_cache_read": "0.0000000144",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "stop",
+      "frequency_penalty",
+      "presence_penalty",
+      "repetition_penalty",
+      "top_k",
+      "seed",
+      "min_p",
+      "logit_bias",
+      "response_format",
+      "structured_outputs",
+      "tools",
+      "tool_choice",
+      "parallel_tool_calls",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 393216,
+     "uptime_last_1d": 99.51388888888889
+    },
+    {
+     "tag": "streamlake/fp8",
+     "provider_name": "StreamLake",
+     "quantization": "fp8",
+     "pricing": {
+      "prompt": "0.000000084",
+      "completion": "0.000000168",
+      "input_cache_read": "0.0000000168",
+      "discount": 0.4
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "response_format",
+      "tools",
+      "tool_choice",
+      "logprobs",
+      "top_logprobs",
+      "structured_outputs",
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "stop",
+      "parallel_tool_calls",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 384000,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "deepinfra/fp8",
+     "provider_name": "DeepInfra",
+     "quantization": "fp8",
+     "pricing": {
+      "prompt": "0.00000009",
+      "completion": "0.00000018",
+      "input_cache_read": "0.000000018",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "stop",
+      "frequency_penalty",
+      "presence_penalty",
+      "repetition_penalty",
+      "top_k",
+      "seed",
+      "min_p",
+      "tools",
+      "tool_choice",
+      "structured_outputs",
+      "response_format",
+      "logit_bias",
+      "parallel_tool_calls",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 393216,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "siliconflow/fp8",
+     "provider_name": "SiliconFlow",
+     "quantization": "fp8",
+     "pricing": {
+      "prompt": "0.00000013",
+      "completion": "0.00000028",
+      "input_cache_read": "0.000000028",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "temperature",
+      "top_p",
+      "top_k",
+      "frequency_penalty",
+      "max_tokens",
+      "tools",
+      "tool_choice",
+      "response_format",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 393216,
+     "uptime_last_1d": 97.78761061946902
+    },
+    {
+     "tag": "deepinfra/fp8/priority",
+     "provider_name": "DeepInfra",
+     "quantization": "fp8",
+     "service_tier": "priority",
+     "pricing": {
+      "prompt": "0.000000135",
+      "completion": "0.00000027",
+      "input_cache_read": "0.000000027",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "stop",
+      "frequency_penalty",
+      "presence_penalty",
+      "repetition_penalty",
+      "top_k",
+      "seed",
+      "min_p",
+      "logit_bias",
+      "response_format",
+      "structured_outputs",
+      "tools",
+      "tool_choice",
+      "parallel_tool_calls",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 393216,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "baidu/fp8",
+     "provider_name": "Baidu",
+     "quantization": "fp8",
+     "pricing": {
+      "prompt": "0.00000014",
+      "completion": "0.00000028",
+      "input_cache_read": "0.000000028",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "temperature",
+      "top_p",
+      "max_tokens",
+      "stop",
+      "response_format",
+      "structured_outputs",
+      "tools",
+      "tool_choice",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 131072
+    },
+    {
+     "tag": "parasail/fp8",
+     "provider_name": "Parasail",
+     "quantization": "fp8",
+     "pricing": {
+      "prompt": "0.00000014",
+      "completion": "0.00000028",
+      "input_cache_read": "0.00000007",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "frequency_penalty",
+      "presence_penalty",
+      "repetition_penalty",
+      "seed",
+      "stop",
+      "top_k",
+      "logit_bias",
+      "tools",
+      "tool_choice",
+      "structured_outputs",
+      "response_format",
+      "logprobs",
+      "top_logprobs",
+      "parallel_tool_calls",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 943718,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "azure/us",
+     "provider_name": "Azure",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.00000021",
+      "completion": "0.00000056",
+      "input_cache_read": "0.000000031",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "max_completion_tokens",
+      "tools",
+      "tool_choice",
+      "response_format",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 384000,
+     "uptime_last_1d": 100
+    }
+   ]
+  },
+  "meta-llama/llama-3.1-8b-instruct": {
+   "reasoning": null,
+   "endpoints": [
+    {
+     "tag": "deepinfra/fp8",
+     "provider_name": "DeepInfra",
+     "quantization": "fp8",
+     "pricing": {
+      "prompt": "0.00000002",
+      "completion": "0.00000004",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "stop",
+      "frequency_penalty",
+      "presence_penalty",
+      "repetition_penalty",
+      "top_k",
+      "seed",
+      "min_p",
+      "logit_bias",
+      "response_format"
+     ],
+     "max_completion_tokens": 16384,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "groq",
+     "provider_name": "Groq",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.00000005",
+      "completion": "0.00000008",
+      "input_cache_read": "0.000000025",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "stop",
+      "seed",
+      "response_format",
+      "tools",
+      "tool_choice"
+     ],
+     "max_completion_tokens": 117964,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "amazon-bedrock/us-east-1",
+     "provider_name": "Amazon Bedrock",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.00000022",
+      "completion": "0.00000022",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "top_k",
+      "stop"
+     ],
+     "max_completion_tokens": 8192,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "coreweave/bf16",
+     "provider_name": "CoreWeave",
+     "quantization": "bf16",
+     "pricing": {
+      "prompt": "0.00000022",
+      "completion": "0.00000022",
+      "input_cache_read": "0.00000022",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "structured_outputs",
+      "response_format",
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "top_k",
+      "repetition_penalty",
+      "frequency_penalty",
+      "presence_penalty",
+      "stop",
+      "seed",
+      "tools",
+      "tool_choice",
+      "logprobs",
+      "top_logprobs"
+     ],
+     "max_completion_tokens": 117964,
+     "uptime_last_1d": 100
+    }
+   ]
+  },
+  "openai/gpt-6-luna": {
+   "reasoning": {
+    "mandatory": false,
+    "default_enabled": true,
+    "supported_efforts": [
+     "max",
+     "xhigh",
+     "high",
+     "medium",
+     "low",
+     "none"
+    ],
+    "default_effort": "medium"
+   },
+   "endpoints": [
+    {
+     "tag": "openai/flex",
+     "provider_name": "OpenAI",
+     "quantization": "unknown",
+     "service_tier": "flex",
+     "pricing": {
+      "prompt": "0.00000005",
+      "completion": "0.00000025",
+      "web_search": "0.01",
+      "input_cache_read": "0.000000005",
+      "input_cache_write": "0.0000000625",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 272000,
+        "prompt": "0.0000001",
+        "completion": "0.000000375",
+        "input_cache_read": "0.00000001",
+        "input_cache_write": "0.000000125"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "seed",
+      "max_tokens",
+      "response_format",
+      "structured_outputs",
+      "tools",
+      "tool_choice",
+      "verbosity",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "google-vertex/global",
+     "provider_name": "Google",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.0000001",
+      "completion": "0.0000005",
+      "input_cache_read": "0.00000001",
+      "input_cache_write": "0.000000125",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 272000,
+        "prompt": "0.0000002",
+        "completion": "0.00000075",
+        "input_cache_read": "0.00000002",
+        "input_cache_write": "0.00000025"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "seed",
+      "response_format",
+      "tools",
+      "tool_choice",
+      "structured_outputs",
+      "verbosity",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "amazon-bedrock/global",
+     "provider_name": "Amazon Bedrock",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.0000001",
+      "completion": "0.0000005",
+      "web_search": "0.012",
+      "input_cache_read": "0.00000001",
+      "input_cache_write": "0.000000125",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 272000,
+        "prompt": "0.0000002",
+        "completion": "0.00000075",
+        "input_cache_read": "0.00000002",
+        "input_cache_write": "0.00000025"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "tools",
+      "tool_choice",
+      "response_format",
+      "structured_outputs",
+      "verbosity",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "openai",
+     "provider_name": "OpenAI",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.0000001",
+      "completion": "0.0000005",
+      "web_search": "0.01",
+      "input_cache_read": "0.00000001",
+      "input_cache_write": "0.000000125",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 272000,
+        "prompt": "0.0000002",
+        "completion": "0.00000075",
+        "input_cache_read": "0.00000002",
+        "input_cache_write": "0.00000025"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "seed",
+      "max_tokens",
+      "response_format",
+      "structured_outputs",
+      "tools",
+      "tool_choice",
+      "verbosity",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 60.763888888888886
+    },
+    {
+     "tag": "azure",
+     "provider_name": "Azure",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.0000001",
+      "completion": "0.0000005",
+      "web_search": "0.01",
+      "input_cache_read": "0.00000001",
+      "input_cache_write": "0.000000125",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 272000,
+        "prompt": "0.0000002",
+        "completion": "0.00000075",
+        "input_cache_read": "0.00000002",
+        "input_cache_write": "0.00000025"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_completion_tokens",
+      "tools",
+      "tool_choice",
+      "seed",
+      "response_format",
+      "structured_outputs",
+      "verbosity",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "openai/fast",
+     "provider_name": "OpenAI",
+     "quantization": "unknown",
+     "service_tier": "priority",
+     "pricing": {
+      "prompt": "0.0000002",
+      "completion": "0.000001",
+      "web_search": "0.01",
+      "input_cache_read": "0.00000002",
+      "input_cache_write": "0.00000025",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 272000,
+        "prompt": "0.0000004",
+        "completion": "0.0000015",
+        "input_cache_read": "0.00000004",
+        "input_cache_write": "0.0000005"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "seed",
+      "max_tokens",
+      "response_format",
+      "structured_outputs",
+      "tools",
+      "tool_choice",
+      "verbosity",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    }
+   ]
+  },
+  "openai/gpt-oss-20b": {
+   "reasoning": {
+    "mandatory": true,
+    "supported_efforts": [
+     "high",
+     "medium",
+     "low"
+    ],
+    "default_effort": "medium"
+   },
+   "endpoints": [
+    {
+     "tag": "darkbloom/fp4",
+     "provider_name": "Darkbloom",
+     "quantization": "fp4",
+     "pricing": {
+      "prompt": "0.000000017",
+      "completion": "0.000000085",
+      "input_cache_read": "0.0000000085",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "temperature",
+      "top_p",
+      "top_k",
+      "frequency_penalty",
+      "presence_penalty",
+      "repetition_penalty",
+      "stop",
+      "seed",
+      "max_tokens",
+      "response_format",
+      "structured_outputs",
+      "tools",
+      "tool_choice",
+      "logprobs",
+      "top_logprobs",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 117964,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "akashml/fp4",
+     "provider_name": "AkashML",
+     "quantization": "fp4",
+     "pricing": {
+      "prompt": "0.000000018",
+      "completion": "0.00000009",
+      "input_cache_read": "0.000000009",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "temperature",
+      "top_p",
+      "top_k",
+      "stop",
+      "seed",
+      "frequency_penalty",
+      "presence_penalty",
+      "repetition_penalty",
+      "max_tokens",
+      "structured_outputs",
+      "response_format",
+      "tools",
+      "tool_choice",
+      "logprobs",
+      "top_logprobs",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 117964,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "deepinfra/bf16/flex",
+     "provider_name": "DeepInfra",
+     "quantization": "bf16",
+     "service_tier": "flex",
+     "pricing": {
+      "prompt": "0.000000024",
+      "completion": "0.000000112",
+      "input_cache_read": "0.000000012",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "stop",
+      "frequency_penalty",
+      "presence_penalty",
+      "repetition_penalty",
+      "top_k",
+      "seed",
+      "min_p",
+      "logit_bias",
+      "response_format",
+      "structured_outputs",
+      "tools",
+      "tool_choice",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 117964,
+     "uptime_last_1d": 95.0503355704698
+    },
+    {
+     "tag": "coreweave/fp4",
+     "provider_name": "CoreWeave",
+     "quantization": "fp4",
+     "pricing": {
+      "prompt": "0.00000003",
+      "completion": "0.00000013",
+      "input_cache_read": "0.00000003",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "structured_outputs",
+      "response_format",
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "top_k",
+      "repetition_penalty",
+      "frequency_penalty",
+      "presence_penalty",
+      "stop",
+      "seed",
+      "tools",
+      "tool_choice",
+      "logprobs",
+      "top_logprobs",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 117964,
+     "uptime_last_1d": 99.58333333333333
+    },
+    {
+     "tag": "deepinfra/bf16",
+     "provider_name": "DeepInfra",
+     "quantization": "bf16",
+     "pricing": {
+      "prompt": "0.00000003",
+      "completion": "0.00000014",
+      "input_cache_read": "0.000000015",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "stop",
+      "frequency_penalty",
+      "presence_penalty",
+      "repetition_penalty",
+      "top_k",
+      "seed",
+      "min_p",
+      "tools",
+      "tool_choice",
+      "structured_outputs",
+      "logit_bias",
+      "response_format",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 117964,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "parasail/fp4",
+     "provider_name": "Parasail",
+     "quantization": "fp4",
+     "pricing": {
+      "prompt": "0.00000003",
+      "completion": "0.00000015",
+      "input_cache_read": "0.00000002",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "frequency_penalty",
+      "presence_penalty",
+      "repetition_penalty",
+      "seed",
+      "stop",
+      "top_k",
+      "logit_bias",
+      "response_format",
+      "structured_outputs",
+      "tools",
+      "tool_choice",
+      "logprobs",
+      "top_logprobs",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 117964,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "siliconflow/fp8",
+     "provider_name": "SiliconFlow",
+     "quantization": "fp8",
+     "pricing": {
+      "prompt": "0.00000004",
+      "completion": "0.00000018",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "structured_outputs",
+      "response_format",
+      "temperature",
+      "top_p",
+      "top_k",
+      "frequency_penalty",
+      "max_tokens",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 8192,
+     "uptime_last_1d": 96.93486590038314
+    },
+    {
+     "tag": "amazon-bedrock",
+     "provider_name": "Amazon Bedrock",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.00000007",
+      "completion": "0.0000003",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "top_k",
+      "stop",
+      "tools",
+      "tool_choice",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 117964,
+     "uptime_last_1d": 98.07427785419533
+    },
+    {
+     "tag": "amazon-bedrock/eu-west-1",
+     "provider_name": "Amazon Bedrock",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.00000008",
+      "completion": "0.00000035",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "top_k",
+      "stop",
+      "tools",
+      "tool_choice",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 117964,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "groq",
+     "provider_name": "Groq",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.00000017",
+      "completion": "0.00000036",
+      "input_cache_read": "0.00000009",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "stop",
+      "seed",
+      "response_format",
+      "tools",
+      "tool_choice",
+      "structured_outputs",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 65536,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "primeintellect/fp4",
+     "provider_name": "PrimeIntellect",
+     "quantization": "fp4",
+     "pricing": {
+      "prompt": "0.0000002",
+      "completion": "0.0000003",
+      "input_cache_read": "0.00000018",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "frequency_penalty",
+      "logit_bias",
+      "max_tokens",
+      "min_p",
+      "presence_penalty",
+      "repetition_penalty",
+      "seed",
+      "stop",
+      "temperature",
+      "top_k",
+      "top_p",
+      "response_format",
+      "structured_outputs",
+      "tools",
+      "tool_choice",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 32768,
+     "uptime_last_1d": 100
+    }
+   ]
+  },
+  "qwen/qwen3.8-flash": {
+   "reasoning": {
+    "mandatory": false,
+    "default_enabled": true,
+    "supports_max_tokens": true
+   },
+   "endpoints": [
+    {
+     "tag": "alibaba/us-east-1",
+     "provider_name": "Alibaba",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.00000015",
+      "completion": "0.00000047",
+      "input_cache_read": "0.000000016",
+      "input_cache_write": "0.0000002",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "seed",
+      "presence_penalty",
+      "response_format",
+      "tools",
+      "structured_outputs",
+      "top_k",
+      "frequency_penalty",
+      "stop",
+      "logprobs",
+      "top_logprobs",
+      "tool_choice",
+      "parallel_tool_calls"
+     ],
+     "max_completion_tokens": 131072,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "alibaba",
+     "provider_name": "Alibaba",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.00000015",
+      "completion": "0.00000047",
+      "input_cache_read": "0.000000016",
+      "input_cache_write": "0.0000002",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "seed",
+      "presence_penalty",
+      "response_format",
+      "tools",
+      "structured_outputs",
+      "top_k",
+      "frequency_penalty",
+      "stop",
+      "logprobs",
+      "top_logprobs",
+      "tool_choice",
+      "parallel_tool_calls"
+     ],
+     "max_completion_tokens": 131072,
+     "uptime_last_1d": 100
+    }
+   ]
+  },
+  "google/gemini-3.8-flash": {
+   "reasoning": {
+    "mandatory": true,
+    "default_enabled": true,
+    "supported_efforts": [
+     "high",
+     "medium",
+     "low"
+    ],
+    "default_effort": "medium"
+   },
+   "endpoints": [
+    {
+     "tag": "google-ai-studio/flex",
+     "provider_name": "Google AI Studio",
+     "quantization": "unknown",
+     "service_tier": "flex",
+     "pricing": {
+      "prompt": "0.000000375",
+      "completion": "0.000001875",
+      "image": "0.000000375",
+      "audio": "0.000000375",
+      "input_audio_cache": "0.0000000375",
+      "web_search": "0.014",
+      "internal_reasoning": "0.000001875",
+      "input_cache_read": "0.0000000375",
+      "input_cache_write": "0.0000000208333333333333",
+      "discount": 0.5
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "seed",
+      "response_format",
+      "structured_outputs",
+      "tool_choice",
+      "tools",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 65536,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "google-vertex/global/flex",
+     "provider_name": "Google",
+     "quantization": "unknown",
+     "service_tier": "flex",
+     "pricing": {
+      "prompt": "0.000000375",
+      "completion": "0.000001875",
+      "image": "0.000000375",
+      "audio": "0.000000375",
+      "input_audio_cache": "0.0000000375",
+      "web_search": "0.014",
+      "internal_reasoning": "0.000001875",
+      "input_cache_read": "0.0000000375",
+      "input_cache_write": "0.0000000208333333333333",
+      "discount": 0.5
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "seed",
+      "response_format",
+      "stop",
+      "structured_outputs",
+      "tools",
+      "tool_choice",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 65536,
+     "uptime_last_1d": 98.33333333333333
+    },
+    {
+     "tag": "google-ai-studio",
+     "provider_name": "Google AI Studio",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.00000075",
+      "completion": "0.00000375",
+      "image": "0.00000075",
+      "audio": "0.00000075",
+      "input_audio_cache": "0.000000075",
+      "web_search": "0.014",
+      "internal_reasoning": "0.00000375",
+      "input_cache_read": "0.000000075",
+      "input_cache_write": "0.0000000416666666666667",
+      "discount": 0.5
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "seed",
+      "response_format",
+      "structured_outputs",
+      "tool_choice",
+      "tools",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 65536,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "google-vertex/global",
+     "provider_name": "Google",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.00000075",
+      "completion": "0.00000375",
+      "image": "0.00000075",
+      "audio": "0.00000075",
+      "input_audio_cache": "0.000000075",
+      "web_search": "0.014",
+      "internal_reasoning": "0.00000375",
+      "input_cache_read": "0.000000075",
+      "input_cache_write": "0.0000000416666666666667",
+      "discount": 0.5
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "seed",
+      "response_format",
+      "stop",
+      "structured_outputs",
+      "tools",
+      "tool_choice",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 65536,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "google-ai-studio/priority",
+     "provider_name": "Google AI Studio",
+     "quantization": "unknown",
+     "service_tier": "priority",
+     "pricing": {
+      "prompt": "0.00000135",
+      "completion": "0.00000675",
+      "image": "0.00000135",
+      "audio": "0.00000135",
+      "input_audio_cache": "0.000000135",
+      "web_search": "0.014",
+      "internal_reasoning": "0.00000675",
+      "input_cache_read": "0.000000135",
+      "input_cache_write": "0.000000075",
+      "discount": 0.5
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "temperature",
+      "top_p",
+      "seed",
+      "response_format",
+      "structured_outputs",
+      "tool_choice",
+      "tools",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 65536,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "google-vertex/global/priority",
+     "provider_name": "Google",
+     "quantization": "unknown",
+     "service_tier": "priority",
+     "pricing": {
+      "prompt": "0.00000135",
+      "completion": "0.00000675",
+      "image": "0.00000135",
+      "audio": "0.00000135",
+      "input_audio_cache": "0.000000135",
+      "web_search": "0.014",
+      "internal_reasoning": "0.00000675",
+      "input_cache_read": "0.000000135",
+      "input_cache_write": "0.000000075",
+      "discount": 0.5
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "seed",
+      "response_format",
+      "stop",
+      "structured_outputs",
+      "tools",
+      "tool_choice",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 65536,
+     "uptime_last_1d": 100
+    }
+   ]
+  },
+  "anthropic/claude-opus-5.6": {
+   "reasoning": {
+    "mandatory": true,
+    "supported_efforts": [
+     "max",
+     "xhigh",
+     "high",
+     "medium",
+     "low"
+    ],
+    "default_effort": "medium"
+   },
+   "endpoints": [
+    {
+     "tag": "google-vertex/global",
+     "provider_name": "Google",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.000004",
+      "completion": "0.00002",
+      "web_search": "0.01",
+      "input_cache_read": "0.0000002",
+      "input_cache_write": "0.000005",
+      "input_cache_write_1h": "0.000008",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "response_format",
+      "tool_choice",
+      "tools",
+      "verbosity",
+      "structured_outputs",
+      "stop",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "claude-on-aws",
+     "provider_name": "Claude Platform on AWS",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.000004",
+      "completion": "0.00002",
+      "web_search": "0.01",
+      "input_cache_read": "0.0000002",
+      "input_cache_write": "0.000005",
+      "input_cache_write_1h": "0.000008",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "stop",
+      "tool_choice",
+      "tools",
+      "structured_outputs",
+      "response_format",
+      "verbosity",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "azure/global",
+     "provider_name": "Azure",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.000004",
+      "completion": "0.00002",
+      "web_search": "0.01",
+      "input_cache_read": "0.0000002",
+      "input_cache_write": "0.000005",
+      "input_cache_write_1h": "0.000008",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "structured_outputs",
+      "max_tokens",
+      "max_completion_tokens",
+      "tools",
+      "tool_choice",
+      "response_format",
+      "verbosity",
+      "stop",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "anthropic",
+     "provider_name": "Anthropic",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.000004",
+      "completion": "0.00002",
+      "web_search": "0.01",
+      "input_cache_read": "0.0000002",
+      "input_cache_write": "0.000005",
+      "input_cache_write_1h": "0.000008",
+      "discount": 0
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "stop",
+      "tool_choice",
+      "tools",
+      "structured_outputs",
+      "response_format",
+      "verbosity",
+      "parallel_tool_calls",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    }
+   ]
+  },
+  "openai/gpt-6.3-astra": {
+   "reasoning": {
+    "mandatory": true,
+    "default_enabled": true,
+    "persistent": true,
+    "supported_efforts": [
+     "max",
+     "xhigh",
+     "high",
+     "medium",
+     "low"
+    ],
+    "default_effort": "medium"
+   },
+   "endpoints": [
+    {
+     "tag": "google-vertex/global",
+     "provider_name": "Google",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.000008",
+      "completion": "0.00004",
+      "input_cache_read": "0.0000004",
+      "input_cache_write": "0.00001",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 272000,
+        "prompt": "0.000016",
+        "completion": "0.00006",
+        "input_cache_read": "0.0000008",
+        "input_cache_write": "0.00002"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "seed",
+      "response_format",
+      "tools",
+      "tool_choice",
+      "structured_outputs",
+      "verbosity",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 97.14714714714715
+    },
+    {
+     "tag": "amazon-bedrock/global",
+     "provider_name": "Amazon Bedrock",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.000008",
+      "completion": "0.00004",
+      "web_search": "0.01",
+      "input_cache_read": "0.0000004",
+      "input_cache_write": "0.00001",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 272000,
+        "prompt": "0.000016",
+        "completion": "0.00006",
+        "input_cache_read": "0.0000008",
+        "input_cache_write": "0.00002"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "tools",
+      "tool_choice",
+      "response_format",
+      "structured_outputs",
+      "verbosity",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "azure",
+     "provider_name": "Azure",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.000008",
+      "completion": "0.00004",
+      "web_search": "0.01",
+      "input_cache_read": "0.0000004",
+      "input_cache_write": "0.00001",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 272000,
+        "prompt": "0.000016",
+        "completion": "0.00006",
+        "input_cache_read": "0.0000008",
+        "input_cache_write": "0.00002"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_completion_tokens",
+      "tools",
+      "tool_choice",
+      "seed",
+      "response_format",
+      "structured_outputs",
+      "verbosity",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 99.4475138121547
+    },
+    {
+     "tag": "openai",
+     "provider_name": "OpenAI",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.000008",
+      "completion": "0.00004",
+      "web_search": "0.01",
+      "input_cache_read": "0.0000004",
+      "input_cache_write": "0.00001",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 272000,
+        "prompt": "0.000016",
+        "completion": "0.00006",
+        "input_cache_read": "0.0000008",
+        "input_cache_write": "0.00002"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "seed",
+      "max_tokens",
+      "response_format",
+      "structured_outputs",
+      "tools",
+      "tool_choice",
+      "verbosity",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "openai/fast",
+     "provider_name": "OpenAI",
+     "quantization": "unknown",
+     "service_tier": "priority",
+     "pricing": {
+      "prompt": "0.000016",
+      "completion": "0.00008",
+      "web_search": "0.01",
+      "input_cache_read": "0.0000008",
+      "input_cache_write": "0.00002",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 272000,
+        "prompt": "0.000032",
+        "completion": "0.00012",
+        "input_cache_read": "0.0000016",
+        "input_cache_write": "0.00004"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "seed",
+      "max_tokens",
+      "response_format",
+      "structured_outputs",
+      "tools",
+      "tool_choice",
+      "verbosity",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    }
+   ]
+  },
+  "openai/gpt-6.2-sol": {
+   "reasoning": {
+    "mandatory": true,
+    "default_enabled": true,
+    "supported_efforts": [
+     "max",
+     "xhigh",
+     "high",
+     "medium",
+     "low"
+    ],
+    "default_effort": "medium"
+   },
+   "endpoints": [
+    {
+     "tag": "google-vertex/global",
+     "provider_name": "Google",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.000002",
+      "completion": "0.00001",
+      "input_cache_read": "0.0000001",
+      "input_cache_write": "0.0000025",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 272000,
+        "prompt": "0.000004",
+        "completion": "0.000015",
+        "input_cache_read": "0.0000002",
+        "input_cache_write": "0.000005"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "seed",
+      "response_format",
+      "tools",
+      "tool_choice",
+      "structured_outputs",
+      "verbosity",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 98.45505617977528
+    },
+    {
+     "tag": "openai",
+     "provider_name": "OpenAI",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.000002",
+      "completion": "0.00001",
+      "web_search": "0.01",
+      "input_cache_read": "0.0000001",
+      "input_cache_write": "0.0000025",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 272000,
+        "prompt": "0.000004",
+        "completion": "0.000015",
+        "input_cache_read": "0.0000002",
+        "input_cache_write": "0.000005"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "seed",
+      "max_tokens",
+      "response_format",
+      "structured_outputs",
+      "tools",
+      "tool_choice",
+      "verbosity",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "azure",
+     "provider_name": "Azure",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.000002",
+      "completion": "0.00001",
+      "web_search": "0.01",
+      "input_cache_read": "0.0000001",
+      "input_cache_write": "0.0000025",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 272000,
+        "prompt": "0.000004",
+        "completion": "0.000015",
+        "input_cache_read": "0.0000002",
+        "input_cache_write": "0.000005"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_completion_tokens",
+      "tools",
+      "tool_choice",
+      "verbosity",
+      "response_format",
+      "seed",
+      "structured_outputs",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "amazon-bedrock/global",
+     "provider_name": "Amazon Bedrock",
+     "quantization": "unknown",
+     "pricing": {
+      "prompt": "0.000002",
+      "completion": "0.00001",
+      "web_search": "0.012",
+      "input_cache_read": "0.0000001",
+      "input_cache_write": "0.0000025",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 272000,
+        "prompt": "0.000004",
+        "completion": "0.000015",
+        "input_cache_read": "0.0000002",
+        "input_cache_write": "0.000005"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "max_tokens",
+      "tools",
+      "tool_choice",
+      "verbosity",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "openai/fast",
+     "provider_name": "OpenAI",
+     "quantization": "unknown",
+     "service_tier": "priority",
+     "pricing": {
+      "prompt": "0.000004",
+      "completion": "0.00002",
+      "web_search": "0.01",
+      "input_cache_read": "0.0000002",
+      "input_cache_write": "0.000005",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 272000,
+        "prompt": "0.000008",
+        "completion": "0.00003",
+        "input_cache_read": "0.0000004",
+        "input_cache_write": "0.00001"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "seed",
+      "max_tokens",
+      "response_format",
+      "structured_outputs",
+      "tools",
+      "tool_choice",
+      "verbosity",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    },
+    {
+     "tag": "openai/ultrafast",
+     "provider_name": "OpenAI",
+     "quantization": "unknown",
+     "service_tier": "ultrafast",
+     "pricing": {
+      "prompt": "0.000006",
+      "completion": "0.00003",
+      "web_search": "0.01",
+      "input_cache_read": "0.0000003",
+      "input_cache_write": "0.0000075",
+      "discount": 0,
+      "overrides": [
+       {
+        "min_prompt_tokens": 272000,
+        "prompt": "0.000012",
+        "completion": "0.000045",
+        "input_cache_read": "0.0000006",
+        "input_cache_write": "0.000015"
+       }
+      ]
+     },
+     "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "seed",
+      "max_tokens",
+      "response_format",
+      "structured_outputs",
+      "tools",
+      "tool_choice",
+      "verbosity",
+      "reasoning_effort"
+     ],
+     "max_completion_tokens": 128000,
+     "uptime_last_1d": 100
+    }
+   ]
+  }
+ }
+}

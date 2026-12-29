@@ -21,6 +21,8 @@ class TraceEventKind(StrEnum):
     TOOL_RESULT = "tool_result"
     FINAL_AGENT_REPORT = "final_agent_report"
     RUNTIME_ERROR = "runtime_error"
+    # Something other than the agent changed the world, such as a new email arriving mid-task.
+    WORLD_CHANGE = "world_change"
 
 
 @dataclass(frozen=True, slots=True)

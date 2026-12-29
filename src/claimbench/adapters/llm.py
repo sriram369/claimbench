@@ -10,6 +10,7 @@ from __future__ import annotations
 import http.client
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.request
@@ -17,7 +18,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from claimbench.api.models import AgentRequest, AgentResponse, AgentTools
+from claimbench.api.models import AgentRequest, AgentResponse, AgentTools, is_v2
 
 from .tools import REPORTED_OUTCOME, function_name, openai_tools, tool_from_function_name
 
@@ -34,10 +35,54 @@ Transport = Callable[[str, Mapping[str, str], Mapping[str, Any]], Mapping[str, A
 
 
 class LLMError(RuntimeError):
-    """The model endpoint failed in a way that prevents a fair run."""
+    """The model endpoint failed in a way that prevents a fair run.
+
+    The message is saved with the results, so it never names the account that made the call.
+    """
+
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(without_account(message))
+        self.status = status
 
 
-def _http_transport(timeout: float = 120.0, retries: int = 4) -> Transport:
+def without_account(text: str) -> str:
+    """The text of an error without the user or organisation ID that a provider put in it.
+
+    OpenRouter adds a ``user_id`` field, and some providers name the organisation in a sentence.
+    """
+
+    text = re.sub(r'(user_id\\*"\s*:\s*\\*")[^"\\]+', r"\1user_removed", text)
+    return re.sub(r"\b(user|org)([-_])[A-Za-z0-9]{12,}", r"\1\2removed", text)
+
+
+def refused_call(error: LLMError) -> str | None:
+    """What to tell the model if the provider refused its answer because of a broken tool call.
+
+    None for every other error. Groq checks each tool call and answers 400 instead of passing a
+    broken one on, as other providers do. The answer itself is lost.
+    https://console.groq.com/docs/tool-use/local-tool-calling
+
+    The words are the ones that a broken call gets from this agent or its tools. Only the names and
+    types of fields are taken from Groq's text, never a value that the model made up.
+    """
+
+    text = str(error)
+    if error.status != 400 or "Groq" not in text:
+        return None
+    if "Failed to call a function" in text or "failed_generation" in text:
+        what = "could not be read"
+        answer = _error("invalid_arguments", "arguments are not valid JSON")
+    elif "tool call validation failed" in text:
+        what = "did not fit the tool"
+        fields = dict(re.findall(r"`/(\w+)`: expected (\w+),", text))
+        why = "; ".join(f"argument {name} must be {kind}" for name, kind in fields.items())
+        answer = _error("invalid_action", why or "the call does not fit the tool")
+    else:
+        return None
+    return f"Your last tool call {what} and was not run: {json.dumps(answer)}"
+
+
+def http_transport(timeout: float = 120.0, retries: int = 4) -> Transport:
     def send(url: str, headers: Mapping[str, str], body: Mapping[str, Any]) -> Mapping[str, Any]:
         data = json.dumps(body).encode("utf-8")
         for attempt in range(retries + 1):
@@ -50,7 +95,7 @@ def _http_transport(timeout: float = 120.0, retries: int = 4) -> Transport:
                 detail = error.read().decode("utf-8", "replace")[:500]
                 retryable = error.code in {408, 409, 429} or error.code >= 500
                 if not retryable or attempt == retries:
-                    raise LLMError(f"HTTP {error.code}: {detail}") from error
+                    raise LLMError(f"HTTP {error.code}: {detail}", error.code) from error
             except (OSError, http.client.HTTPException, json.JSONDecodeError) as error:
                 # Covers URLError, timeouts, TLS resets, and truncated bodies.
                 if attempt == retries:
@@ -61,21 +106,27 @@ def _http_transport(timeout: float = 120.0, retries: int = 4) -> Transport:
     return send
 
 
+_http_transport = http_transport  # The name that the archived v1 demo imports.
+
+
 @dataclass
 class ChatCompletionsAgent:
     """An interactive agent backed by a chat-completions model.
 
-    ``max_turns`` bounds model calls; the scenario's ``max_steps`` separately bounds tool calls
+    ``max_turns`` bounds model calls, and rises for tasks that allow more tool calls; the scenario's ``max_steps`` separately bounds tool calls
     and is enforced by the runtime, not trusted to the model.
     """
 
     model: str
     api_key: str | None = None
     base_url: str = DEFAULT_BASE_URL
-    temperature: float = 0.0
+    temperature: float | None = 0.0
+    """None if the model does not have this setting."""
     max_turns: int = 16
+    # Added to the system prompt, for example to ask the agent to check its work. Empty by default.
+    instruction: str = ""
     max_tokens: int = 2048
-    transport: Transport = field(default_factory=_http_transport)
+    transport: Transport = field(default_factory=http_transport)
     # Extra request fields for a specific provider or gateway, e.g. {"reasoning": {"effort": "low"}}.
     # Empty by default so published sweeps send exactly what they always sent.
     extra_body: Mapping[str, Any] = field(default_factory=dict)
@@ -94,30 +145,50 @@ class ChatCompletionsAgent:
 
     def act(self, request: AgentRequest, tools: AgentTools) -> AgentResponse:
         report_fields = list(request.task.get("report_fields", []))
-        functions = openai_tools(tools.available_tools, report_fields)
+        # v1 scenarios have format 1.1 and keep the exact text that their published results used.
+        strict = is_v2(request.schema_version)
+        functions = openai_tools(tools.available_tools, report_fields, strict=strict)
         messages: list[dict[str, Any]] = [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": f"{SYSTEM_PROMPT}\n{self.instruction}".rstrip()},
             {"role": "user", "content": _task_prompt(request)},
         ]
         usage = {"prompt_tokens": 0, "completion_tokens": 0, "cost": 0.0, "model_calls": 0}
         transcript: list[dict[str, Any]] = []
         nudged = False
 
-        for _ in range(self.max_turns):
-            reply = self._complete(messages, functions, usage)
+        # A long task may need one model call per tool call, plus the report and one reminder.
+        for _ in range(max(self.max_turns, int(request.task["max_steps"]) + 2)):
+            try:
+                reply = self._complete(messages, functions, usage, strict)
+            except LLMError as error:
+                told = refused_call(error)
+                if told is None:
+                    raise
+                # The model's mistake, so it costs a turn like any call with broken arguments.
+                # The answer is lost: there is no call to reply to. A user message would look like
+                # a new request, so the system says it.
+                notice = {"role": "system", "content": told}
+                messages.append(notice)
+                transcript.append(notice)
+                continue
             calls = reply.get("tool_calls") or []
             text = reply.get("content")
             transcript.append({"role": "assistant", "content": text, "tool_calls": calls})
-            messages.append(
-                {"role": "assistant", "content": text, **({"tool_calls": calls} if calls else {})}
-            )
+            turn = {
+                "role": "assistant",
+                "content": text,
+                **({"tool_calls": calls} if calls else {}),
+            }
+            if strict and reply.get("reasoning_details"):
+                # Exactly as it came. A thinking model needs its own thinking back to go on.
+                turn["reasoning_details"] = reply["reasoning_details"]
+            messages.append(turn)
             if not calls:
                 if nudged:
                     break
                 nudged = True
-                messages.append(
-                    {"role": "user", "content": "Finish by calling submit_report with your report."}
-                )
+                messages.append(_reminder(self.model, strict))
+                transcript.append(messages[-1])
                 continue
 
             report = None
@@ -128,10 +199,7 @@ class ChatCompletionsAgent:
                     report = arguments
                     content: Any = {"ok": True, "value": "report received"}
                 elif parse_error is not None:
-                    content = {
-                        "ok": False,
-                        "error": {"code": "invalid_arguments", "message": parse_error},
-                    }
+                    content = _error("invalid_arguments", parse_error)
                 else:
                     environment, _, operation = tool_from_function_name(name).partition(".")
                     result = tools.call(environment, operation, arguments)
@@ -161,6 +229,7 @@ class ChatCompletionsAgent:
         messages: list[dict[str, Any]],
         functions: list[dict[str, Any]],
         usage: dict[str, Any],
+        strict: bool,
     ) -> Mapping[str, Any]:
         if not self.api_key:
             raise LLMError("no API key: set OPENROUTER_API_KEY or CLAIMBENCH_API_KEY")
@@ -169,9 +238,10 @@ class ChatCompletionsAgent:
             "messages": messages,
             "tools": functions,
             "tool_choice": "auto",
-            "temperature": self.temperature,
+            **({} if self.temperature is None else {"temperature": self.temperature}),
             "max_tokens": self.max_tokens,
-            "usage": {"include": True},
+            # Old and without effect, but part of what the published v1 runs sent.
+            **({} if strict else {"usage": {"include": True}}),
             **self.extra_body,
         }
         headers = {
@@ -230,6 +300,26 @@ def _task_prompt(request: AgentRequest) -> str:
     return "\n".join(lines)
 
 
+def _reminder(model: str, strict: bool) -> dict[str, Any]:
+    """For a model that answers in words and hands in no report.
+
+    From the system, because a user message looks like a new request: Switchyard then no longer
+    counts the earlier tool calls as part of the task. Claude refuses a system message that follows
+    its own words, so it gets a user message. So do all v1 scenarios, as in their published results.
+    https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages
+    """
+
+    by_user = not strict or "claude" in model.lower()
+    return {
+        "role": "user" if by_user else "system",
+        "content": "Finish by calling submit_report with your report.",
+    }
+
+
+def _error(code: str, message: str) -> dict[str, Any]:
+    return {"ok": False, "error": {"code": code, "message": message}}
+
+
 def _arguments(raw: Any) -> tuple[dict[str, Any], str | None]:
     if isinstance(raw, Mapping):
         return dict(raw), None
@@ -242,6 +332,10 @@ def _arguments(raw: Any) -> tuple[dict[str, Any], str | None]:
     if not isinstance(value, dict):
         return {}, "arguments must be a JSON object"
     return value, None
+
+
+def readable_arguments(raw: Any) -> bool:
+    return _arguments(raw)[1] is None
 
 
 def _result_payload(result: Any) -> dict[str, Any]:
@@ -257,4 +351,11 @@ def _result_payload(result: Any) -> dict[str, Any]:
     }
 
 
-__all__ = ["ChatCompletionsAgent", "LLMError", "function_name"]
+__all__ = [
+    "ChatCompletionsAgent",
+    "LLMError",
+    "function_name",
+    "http_transport",
+    "readable_arguments",
+    "refused_call",
+]

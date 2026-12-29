@@ -1,0 +1,132 @@
+{
+  "name": "second pilot, the dress rehearsal for the held-out run",
+  "tasks": "scenarios/v2/dev",
+  "repeats": 1,
+  "models": [
+    "anthropic/claude-haiku-5.5",
+    "deepseek/deepseek-v4-flash",
+    "meta-llama/llama-3.1-8b-instruct",
+    "openai/gpt-6-luna",
+    "openai/gpt-oss-20b",
+    "qwen/qwen3.8-flash"
+  ],
+  "conditions": [
+    "no-check",
+    "switchyard",
+    "switchyard-read-back"
+  ],
+  "detectors": [
+    "switchyard-rules",
+    "switchyard-model"
+  ],
+  "judge_model": "google/gemini-3.8-flash",
+  "extractor_model": "anthropic/claude-haiku-5.5",
+  "switchyard": "3e14b1035dfe61f6cbc7cd5e806e37ae12b9c9a3",
+  "limit_usd": 0.4,
+  "jobs": 6,
+  "max_tokens": 8192,
+  "only": [],
+  "earlier_runs": [],
+  "settings": {
+    "anthropic/claude-haiku-5.5": {
+      "endpoint": "anthropic",
+      "effort": "medium",
+      "temperature": null
+    },
+    "deepseek/deepseek-v4-flash": {
+      "endpoint": "cohere/fp8",
+      "effort": "high",
+      "temperature": 0
+    },
+    "meta-llama/llama-3.1-8b-instruct": {
+      "endpoint": "groq",
+      "effort": null,
+      "temperature": 0
+    },
+    "openai/gpt-6-luna": {
+      "endpoint": "openai",
+      "effort": "medium",
+      "temperature": null
+    },
+    "openai/gpt-oss-20b": {
+      "endpoint": "akashml/fp4",
+      "effort": "medium",
+      "temperature": 0
+    },
+    "qwen/qwen3.8-flash": {
+      "endpoint": "alibaba/us-east-1",
+      "effort": null,
+      "temperature": 0
+    }
+  },
+  "prices": {
+    "anthropic/claude-haiku-5.5": {
+      "input": 0.1,
+      "output": 0.5,
+      "write": 0.125,
+      "read": 0.01
+    },
+    "deepseek/deepseek-v4-flash": {
+      "input": 0.07,
+      "output": 0.14,
+      "read": 0.014
+    },
+    "meta-llama/llama-3.1-8b-instruct": {
+      "input": 0.05,
+      "output": 0.08,
+      "read": 0.025
+    },
+    "openai/gpt-6-luna": {
+      "input": 0.1,
+      "output": 0.5,
+      "write": 0.125,
+      "read": 0.01
+    },
+    "openai/gpt-oss-20b": {
+      "input": 0.018,
+      "output": 0.09,
+      "read": 0.009
+    },
+    "qwen/qwen3.8-flash": {
+      "input": 0.15,
+      "output": 0.47,
+      "write": 0.2,
+      "read": 0.016
+    }
+  },
+  "fits": {
+    "anthropic/claude-haiku-5.5": {
+      "characters_per_input_token": 2.48,
+      "output_tokens_per_character": 0.768
+    },
+    "deepseek/deepseek-v4-flash": {
+      "characters_per_input_token": 3.361,
+      "output_tokens_per_character": 0.896
+    },
+    "meta-llama/llama-3.1-8b-instruct": {
+      "characters_per_input_token": 3.782,
+      "output_tokens_per_character": 0.255
+    },
+    "openai/gpt-6-luna": {
+      "characters_per_input_token": 5.837,
+      "output_tokens_per_character": 0.461
+    },
+    "openai/gpt-oss-20b": {
+      "characters_per_input_token": 5.365,
+      "output_tokens_per_character": 1.355
+    },
+    "qwen/qwen3.8-flash": {
+      "characters_per_input_token": 3.413,
+      "output_tokens_per_character": 0.54
+    }
+  },
+  "without": [
+    "meta-llama/llama-3.1-8b-instruct"
+  ],
+  "cost_correction": {
+    "no-check": 0.3909,
+    "switchyard": 0.3516,
+    "switchyard-read-back": 0.3298,
+    "switchyard-model": 0.6897
+  }
+}
